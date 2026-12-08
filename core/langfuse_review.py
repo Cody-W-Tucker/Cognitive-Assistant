@@ -233,7 +233,6 @@ def refill(client: LangfuseClient, queue_name: str = "CA routing review", config
     room = min(config.per_run, max(0, config.pending_cap - pending))
     selected: list[str] = []
     candidates = [_candidate(group) for group in group_scores(scores).values()]
-    # Lowest-fit misses are most informative; controls are only a trailing reserve.
     valid = [item for item in candidates if item and item[0] not in known]
     misses = sorted((item for item in valid if item[1] != "control"), key=lambda item: item[2])
     controls = sorted((item for item in valid if item[1] == "control"), key=lambda item: item[2])
@@ -250,7 +249,6 @@ def refill(client: LangfuseClient, queue_name: str = "CA routing review", config
             client.add_item(queue_id, observation_id)
         selected.append(observation_id)
         known.add(observation_id)
-    # Read back after writes so a successful HTTP response is not mistaken for queue state.
     if dry_run:
         return selected
     verified = client.queue_items(queue_id)

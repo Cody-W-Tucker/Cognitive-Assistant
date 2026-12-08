@@ -115,6 +115,11 @@ activation (`ca soul compile` then `ca soul link`), and runs
 `ca improve-run --headless --auto --min-sessions <n> --harness hermes` from a
 daily user timer with `LANGFUSE_BASE_URL`, the Langfuse keys from
 `langfuse.environmentFile`, and the `CA_LLM_*` endpoint variables set.
+Activation and the timer run as the Hermes user. The packaged bootstrap is
+read-only; subsequent generations and learned records live under CA home.
+Activation reuses the current generation when its inputs have not changed.
+The daily interval lets a verdict land soon after enough evidence arrives
+without repeatedly analyzing sessions that were already processed.
 Every model call is a tool-free chat completion to `llm.baseUrl` (see
 [Improvement Loop](Improvement-Loop.md)); no agent harness runs. Other options:
 `improve.enable`, `improve.auto`, `improve.minSessions`, `improve.harnesses`,

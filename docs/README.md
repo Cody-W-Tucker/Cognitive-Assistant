@@ -5,7 +5,7 @@ Start with the Overview, then Getting Started. Each topic has one page.
 | Page | What it covers |
 | --- | --- |
 | [Overview](Overview.md) | What CA builds, the bootstrap/runtime split, repository layout, glossary |
-| [Getting Started](Getting-Started.md) | Dev shell, model configuration, first build, health check, running the tests |
+| [Getting Started](Getting-Started.md) | Dev shell, model configuration, first build, health check, workflow verification |
 | [CLI and Command Reference](CLI-and-Command-Reference.md) | Every `python -m core` command: flags, inputs, outputs |
 | [Layer Profiles](Layer-Profiles.md) | `LayerProfile`, the existential and operational profiles, corpus ingestion, question answering, adding a profile |
 | [Skills System](Skills-System.md) | The skill store, `build-skills`, `enhance-skill`, imported skills |
@@ -18,3 +18,6 @@ Start with the Overview, then Getting Started. Each topic has one page.
 
 Related READMEs outside `docs/`: `profiles/README.md`,
 `profiles/alignment/README.md`, `workspaces/skills/README.md`.
+
+Runtime decisions are recorded in [Python runtime decisions](decisions/python-runtime.md)
+and [Improvement runtime decisions](decisions/improve-runtime.md).

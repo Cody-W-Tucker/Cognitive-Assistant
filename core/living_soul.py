@@ -180,7 +180,6 @@ def compile_soul(*, reason: str = "compile") -> Dict:
     sha = _sha256(text)
     current = current_generation()
     existing = list_generations()
-    # The current generation first, then the most recent with the same text.
     same = next((g for g in [current, *reversed(existing)] if g and g.get("sha256") == sha), None)
     if same:
         changed = not current or current["generation"] != same["generation"]
@@ -199,8 +198,6 @@ def compile_soul(*, reason: str = "compile") -> Dict:
         "records": record_ids,
         "createdAt": utc_now(),
         "reason": reason,
-        # What changed relative to the generation it replaces; the outcome
-        # check attributes a regression to exactly these records.
         "parent": current["generation"] if current else None,
         "added": [r for r in record_ids if r not in previous_ids],
         "removed": [r for r in previous_ids if r not in record_ids],

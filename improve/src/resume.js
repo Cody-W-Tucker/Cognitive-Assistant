@@ -1,8 +1,3 @@
-// `ca-improve synthesize`: propose again from the evidence and ledger a
-// previous run saved, without discovering or analyzing any session. Saved
-// state is validated before anything is written; missing, corrupt, or
-// ineligible state fails with a message naming the fix.
-
 import fs from "node:fs";
 import path from "node:path";
 

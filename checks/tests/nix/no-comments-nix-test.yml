@@ -1,0 +1,12 @@
+id: no-comments-nix
+valid:
+  - |
+    { a = "#not-a-comment"; }
+invalid:
+  - |
+    {
+      # note
+      a = 1;
+    }
+  - |
+    { a = 1; /* note */ }

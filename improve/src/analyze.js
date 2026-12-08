@@ -1,8 +1,3 @@
-// SPDX: MIT (Backpass MIT (c) 2026 Kun Chen) — see improve/LICENSE.NOTICE.
-// Analyzer adapted from Backpass src/analyze.js (commit 0268201): one model
-// call per distilled trace against improve/prompts/analysis.md, run through a
-// bounded worker pool. Any per-trace failure is recorded, never fatal.
-
 import fs from "node:fs";
 import path from "node:path";
 
@@ -26,11 +21,6 @@ function readBaseline(file, label) {
   }
 }
 
-/**
- * Active artifact context for the analysis prompt. Each key degrades to an
- * explicit "(... unavailable ...)" marker when its source is absent, so the
- * model audits the trace alone instead of confabulating guidance.
- */
 export function loadContexts({ soulPath = null, posturePath = null, experiencePath = null } = {}) {
   return {
     soulBaseline: readBaseline(soulPath, "SOUL baseline"),
@@ -53,8 +43,6 @@ export function buildAnalysisPrompt(trace, contexts) {
   );
 }
 
-// Backpass's trivial-run gate: a single-request session stays eligible when it
-// carries meaningful agent or tool work; only genuinely tiny shells skip.
 function trivialReason({ userTurns, assistantTurns, toolCalls }) {
   if (userTurns >= 1 || assistantTurns >= 4 || toolCalls >= 3) return null;
   return `trivial session (${userTurns} user turn(s), ${assistantTurns} agent turn(s), ${toolCalls} tool call(s))`;
@@ -70,10 +58,6 @@ function isEvidence(reply) {
   );
 }
 
-/**
- * @param {{transcriptId, harness, distilled, activity}[]} traces
- * @returns evidence records [{transcriptId, harness, status, positive, negative, gaps, error?}]
- */
 export async function analyzeTraces(traces, { invoke, contexts, stateDir, runId, jobs = 4, onRecord = null }) {
   const record = (trace, status, extra = {}) => ({
     transcriptId: trace.transcriptId,

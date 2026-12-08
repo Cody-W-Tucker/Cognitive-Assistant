@@ -58,38 +58,30 @@ with a list of what is missing before making any model call. See the
   import;
 - `qmd` is on `PATH`.
 
-## Tests
+## Verification
 
-Python (stdlib `unittest`; no network, models or QMD are faked):
+Run the deterministic checks from a clean worktree:
 
 ```bash
-nix develop --command python -m unittest discover -s tests -v
+nix develop --command nix flake check
 ```
 
-`tests/` has no `__init__.py`, so pass `-s tests` without `-t .` (with `-t .`
-discovery fails with "Start directory is not importable"). A single module runs
-as `python -m unittest tests.test_improve`.
+Then drive the workflow that changed and record what users would observe:
 
-| Module | Covers |
-| --- | --- |
-| `tests/test_bootstrap.py` | prompt creation, question asking, skills, tool specs, translation layer, alignment spec, `core/llm.py`, prompt template health |
-| `tests/test_improve.py` | `improve-run` (mock analyzer over fixture sessions), `improve-synthesize`, decision parsing, `improve-apply` |
-| `tests/test_living_soul.py` | generations, rollback, absorbed records, linking |
-| `tests/test_outcome.py` | miss rate, z-test, `--auto` cycle |
-| `tests/test_outcome_cli.py` | `improve-outcome` parser and flags forwarded to the runtime |
-| `tests/test_journal.py` | journal sanitization, concurrent appends, compaction |
-| `tests/test_langfuse_review.py` | review queue selection |
-| `tests/test_ingest_corpus.py` | `ingest-corpus` output for every source format, repeated-record summary |
-| `tests/test_ascii.py` | strict ASCII for code, root `*.md`, alignment prompts/artifacts and selected docs |
+- [Bootstrap, SOUL, journal and operator workflows](decisions/python-scenarios.md)
+- [SOUL activation and recovery](decisions/soul-recovery-scenario.md)
+- [Improvement runtime and replay](decisions/node-scenarios.md)
 
-Tests run against a temporary CA home (`CA_HOME`) and a temporary bootstrap
-SOUL (`paths.BOOTSTRAP_SOUL_PATH` patched by `tests/fixtures.py`), never your
-real state.
+Use a disposable `CA_HOME` and sample inputs. Do not load or approve `.envrc`;
+live provider calls and real session data require separate authorization.
 
-Node (the improvement runtime, `node:test`):
+For profile wiring, run `python -m core list-profiles` and the health check
+for each listed profile. In a dev shell without credentials, the following
+checks imports and prompts without contacting a provider:
 
 ```bash
-nix develop --command bash -c 'cd improve && npm test'
-# or without the dev shell:
-cd improve && nix shell nixpkgs#nodejs --command node --test tests/*.test.mjs
+for profile in existential operational; do
+  XAI_API_KEY=health-check-placeholder ANTHROPIC_API_KEY=health-check-placeholder \
+    OPENAI_API_KEY=health-check-placeholder python -m core --profile "$profile" health-check
+done
 ```

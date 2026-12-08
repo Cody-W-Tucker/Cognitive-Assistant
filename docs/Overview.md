@@ -71,9 +71,8 @@ profiles/alignment/   prompts for the translation layer and alignment spec
 workspaces/<name>/    profile data/ (gitignored) and artifacts/
 workspaces/skills/    the skill store
 workspaces/alignment/ bootstrap SOUL, posture, alignment spec
-tests/                Python unit tests
-improve/tests/        Node tests
-flake.nix             packages, NixOS/Home Manager modules, dev shell
+checks/               Playbook rules, rule fixtures, and encoding check
+flake.nix             packages, modules, dev shell, and verification checks
 ```
 
 ## Glossary

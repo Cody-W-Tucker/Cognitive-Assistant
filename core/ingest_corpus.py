@@ -241,7 +241,7 @@ def _build_perplexity_search_records(path: Path) -> tuple[list[str], int]:
             if not query_text or not timestamp_text:
                 skipped += 1
                 continue
-            datetime.fromisoformat(timestamp_text)  # a malformed export fails loudly
+            datetime.fromisoformat(timestamp_text)
             texts.append(query_text)
 
     return texts, skipped
@@ -388,7 +388,6 @@ def _newest(intake_dir: Path, pattern: str) -> Path | None:
     return found[-1] if found else None
 
 
-# (source, path under intake, builder, output file stem). A glob picks the newest export.
 SOURCES = (
     ("opencode", "opencode_conversations_*.jsonl", _build_opencode_records, "interactions"),
     ("cursor", "cursor_ultimate_*.jsonl", _build_cursor_records, "requests"),

@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// CA improvement runtime CLI, called by core/improve.py. Prints exactly one
-// JSON proposal on stdout; progress (--tui) and errors go to stderr.
-// Sessions come from Langfuse (LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY,
-// LANGFUSE_BASE_URL).
 
 import { runOutcome } from "../src/outcome.js";
 import { runPipeline } from "../src/pipeline.js";

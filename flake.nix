@@ -5,6 +5,10 @@
     nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1.*.tar.gz";
     llm-agents.url = "github:numtide/llm-agents.nix";
     ai-data-extractor.url = "github:Cody-W-Tucker/ai-data-extraction";
+    playbook = {
+      url = "github:Cody-W-Tucker/dev-templates";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -13,6 +17,7 @@
       nixpkgs,
       llm-agents,
       ai-data-extractor,
+      playbook,
     }:
     let
       supportedSystems = [
@@ -32,11 +37,18 @@
             };
           }
         );
+      playbookPackages = pkgs: playbook.packages.${pkgs.stdenv.hostPlatform.system} or { };
+      asciiCheck =
+        pkgs:
+        pkgs.writeShellApplication {
+          name = "check-ascii";
+          runtimeInputs = [ pkgs.python314 ];
+          text = ''exec python ${./checks/ascii.py}'';
+        };
       mkLayerExports = workspaceDir: {
         humanProfile = workspaceDir + "/artifacts/human_profile.md";
       };
 
-      # --- Skills ---
       skillsDir = ./workspaces/skills;
       skillCategories = builtins.attrNames (
         nixpkgs.lib.filterAttrs (_: fileType: fileType == "directory") (builtins.readDir skillsDir)
@@ -88,7 +100,6 @@
               exec python -P -m core review-queue "$@"
             '';
           };
-          # `ca improve-run` drives the Node improvement runtime, so node ships with it.
           ca = pkgs.writeShellApplication {
             name = "ca";
             runtimeInputs = [
@@ -103,6 +114,34 @@
           ai-data-extractor = ai-data-extractor.packages.${pkgs.stdenv.hostPlatform.system}.default;
           default = self.packages.${pkgs.stdenv.hostPlatform.system}.langfuse-review-queue;
         }
+        // nixpkgs.lib.optionalAttrs (playbookPackages pkgs != { }) {
+          turn-check = playbook.lib.turnCheck {
+            inherit pkgs;
+            steps = [ (asciiCheck pkgs) ];
+          };
+        }
+      );
+
+      checks = nixpkgs.lib.filterAttrs (_: checks: checks != { }) (
+        forEachSupportedSystem (
+          { pkgs }:
+          let
+            tools = playbookPackages pkgs;
+          in
+          nixpkgs.lib.optionalAttrs (tools != { }) {
+            lint = pkgs.runCommandLocal "playbook-lint-check" {
+              nativeBuildInputs = [
+                tools.playbook-lint
+                (asciiCheck pkgs)
+              ];
+            } ''
+              cd ${self}
+              playbook-lint
+              check-ascii
+              touch "$out"
+            '';
+          }
+        )
       );
 
       nixosModules.langfuse-review-queue =
@@ -155,9 +194,6 @@
           };
         };
 
-      # Home Manager module: the living SOUL and the daily improvement pass
-      # run as the same user as Hermes. The repo ships the bootstrap SOUL;
-      # everything that changes afterwards lives under the CA state dir.
       homeManagerModules.cognitive-assistant =
         {
           config,
@@ -276,8 +312,6 @@
             };
             improve.timerConfig = lib.mkOption {
               type = lib.types.attrs;
-              # Each run only reads sessions it has not seen, so a daily run is
-              # cheap and lets a verdict land as soon as it has its sessions.
               default = {
                 OnCalendar = "daily";
                 Persistent = true;
@@ -287,9 +321,6 @@
           config = lib.mkIf cfg.enable {
             home.packages = [ cfg.package ];
 
-            # Rebuild the living SOUL from the (possibly new) bootstrap plus
-            # lineage, then point Hermes at it. Idempotent: no new generation
-            # unless the inputs changed.
             home.activation.cognitiveAssistantSoul = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
               run ${cfg.package}/bin/ca soul compile \
                 --prefix-file ${prefixFile} --suffix-file ${suffixFile} --reason activation
@@ -356,6 +387,9 @@
 
       devShells = forEachSupportedSystem (
         { pkgs }:
+        let
+          tools = playbookPackages pkgs;
+        in
         {
           default = pkgs.mkShell {
             packages = [
@@ -373,7 +407,19 @@
               })
               pkgs.nodejs
               self.packages.${pkgs.stdenv.hostPlatform.system}.ai-data-extractor
+            ]
+            ++ nixpkgs.lib.optionals (tools != { }) [
+              tools.playbook-lint
+              tools.playbook-lsp
+              tools.playbook-roots
+              tools.project
+              pkgs.python314Packages.vulture
             ];
+            shellHook = nixpkgs.lib.optionalString (tools != { }) ''
+              ${tools.playbook-skills}/bin/playbook-skills
+              ${tools.playbook-rules}/bin/playbook-rules init bash javascript nix python
+              ${tools.playbook-agents}/bin/playbook-agents init
+            '';
           };
         }
       );

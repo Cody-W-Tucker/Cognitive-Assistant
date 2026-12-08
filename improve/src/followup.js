@@ -14,7 +14,7 @@ const MAX_REPOS = 4;
 const MAX_COMMITS = 30;
 const SOURCES = new Set(["desktop", "tui", "cli"]);
 
-// Do not include attached context, tools, or unbounded transcript text.
+
 function message(text) {
   if (typeof text !== "string") return "";
   return text.split(ATTACHED_MARKER, 1)[0].trim().slice(0, MESSAGE_LIMIT);
@@ -27,16 +27,12 @@ function samePath(a, b) {
 function repoRoot(row) {
   for (const dir of [row.gitRepoRoot, row.cwd]) {
     if (typeof dir !== "string" || !path.isAbsolute(dir)) continue;
-    try { return execFileSync("git", ["-C", dir, "rev-parse", "--show-toplevel"], { encoding: "utf8", timeout: 3000, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* try cwd */ }
+    try { return execFileSync("git", ["-C", dir, "rev-parse", "--show-toplevel"], { encoding: "utf8", timeout: 3000, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch {}
   }
   return null;
 }
 
-/**
- * Absolute paths named in a session's tool calls (file arguments, shell
- * commands), in first-seen order. Most Hermes sessions record no directory,
- * so this is how the repositories a session worked in are found.
- */
+
 export function touchedPaths(events) {
   const seen = new Set();
   const visit = (value, depth) => {
@@ -53,7 +49,7 @@ export function touchedPaths(events) {
   return [...seen];
 }
 
-/** Repositories to read commits from: the session's own, then those it touched. */
+
 function reposOf(session, touched) {
   const roots = [];
   const tried = new Set();
@@ -66,14 +62,14 @@ function reposOf(session, touched) {
   add(repoRoot(session));
   for (const item of Array.isArray(touched) ? touched : []) {
     if (typeof item !== "string") continue;
-    // A named file may be new or gone; its directory is what locates the repo.
+
     add(fs.statSync(item, { throwIfNoEntry: false })?.isDirectory() ? item : path.dirname(item));
   }
   return roots;
 }
 
 function noteDate(row) {
-  // A date-only note is admissible only if its entire UTC day is in the window.
+
   const explicit = typeof row.date === "string" ? row.date : "";
   const filename = typeof row.file === "string" ? row.file.split("/").pop() : "";
   const value = explicit || (/^(\d{4}-\d{2}-\d{2})(?:\b|_)/.exec(filename)?.[1] ?? "");
@@ -82,25 +78,7 @@ function noteDate(row) {
   return Number.isFinite(start) && new Date(start).toISOString().slice(0, 10) === value ? start : null;
 }
 
-/**
- * Collect bounded, citable evidence. `session` is an evidence record with
- * harness, transcriptId and endedAt; cwd and gitRepoRoot are optional.
- * firstUserMessage must be taken from that session's normalized events, not a
- * full transcript. Returns arrays (empty means none); source failures are
- * intentionally soft.
- *
- * Later sessions: every Hermes session inside the window is a candidate, with
- * no directory requirement (most Hermes sessions have none); the judge decides
- * whether one continues the same aim. Hermes subagent sessions carry the
- * `subagent` platform as their source and are left out. Other harnesses are
- * matched by repo or directory, which only Claude sessions record in Langfuse.
- * The earliest MAX_SESSIONS are kept. `candidates` (an array, or a function
- * returning one or a promise of one) lets a caller discover once for many
- * sessions.
- *
- * Commits: from the session's repository and from the repositories its tool
- * calls touched (`touched`, see touchedPaths), each tagged with its `repo`.
- */
+
 export async function collectFollowup({ session, firstUserMessage = "", matureDays = 3, client = null, stateDir = null, candidates = null, touched = [] } = {}) {
   const start = time(session?.endedAt);
   if (!Number.isFinite(start)) throw new Error("followup: session endedAt is required");
@@ -121,7 +99,7 @@ export async function collectFollowup({ session, firstUserMessage = "", matureDa
       if (!SOURCES.has(candidate.source)) continue;
     } else if (!located || (root ? !samePath(root, repoRoot(candidate)) : !samePath(cwd, candidate.cwd))) continue;
     const began = time(candidate.startedAtMs);
-    // The last turn's end is the session's end.
+
     const ended = time(candidate.mtimeMs);
     if (!Number.isFinite(began) || !Number.isFinite(ended) || began < start || began > end || ended < began || ended > end) continue;
     later.push({ candidate, began });
@@ -136,7 +114,7 @@ export async function collectFollowup({ session, firstUserMessage = "", matureDa
       const assistants = events.filter((e) => e.kind === "message" && e.role === "assistant" && message(e.text));
       if (!users.length && !assistants.length) continue;
       result.sessions.push({ ref: `session:${candidate.id}`, harness: candidate.harness, date: new Date(began).toISOString(), firstUser: message(users[0]?.text), lastAssistant: message(assistants.at(-1)?.text) });
-    } catch { /* unreadable session */ }
+    } catch {}
   }
 
   for (const repo of reposOf(session, touched)) {
@@ -149,9 +127,9 @@ export async function collectFollowup({ session, firstUserMessage = "", matureDa
         const at = time(date);
         if (/^[a-f0-9]{40,64}$/.test(hash) && at >= start && at <= end) result.commits.push({ ref: `commit:${hash}`, repo: path.basename(repo), date, subject: message(fields[i + 2]).slice(0, 300) });
       }
-    } catch { /* no readable repository */ }
+    } catch {}
   }
-  // A busy repository has more commits than fit: keep those nearest the session.
+
   result.commits = result.commits.sort((a, b) => time(a.date) - time(b.date)).slice(0, MAX_COMMITS);
 
   const query = message(firstUserMessage).replace(/\s+/g, " ").slice(0, 500);
@@ -165,7 +143,7 @@ export async function collectFollowup({ session, firstUserMessage = "", matureDa
         if (date === null || date < start || date + DAY_MS - 1 > end || !/^[a-zA-Z0-9_-]+$/.test(id) || !String(row.file ?? "").startsWith("qmd://Journal/")) continue;
         result.journal.push({ ref: `note:${id}`, date: new Date(date).toISOString().slice(0, 10), text: message(row.snippet) });
       }
-    } catch { /* missing qmd, empty or unreadable index */ }
+    } catch {}
   }
   return result;
 }

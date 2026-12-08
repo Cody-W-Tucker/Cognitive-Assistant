@@ -10,13 +10,13 @@ The repo is one unified pipeline parameterized by a layer profile.
 ```
 core/                 unified pipeline and CLI (config.py, paths.py, llm.py, stage modules,
                       improve.py / experience.py / living_soul.py / outcome.py / journal.py)
-improve/              Node improvement runtime (bin/ca-improve.js, src/, prompts/, tests/)
+improve/              Node improvement runtime (bin/ca-improve.js, src/, prompts/)
 profiles/<name>/      profile-specific inputs (questions.csv, prompts/)
 profiles/alignment/   prompts for the cross-profile stages (not a profile)
 workspaces/<name>/    data/ (gitignored) and artifacts/ per profile
 workspaces/skills/    the skill store
 workspaces/alignment/ bootstrap SOUL, interaction posture, alignment spec
-tests/                Python unit tests
+checks/               Playbook rules, rule fixtures, and encoding check
 ```
 
 Two profiles are registered: `existential` and `operational`.
@@ -25,21 +25,13 @@ Runtime state (improvement pass, experience records, living SOUL) lives under
 CA home (`$CA_HOME`, default `$XDG_DATA_HOME/cognitive-assistant`), never in
 the repo. See `docs/Workspaces-and-Generated-Artifacts.md`.
 
-## Tests
+## Verification
 
-```bash
-nix develop --command python -m unittest discover -s tests -v   # all Python tests
-nix develop --command bash -c 'cd improve && npm test'           # Node runtime tests
-```
-
-Before presenting results as verified, independently rerun the relevant checks; do not
-rely on delegated-worker reports. For repository-wide changes, run both full suites
-above; targeted tests do not replace them.
-
-`tests/` has no `__init__.py`: use `discover -s tests` (not `-t .`), or name
-modules directly, e.g. `python -m unittest tests.test_improve`.
-`tests/test_ascii.py` enforces strict ASCII on code, root `*.md`, alignment
-prompts/artifacts and several `docs/` pages.
+Run `nix develop --command nix flake check` from a clean worktree and
+independently drive the affected [workflow scenarios](docs/Getting-Started.md#verification).
+Report what was driven and what could not be verified. Do not load or approve `.envrc`.
+Keep project decisions in `docs/decisions/` and operator contracts in the
+corresponding `docs/` page.
 
 ## Code Style
 
@@ -55,9 +47,8 @@ UPPER_CASE for constants.
 (`core/llm.py`), `CA_LLM_*` for the improvement runtime (`improve/src/model.js`).
 **Session source:** The improvement runtime reads harness sessions only from Langfuse
 (`LANGFUSE_PUBLIC_KEY` / `_SECRET_KEY` / `_BASE_URL`, `improve/src/langfuse.js`),
-never from harness stores on disk; runtime tests use a fake Langfuse
-(`improve/tests/fake-langfuse.mjs`, `tests/fixtures.py`). Do not add local
-harness-store discovery or readers.
+never from harness stores on disk; use a local Langfuse fixture for offline
+verification. Do not add local harness-store discovery or readers.
 All layer-specific behavior is declared once in `core/config.py` as a
 `LayerProfile` and looked up by name; its paths derive from its name. Shared
 locations (skill store, alignment artifacts, CA home) are in `core/paths.py`.
@@ -71,3 +62,10 @@ configuration) and `async build(...)`; `core/cli.py` runs them through
 register it via `register_profile`, and create `profiles/<name>/`
 (questions.csv, prompts/). `workspaces/<name>/` is created on first write.
 See `docs/Layer-Profiles.md`.
+
+## Making changes
+
+Pick the route before writing any repository file. No explicit direct-to-main authorization means the pull request route, and its worktree is created before the first write.
+
+- **Pull request (default):** `project start <branch>` creates a worktree from the latest default branch. Do every edit and commit there, never in the primary checkout, because `project ship` refuses to run in it. Submit the committed branch with `project ship "<what the person asked for>"`, or `project ship --intent-file <path>` when the intent needs a paragraph: the request in the person's words plus the decisions made along the way. No Mistakes owns the review, the checks and the PR; an expired wait is not a failure, so reattach with `project ship` and no arguments. Bring every `ask-user` finding back to the person and share the PR link at `checks-passed`. `project status` prints the PR's head, the commits the pipeline added, and the finish command for that head. Merge only when they authorize it: `project finish <PR-number> <full reviewed head SHA>` squash-merges that exact head, removes the worktree and its branch, and fast-forwards the primary checkout.
+- **Direct to the default branch:** only when the person says so. Run the project's lint before committing, and do not push; the person runs whatever update or deploy comes next.

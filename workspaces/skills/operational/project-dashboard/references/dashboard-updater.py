@@ -13,16 +13,15 @@ import sqlite3
 import subprocess
 import re
 import os
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 PROJECTS_ROOT = Path("/data/projects")
 DASHBOARD = PROJECTS_ROOT / "DASHBOARD.md"
 CRM_DB = Path("/data/crm/crm.db")
 NOW = datetime.now(timezone.utc)
-CT_TZ = timezone(timedelta(hours=-5))  # Central Time
-
-# ── Git helpers ──────────────────────────────────────────────────────────
+CT_TZ = ZoneInfo("America/Chicago")
 
 def get_git_info(repo_path: Path) -> dict | None:
     """Return git metadata for a repo, or None if it's not a git repo."""
@@ -87,13 +86,10 @@ def find_repos(root: Path) -> list[Path]:
 def classify_project(info: dict) -> str:
     """Return status emoji based on commit recency."""
     if info["commits_7d"] > 0:
-        return "active"      # 🔴
+        return "active"
     if info["commits_30d"] > 0:
-        return "semi"        # 🟡
-    return "dormant"         # ⚫
-
-
-# ── CRM helpers ──────────────────────────────────────────────────────────
+        return "semi"
+    return "dormant"
 
 def get_crm_deals() -> list[dict]:
     """Pull active and recent deals from CRM."""
@@ -104,7 +100,6 @@ def get_crm_deals() -> list[dict]:
         conn.row_factory = sqlite3.Row
         cur = conn.cursor()
 
-        # Active deals (not closed)
         cur.execute("""
             SELECT d.title, d.value, d.stage, d.tags,
                    c.name as contact_name, co.name as company_name
@@ -116,7 +111,6 @@ def get_crm_deals() -> list[dict]:
         """)
         active = [dict(r) for r in cur.fetchall()]
 
-        # Closed deals (recent — last 6 months)
         cur.execute("""
             SELECT d.title, d.value, d.stage,
                    c.name as contact_name, co.name as company_name
@@ -134,8 +128,6 @@ def get_crm_deals() -> list[dict]:
     except Exception:
         return {"active": [], "closed": []}
 
-
-# ── Table builders ───────────────────────────────────────────────────────
 
 def build_project_tables(repos: list[Path]) -> str:
     """Build the auto-generated project status tables."""
@@ -229,8 +221,6 @@ def build_deal_tables(deals: dict) -> str:
     return "\n".join(lines)
 
 
-# ── Dashboard patching ───────────────────────────────────────────────────
-
 AUTO_PROJECTS_RE = re.compile(
     r"<!-- AUTO-START:PROJECTS -->.*?<!-- AUTO-END:PROJECTS -->", re.DOTALL
 )
@@ -248,24 +238,19 @@ def patch_dashboard(dashboard_path: Path, new_projects: str, new_deals: str):
 
     now_ct = NOW.astimezone(CT_TZ).strftime("%Y-%m-%d %H:%M CT")
 
-    # Update timestamp
     content = TIMESTAMP_RE.sub(
         f"> **Last auto-refresh:** {now_ct}",
         content,
     )
 
-    # Replace project section
     replacement_p = f"<!-- AUTO-START:PROJECTS -->\n\n{new_projects}\n\n<!-- AUTO-END:PROJECTS -->"
     content = AUTO_PROJECTS_RE.sub(replacement_p, content)
 
-    # Replace deals section
     replacement_d = f"<!-- AUTO-START:DEALS -->\n\n{new_deals}\n\n<!-- AUTO-END:DEALS -->"
     content = AUTO_DEALS_RE.sub(replacement_d, content)
 
     dashboard_path.write_text(content)
 
-
-# ── Main ─────────────────────────────────────────────────────────────────
 
 def main():
     repos = find_repos(PROJECTS_ROOT)
@@ -282,11 +267,7 @@ def main():
 
     new = DASHBOARD.read_text()
     if new != old:
-        # Only produce output when something changed (cron watchdog pattern)
         print("Dashboard updated.")
-    else:
-        # Silent — nothing changed
-        pass
 
 
 if __name__ == "__main__":

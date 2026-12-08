@@ -1,10 +1,3 @@
-// SPDX: MIT (Backpass MIT (c) 2026 Kun Chen) — see improve/LICENSE.NOTICE.
-// Synthesis adapted from Backpass src/synthesize.js + src/proposal.js
-// (commit 0268201), narrowed: the model proposes plans (an eligible cluster,
-// an intent, and the sessions behind it) and nothing else. Records, quotes
-// and every other durable field come later from annotation. The SOUL is
-// read-only context; nothing here writes SOUL, memory files, or skills.
-
 import { renderPrompt } from "./prompts.js";
 import { ask } from "./state.js";
 import { oneLine } from "./util.js";
@@ -83,15 +76,7 @@ function planErrors(plan, eligibleById, floor) {
   return [];
 }
 
-/**
- * The one schema for a synthesis reply: exactly `{plans: [...]}`, at most
- * MAX_PLANS, each an allowed-key plan on an eligible known cluster with
- * >= floor distinct sources all from that cluster, no path-like ids or
- * sources, a bounded intent, and a unique safe id. Any error rejects the
- * whole reply.
- *
- * @returns {{ok, plans, errors}} plans normalized to {id, kind, clusterId, provisionalIntent, provisionalSources, provisionalCount}
- */
+
 export function validatePlans(reply, { ledger, floor }) {
   if (!reply || typeof reply !== "object" || Array.isArray(reply) || Object.keys(reply).join() !== "plans" || !Array.isArray(reply.plans)) {
     return { ok: false, plans: [], errors: ["synthesis reply must be exactly {plans:[...]}"] };
@@ -126,10 +111,7 @@ export function validatePlans(reply, { ledger, floor }) {
   return errors.length ? { ok: false, plans: [], errors } : { ok: true, plans, errors: [] };
 }
 
-/**
- * One synthesis call over the eligible ledger.
- * @returns {{plans, note, failed}} no plans plus a visible note on any failure
- */
+
 export async function synthesize(ledger, { invoke, stateDir, runId, floor, soul, evidenceIndex, rejections, transcriptCount, harnessSummary, runNote }) {
   let reply;
   try {

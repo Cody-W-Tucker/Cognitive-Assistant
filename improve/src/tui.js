@@ -1,8 +1,3 @@
-// SPDX: MIT (Backpass MIT (c) 2026 Kun Chen) — see improve/LICENSE.NOTICE.
-// Live progress view adapted from Backpass's stderr-only TUI. CA keeps the
-// terminal contract: JSON remains the sole stdout payload and a non-TTY run is
-// byte-for-byte headless.
-
 const MIN_COLUMNS = 60;
 const SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
 const INTERVAL_MS = 80;
@@ -107,7 +102,7 @@ export function startTui(meta, { stderr = process.stderr, env = process.env } = 
     if (painted) stderr.write(`\x1b[${painted}A\r\x1b[0J`);
     stderr.write("\x1b[?25h");
   };
-  // Restore the cursor when the operator interrupts a long run.
+
   const interrupt = () => {
     stop();
     process.exit(130);

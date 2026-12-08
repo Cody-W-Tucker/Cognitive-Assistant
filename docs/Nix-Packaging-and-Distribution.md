@@ -58,3 +58,10 @@ from `translationLayer`, once the module is enabled.
 `nix develop` provides Python 3.14 with `anthropic`, `openai`, `pandas`
 and `python-dotenv`; QMD from `llm-agents.nix` (Vulkan and CUDA
 disabled); Node.js; and `ai-data-extractor`.
+
+On Linux the shell also provides the locked playbook tools. `playbook-lint`
+runs the rules and fixtures in `checks/`, `playbook-lsp` exposes the rules to
+editors, and `playbook-roots` can use Vulture to report unused Python code.
+`nix flake check` runs the same lint in a build, while `nix run .#turn-check`
+is the harness's end-of-turn entry point. The locked playbook does not
+publish these tools for Darwin.

@@ -39,7 +39,7 @@ ALLOWED_TYPES = frozenset(
         "proposal_created",
         "experience_accepted",
         "proposal_rejected",
-        "artifact_compiled",  # no longer emitted; kept so older journals still read
+        "artifact_compiled",
         "soul_compiled",
         "soul_rolled_back",
         "soul_verdict",
@@ -115,7 +115,6 @@ _CREDENTIAL_SUBSTRINGS = frozenset(
     }
 )
 
-# Lifecycle id/count refs that contain a raw stem but carry no raw content.
 _SAFE_SUFFIXES = ("_id", "_ids", "_count", "_counts", "_ref", "_refs")
 
 

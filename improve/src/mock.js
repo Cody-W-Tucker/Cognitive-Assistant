@@ -1,8 +1,3 @@
-// `--analyzer mock`: a deterministic stand-in for the model behind the same
-// invoke interface, so a mock run exercises every stage and validator a real
-// run does with zero model traffic. Every trace reports the same gap, which
-// makes the evidence floor reachable from small fixtures.
-
 import { shortHash, slugify } from "./state.js";
 
 const GAP = "sessions re-derive project context from scratch";
