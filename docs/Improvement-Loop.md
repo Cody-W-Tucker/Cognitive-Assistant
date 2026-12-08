@@ -179,7 +179,7 @@ Requests use temperature 0, seed 0 and JSON-only output. Each parseable reply
 is cached in `model-cache/<sha256 of request>.txt`, so an unchanged prompt is
 not sent twice. `improve-run --analyzer model` checks this configuration before
 analyzing anything and fails if a role has no endpoint or model.
-`--analyzer mock` (`src/mock.js`) makes no calls and is what the tests use.
+`--analyzer mock` (`src/mock.js`) makes no calls and is what the workflow scenarios use.
 
 Every rendered prompt is archived as `prompts/<runId>__<name>.md` with a
 `.json` sidecar, mode 0600. Prompts are rendered by `src/prompts.js` with
