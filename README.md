@@ -1,15 +1,20 @@
-# Overview
+# Cognitive-Assistant
 
-We use two layers to build a profile to guide AI agents on your behalf.
+Cognitive-Assistant is a persona-level translation layer between a person and
+whatever model they work with. It keeps the reasons behind each persona and
+prompt change, so what a person taught their agents survives the next model.
+What the project is for, and how to judge a change against it, is in
+[STRATEGY.md](STRATEGY.md).
 
-1. Existential Layer: Asks questions to your introspective content like journals to uncover drivers and aspirations.
-2. Operational Layer: Processes your public content, work output, emails, social posts to see how you carryout actions.
+## Current implementation
 
-These layers build on one another to create datasets to inform choices and scaffold actions with existential underpinnings.
-
-Basically, we run systems that will explain why you choose things to AI.
-
-This internal monologue annotates dataset with reasoning traces to introspect better and explain to AI models why/how it should do something.
+The code here is the first implementation and predates that vision. It builds
+a bootstrap persona from two questionnaire-driven layer profiles
+(`existential` and `operational`) and runs an improvement loop over agent
+sessions inside this repo. The vision replaces the questionnaire with an
+agent-led interview built as skills, and hands the learning loop to whatever
+harness runs the agent. Until that lands, the sections below document what
+runs today.
 
 ## Nix Flake Outputs
 
@@ -119,6 +124,9 @@ Regenerate the spec whenever skills change. See
 [`profiles/alignment/README.md`](profiles/alignment/README.md).
 
 ## Living SOUL and Improvement Loop
+
+This in-repo loop is the part the vision moves downstream (see
+[STRATEGY.md](STRATEGY.md)); it is documented here because it still runs.
 
 The repo builds the bootstrap SOUL. What Hermes runs is the living SOUL under
 CA home (`$CA_HOME`, default `$XDG_DATA_HOME/cognitive-assistant`): the

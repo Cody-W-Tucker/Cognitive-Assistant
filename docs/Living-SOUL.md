@@ -151,5 +151,5 @@ follow-up does not decide; an unscored session has not yet supplied a verdict.
 For outcome-based verdicts, stalled and regressed are misses; advanced is not,
 and unclear and unscored sessions are excluded. Outcome rubric versions must
 match before comparing generations. The backtest and measured volume setting
-in `plans/feature-2.md` still require human review; do not infer a calibrated
+still require human review; do not infer a calibrated
 sample size from the default.
