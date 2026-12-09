@@ -135,7 +135,7 @@ async def build(profile: LayerProfile) -> None:
     pending = [
         (index, question_col, answer_col)
         for index, row in df.iterrows()
-        for question_col, answer_col in zip(QUESTION_COLUMNS, ANSWER_COLUMNS)
+        for question_col, answer_col in zip(QUESTION_COLUMNS, ANSWER_COLUMNS, strict=True)
         if question_col in df.columns and pd.notna(row[question_col]) and pd.isna(row[answer_col])
     ]
     print(f"Info: Answering {len(pending)} questions with QMD evidence")

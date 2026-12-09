@@ -60,37 +60,40 @@ export function buildChatRequest({ role, model, prompt }) {
 }
 
 
-export function extractFinalJson(text) {
-  if (typeof text !== "string") return null;
-  const body = (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text).trim();
-  if (!body) return null;
-  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(body);
-  for (const raw of fenced ? [fenced[1], body] : [body]) {
-    const candidate = raw.trim();
-    const forms = [candidate];
-    const first = candidate.indexOf("{");
-    const last = candidate.lastIndexOf("}");
-    if (first !== -1 && last > first) forms.push(candidate.slice(first, last + 1));
-    for (const form of forms) {
-      try {
-        const parsed = JSON.parse(form);
-        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
-      } catch {
-        continue;
-      }
+function jsonForms(raw) {
+  const candidate = raw.trim();
+  const forms = [candidate];
+  const first = candidate.indexOf("{");
+  const last = candidate.lastIndexOf("}");
+  if (first !== -1 && last > first) forms.push(candidate.slice(first, last + 1));
+  return forms;
+}
+
+function parseObjectForms(forms) {
+  for (const form of forms) {
+    try {
+      const parsed = JSON.parse(form);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+    } catch (err) {
+      if (!(err instanceof SyntaxError)) throw err;
     }
   }
   return null;
 }
 
+export function extractFinalJson(text) {
+  if (typeof text !== "string") return null;
+  const body = (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text).trim();
+  if (!body) return null;
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(body);
+  const rawCandidates = fenced ? [fenced[1], body] : [body];
+  return parseObjectForms(rawCandidates.flatMap(jsonForms));
+}
+
 function parseStageReply(role, text) {
   if (role !== "synthesis") return extractFinalJson(text);
-  try {
-    const parsed = JSON.parse(text);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
+  const parsed = JSON.parse(text);
+  return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
 }
 
 function retryDelays() {
@@ -101,6 +104,12 @@ function retryDelays() {
     .filter((ms) => Number.isFinite(ms) && ms >= 0);
 }
 
+async function pauseBeforeRetry(delays, attempt, deadline) {
+  const delay = delays[attempt];
+  if (delay === undefined || Date.now() + delay >= deadline) return false;
+  await new Promise((resolve) => setTimeout(resolve, delay));
+  return true;
+}
 
 async function postWithRetry(url, init, deadline) {
   const delays = retryDelays();
@@ -118,25 +127,36 @@ async function postWithRetry(url, init, deadline) {
       lastError = err;
       if (err?.name === "TimeoutError") break;
     }
-    const delay = delays[attempt];
-    if (delay === undefined || Date.now() + delay >= deadline) break;
-    await new Promise((resolve) => setTimeout(resolve, delay));
+    if (!(await pauseBeforeRetry(delays, attempt, deadline))) break;
   }
   throw new Error(`model endpoint unreachable: ${lastError?.cause?.code || lastError?.message || "deadline exceeded"}`);
 }
 
-
-export async function invokeStage(role, prompt, { cacheDir = null, validate = null } = {}) {
-  const config = modelConfig(role);
-  const body = buildChatRequest({ role, model: config.model, prompt });
-  const key = sha256(JSON.stringify({ url: config.baseUrl, body }));
-  const cacheFile = cacheDir ? path.join(cacheDir, `${key}.txt`) : null;
-  if (cacheFile) {
-    try {
-      const hit = parseStageReply(role, fs.readFileSync(cacheFile, "utf8"));
-      if (hit && (!validate || validate(hit))) return hit;
-    } catch {}
+function cacheRead(cacheFile, role, validate) {
+  if (!cacheFile) return null;
+  let cached;
+  try {
+    cached = parseStageReply(role, fs.readFileSync(cacheFile, "utf8"));
+  } catch (err) {
+    if (err.code !== "ENOENT" && !(err instanceof SyntaxError)) throw err;
   }
+  return cached && (!validate || validate(cached)) ? cached : null;
+}
+
+function cacheWrite(cacheDir, cacheFile, content) {
+  try {
+    fs.mkdirSync(cacheDir, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(cacheFile, content, { encoding: "utf8", mode: 0o600 });
+  } catch (err) {
+    if (!["EACCES", "EROFS", "ENOSPC"].includes(err.code)) throw err;
+  }
+}
+
+function extractContent(text) {
+  return JSON.parse(text)?.choices?.[0]?.message?.content;
+}
+
+async function requestStage(role, config, body, cacheDir, cacheFile, validate) {
   const headers = { "content-type": "application/json" };
   if (config.apiKeyFile) headers.authorization = `Bearer ${fs.readFileSync(config.apiKeyFile, "utf8").trim()}`;
   const { status, text } = await postWithRetry(
@@ -144,25 +164,35 @@ export async function invokeStage(role, prompt, { cacheDir = null, validate = nu
     { method: "POST", headers, body: JSON.stringify(body) },
     Date.now() + ROLES[role].timeoutSec * 1000,
   );
-  if (status < 200 || status >= 300) throw new Error(`model endpoint returned HTTP ${status}: ${text.slice(0, 300)}`);
+  if (status < 200 || status >= 300) throw new Error(`model endpoint returned HTTP ${status}`);
   let content;
   try {
-    content = JSON.parse(text)?.choices?.[0]?.message?.content;
-  } catch {
-    content = null;
+    content = extractContent(text);
+  } catch (err) {
+    if (err instanceof SyntaxError) throw new Error("model endpoint returned invalid JSON");
+    throw err;
   }
   if (typeof content !== "string" || !content.trim()) throw new Error("model endpoint returned no message content");
-  const parsed = parseStageReply(role, content);
-  if (!parsed) throw new Error(`${role} model returned unparseable output`);
-  if (cacheFile && (!validate || validate(parsed))) {
-    try {
-      fs.mkdirSync(cacheDir, { recursive: true, mode: 0o700 });
-      fs.writeFileSync(cacheFile, content, { encoding: "utf8", mode: 0o600 });
-    } catch {
-
-    }
+  let parsed;
+  try {
+    parsed = parseStageReply(role, content);
+  } catch (err) {
+    if (err instanceof SyntaxError) throw new Error(`${role} model returned unparseable output`);
+    throw err;
   }
+  if (!parsed) throw new Error(`${role} model returned unparseable output`);
+  if (cacheFile && (!validate || validate(parsed))) cacheWrite(cacheDir, cacheFile, content);
   return parsed;
+}
+
+export async function invokeStage(role, prompt, { cacheDir = null, validate = null } = {}) {
+  const config = modelConfig(role);
+  const body = buildChatRequest({ role, model: config.model, prompt });
+  const key = sha256(JSON.stringify({ url: config.baseUrl, body }));
+  const cacheFile = cacheDir ? path.join(cacheDir, `${key}.txt`) : null;
+  const cached = cacheRead(cacheFile, role, validate);
+  if (cached) return cached;
+  return requestStage(role, config, body, cacheDir, cacheFile, validate);
 }
 
 

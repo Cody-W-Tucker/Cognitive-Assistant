@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Model calls for the bootstrap pipeline: one prompt in, one text reply out.
 
-Providers are configured from the environment (``.env`` is loaded):
-``<PROVIDER>_API_KEY``, ``<PROVIDER>_MODEL`` and ``<PROVIDER>_MAX_OUTPUT``.
+Providers are configured from the environment; bootstrap entry points load
+the project ``.env`` (searching from the working directory upward) via
+``load_environment``: ``<PROVIDER>_API_KEY``, ``<PROVIDER>_MODEL`` and
+``<PROVIDER>_MAX_OUTPUT``.
 """
 
 from __future__ import annotations
@@ -12,10 +14,6 @@ import os
 import re
 from typing import Any, Dict, List
 
-from dotenv import load_dotenv
-
-load_dotenv()
-
 DEFAULT_PROVIDER = "anthropic"
 TEMPERATURE = 1.0
 
@@ -24,6 +22,17 @@ _BASE_URLS = {"xai": "https://api.x.ai/v1"}
 PROVIDERS = tuple(_DEFAULT_MODELS)
 
 _FENCE = re.compile(r"```[A-Za-z]*\s*\n?([\s\S]*?)\s*```")
+
+
+def load_environment() -> None:
+    """Load the project .env when an executable entry point opts in.
+
+    Searches from the working directory upward, so bootstrap stages work
+    when invoked from a subdirectory of the repo.
+    """
+    from dotenv import load_dotenv
+
+    load_dotenv()
 
 
 def model_name(provider: str) -> str:
@@ -96,6 +105,7 @@ async def complete(
     Raises ``ValueError`` when the reply is shorter than ``min_chars``, so a
     truncated or failed generation is never written as an artifact.
     """
+    load_environment()
     client = _client(provider)
     try:
         text = strip_fence(await _generate(client, provider, prompt, _max_output(provider)))

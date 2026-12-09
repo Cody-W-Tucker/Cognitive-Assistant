@@ -47,20 +47,20 @@ function declaredPlaceholders(template) {
 }
 
 
-export function render(template, values) {
-  const text = String(template);
-  const provided = values && typeof values === "object" ? values : {};
+function validateProvided(provided) {
   for (const key of Object.keys(provided)) {
     if (!DECLARED_PATTERN.test(key)) {
       throw new Error(`unexpected placeholder value ${JSON.stringify(key)} (want UPPER_SNAKE)`);
     }
   }
-  const tokens = declaredPlaceholders(text);
+}
+
+function validateTokens(tokens, provided) {
   for (const token of tokens) {
     if (!DECLARED_PATTERN.test(token)) {
       throw new Error(`unexpected template token {{${token}}} (want UPPER_SNAKE)`);
     }
-    if (!Object.prototype.hasOwnProperty.call(provided, token)) {
+    if (!Object.hasOwn(provided, token)) {
       throw new Error(`missing placeholder value for {{${token}}}`);
     }
   }
@@ -69,12 +69,24 @@ export function render(template, values) {
       throw new Error(`unused placeholder value {{${key}}} (not declared by this prompt)`);
     }
   }
+}
+
+function validateMalformedTokens(text) {
   for (const m of text.matchAll(/\{\{[^}]*\}\}/g)) {
     if (!DECLARED_PATTERN.test(m[0].slice(2, -2))) {
       throw new Error(`unexpected template token ${m[0]} (want UPPER_SNAKE)`);
     }
   }
-  return text.replace(TOKEN_PATTERN, (match, key) => String(provided[key]));
+}
+
+export function render(template, values) {
+  const text = String(template);
+  const provided = values && typeof values === "object" ? values : {};
+  validateProvided(provided);
+  const tokens = declaredPlaceholders(text);
+  validateTokens(tokens, provided);
+  validateMalformedTokens(text);
+  return text.replace(TOKEN_PATTERN, (_match, key) => String(provided[key]));
 }
 
 

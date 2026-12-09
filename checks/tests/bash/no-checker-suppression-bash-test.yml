@@ -1,0 +1,19 @@
+id: no-checker-suppression-bash
+valid:
+  - |
+    # shellcheck source=lib.sh
+    . ./lib.sh
+  - |
+    # shellcheck shell=bash
+    echo hi
+  - |
+    echo "# shellcheck disable=SC2086"
+invalid:
+  - |
+    # shellcheck disable=SC2086
+    echo $x
+  - |
+    echo $x # shellcheck disable=SC2086
+  - |
+    #shellcheck disable=SC2034,SC2154
+    x=1

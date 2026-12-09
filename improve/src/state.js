@@ -15,18 +15,19 @@ export function writeJson(file, value) {
 
 
 export function readJson(file) {
-  let text;
+  let missing = false;
+  let parsed;
   try {
-    text = fs.readFileSync(file, "utf8");
+    parsed = JSON.parse(fs.readFileSync(file, "utf8"));
   } catch (err) {
-    if (err.code === "ENOENT") return null;
-    throw err;
+    if (err instanceof SyntaxError) {
+      throw new Error(`stored state JSON is corrupt (${path.basename(file)}); restore or remove this file`);
+    }
+    if (err.code === "ENOENT") missing = true;
+    else throw err;
   }
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
+  if (missing) return null;
+  return parsed;
 }
 
 
@@ -136,8 +137,9 @@ export function readRejections(stateDir) {
     if (!line.trim()) continue;
     try {
       out.push(JSON.parse(line));
-    } catch {
-      continue;
+    } catch (err) {
+      if (err instanceof SyntaxError) continue;
+      throw err;
     }
   }
   return out;

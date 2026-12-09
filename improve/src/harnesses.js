@@ -128,25 +128,30 @@ export function observationsToEvents(harness, observations) {
     return roots.length;
   };
   const timed = [];
-  [...observations].sort(byStart).forEach((o) => {
-    const seq = seqOf(o);
-    const start = ms(o.startTime) ?? 0;
-    if (o.isRootObservation && harnessOf(o) === harness) {
-      const user = roleText(o.input, "user").trim();
-      const assistant = roleText(o.output, "assistant").trim();
-      if (user) timed.push([start, seq, 0, { kind: "message", role: "user", text: user }]);
-      if (assistant) timed.push([ms(o.endTime) ?? start, seq, 2, { kind: "message", role: "assistant", text: assistant }]);
-    } else if (o.type === "TOOL") {
-      const result = toolResult(o.output);
-      timed.push([start, seq, 1, {
-        kind: "tool",
-        name: String(o.name || "tool").replace(/^Tool:\s*/, ""),
-        input: parse(o.input),
-        ...(result !== undefined ? { result } : {}),
-      }]);
-    }
-  });
+  for (const observation of [...observations].sort(byStart)) {
+    timed.push(...observationEvents(observation, harness, seqOf(observation)));
+  }
   return timed.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).map(([, , , event]) => event);
+}
+
+function observationEvents(observation, harness, seq) {
+  const start = ms(observation.startTime) ?? 0;
+  if (observation.isRootObservation && harnessOf(observation) === harness) {
+    const events = [];
+    const user = roleText(observation.input, "user").trim();
+    const assistant = roleText(observation.output, "assistant").trim();
+    if (user) events.push([start, seq, 0, { kind: "message", role: "user", text: user }]);
+    if (assistant) events.push([ms(observation.endTime) ?? start, seq, 2, { kind: "message", role: "assistant", text: assistant }]);
+    return events;
+  }
+  if (observation.type !== "TOOL") return [];
+  const result = toolResult(observation.output);
+  return [[start, seq, 1, {
+    kind: "tool",
+    name: String(observation.name || "tool").replace(/^Tool:\s*/, ""),
+    input: parse(observation.input),
+    ...(result !== undefined ? { result } : {}),
+  }]];
 }
 
 
@@ -170,62 +175,85 @@ export async function transcriptRevision(transcript, { client }) {
 }
 
 
-export async function discoverTranscripts({ client, stateDir = null, since = "30d", harnesses = null, idleHours = 12, now = Date.now(), includeCheckpointed = null, ignoreCheckpoint = false }) {
+function validateHarnessSelection(selected, idleHours) {
   if (!Number.isFinite(idleHours) || idleHours < 0) throw new Error("idleHours must be a non-negative number");
-  const selected = harnesses || SUPPORTED_HARNESSES;
   for (const harness of selected) {
     if (EXCLUDED_HARNESSES[harness]) throw new Error(`harness "${harness}" is excluded: ${EXCLUDED_HARNESSES[harness]}`);
     if (!ROOT_NAMES[harness]) throw new Error(`unknown harness "${harness}" (supported: ${SUPPORTED_HARNESSES.join(", ")})`);
   }
+}
+
+function groupRoots(harness, roots) {
+  const sessions = new Map();
+  for (const root of roots) {
+    if (harnessOf(root) !== harness) continue;
+    if (!sessions.has(root.sessionId)) sessions.set(root.sessionId, []);
+    sessions.get(root.sessionId).push(root);
+  }
+  return sessions;
+}
+
+async function sessionForGroup(harness, id, group, context, stats) {
+  const { client, cutoff, now, idleHours, stateDir, processed, includeCheckpointed } = context;
+  stats.scanned += 1;
+  if (cutoff) {
+    const windowed = sessionFromRoots(harness, id, group);
+    if (windowed.mtimeMs !== null && now - windowed.mtimeMs <= idleHours * 3600_000) {
+      stats.open += 1;
+      return null;
+    }
+  }
+  let roots = group;
+  if (cutoff) {
+    roots = (await client.observations({ sessionId: id, isRootObservation: true, fields: "core,basic,metadata" }))
+      .filter((o) => harnessOf(o) === harness);
+    if (!roots.length) return null;
+  }
+  const session = sessionFromRoots(harness, id, roots);
+  if (isUnder(session.cwd, stateDir)) {
+    stats.self += 1;
+    return null;
+  }
+  if (session.mtimeMs === null || now - session.mtimeMs <= idleHours * 3600_000) {
+    stats.open += 1;
+    return null;
+  }
+  const prior = processed[checkpointKey(session)];
+  if (prior !== undefined && (prior === null || prior === session.mtimeMs) && !includeCheckpointed?.(session)) return null;
+  stats.matched += 1;
+  return session;
+}
+
+async function discoverHarness(harness, context) {
+  const { client, cutoff } = context;
+  const stats = { scanned: 0, matched: 0, self: 0, open: 0 };
+  const roots = await client.observations({
+    isRootObservation: true,
+    name: ROOT_NAMES[harness],
+    fields: "core,basic,metadata",
+    ...(cutoff ? { fromStartTime: new Date(cutoff).toISOString() } : {}),
+  });
+  const sessions = groupRoots(harness, roots);
+  const transcripts = [];
+  for (const [id, group] of sessions) {
+    const session = await sessionForGroup(harness, id, group, context, stats);
+    if (session) transcripts.push(session);
+  }
+  return { stats, transcripts };
+}
+
+export async function discoverTranscripts({ client, stateDir = null, since = "30d", harnesses = null, idleHours = 12, now = Date.now(), includeCheckpointed = null, ignoreCheckpoint = false }) {
+  const selected = harnesses || SUPPORTED_HARNESSES;
+  validateHarnessSelection(selected, idleHours);
   const cutoff = cutoffMs(since, now);
   const processed = stateDir && !ignoreCheckpoint ? readSessionCheckpoint(stateDir) : {};
+  const context = { client, cutoff, now, idleHours, stateDir, processed, includeCheckpointed };
   const transcripts = [];
   const perHarness = {};
   for (const harness of selected) {
-    const stats = { scanned: 0, matched: 0, self: 0, open: 0 };
-    perHarness[harness] = stats;
-    const roots = await client.observations({
-      isRootObservation: true,
-      name: ROOT_NAMES[harness],
-      fields: "core,basic,metadata",
-      ...(cutoff ? { fromStartTime: new Date(cutoff).toISOString() } : {}),
-    });
-    const sessions = new Map();
-    for (const root of roots) {
-      if (harnessOf(root) !== harness) continue;
-      if (!sessions.has(root.sessionId)) sessions.set(root.sessionId, []);
-      sessions.get(root.sessionId).push(root);
-    }
-    for (const [id, group] of [...sessions]) {
-      stats.scanned += 1;
-      if (cutoff) {
-        const windowed = sessionFromRoots(harness, id, group);
-        if (windowed.mtimeMs !== null && now - windowed.mtimeMs <= idleHours * 3600_000) {
-          stats.open += 1;
-          continue;
-        }
-      }
-      let full = group;
-      if (cutoff) {
-        full = (await client.observations({ sessionId: id, isRootObservation: true, fields: "core,basic,metadata" }))
-          .filter((o) => harnessOf(o) === harness);
-        if (!full.length) continue;
-        sessions.set(id, full);
-      }
-      const session = sessionFromRoots(harness, id, full);
-      if (isUnder(session.cwd, stateDir)) {
-        stats.self += 1;
-        continue;
-      }
-      if (session.mtimeMs === null || now - session.mtimeMs <= idleHours * 3600_000) {
-        stats.open += 1;
-        continue;
-      }
-      const prior = processed[checkpointKey(session)];
-      if (prior !== undefined && (prior === null || prior === session.mtimeMs) && !includeCheckpointed?.(session)) continue;
-      transcripts.push(session);
-      stats.matched += 1;
-    }
+    const discovered = await discoverHarness(harness, context);
+    perHarness[harness] = discovered.stats;
+    transcripts.push(...discovered.transcripts);
   }
   transcripts.sort((a, b) => String(a.id).localeCompare(String(b.id)));
   return { transcripts, perHarness };

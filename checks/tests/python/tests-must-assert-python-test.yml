@@ -1,0 +1,56 @@
+id: tests-must-assert-python
+valid:
+  - |
+    def test_a():
+        assert f() == 1
+  - |
+    def test_a():
+        with pytest.raises(ValueError):
+            f()
+  - |
+    class T:
+        def test_a(self):
+            self.assertEqual(f(), 1)
+  - |
+    def test_a(m):
+        f()
+        m.assert_called_once()
+  - |
+    def test_a():
+        _assert_valid(f())
+  - |
+    def helper():
+        f()
+  - |
+    def test_a(self):
+        eq = self.assertEqual
+        eq(f(), 1)
+  - |
+    class T:
+        def test_a(self):
+            self._test_spec(SPEC)
+  - |
+    def test_a():
+        for p in x:
+            check_path(p)
+  - |
+    def test_a():
+        pytest.fail('x')
+  - |
+    async def test_a(m):
+        m.run.assert_awaited_once_with(1)
+invalid:
+  - |
+    def test_a():
+        f()
+  - |
+    def test_a():
+        pass
+  - |
+    class T:
+        def test_a(self):
+            result = f()
+            print(result)
+  - |
+    async def test_a():
+        await f()

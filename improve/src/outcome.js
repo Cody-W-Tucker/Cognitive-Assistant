@@ -50,6 +50,78 @@ export function validateOutcome(reply, trace, followup, traceTexts = []) {
 }
 
 
+async function outcomeCandidates({ stateDir, rescore, dryRun, discovered }) {
+  const evidence = readEvidenceRecords(stateDir);
+  const candidates = evidence.filter((record) => rescore || !record.outcome).map((record) => ({ record }));
+  if (!dryRun) return candidates;
+  const analyzed = new Set(evidence.map((record) => checkpointKey({ harness: record.harness, id: record.transcriptId })));
+  for (const session of await discovered()) {
+    if (session.harness !== "hermes" || analyzed.has(checkpointKey(session))) continue;
+    candidates.push({ record: { harness: session.harness, transcriptId: session.id, ...sessionMeta(session) }, session });
+  }
+  return candidates;
+}
+
+function selectOutcomes(candidates, { cutoff, days, now, limit }) {
+  const rows = candidates.filter(({ record }) => {
+    const ended = time(record.endedAt);
+    return Number.isFinite(ended) && ended >= cutoff && ended + days * DAY_MS <= now;
+  }).sort((a, b) => time(b.record.endedAt) - time(a.record.endedAt));
+  return limit === null ? rows : rows.slice(0, Number(limit));
+}
+
+function outcomeEvidenceFile(stateDir, record) {
+  const qualified = evidenceFile(stateDir, record.transcriptId, record.harness);
+  return readJson(qualified)?.status === "ok" ? qualified : evidenceFile(stateDir, record.transcriptId);
+}
+
+async function prepareOutcome({ record, session: unanalyzed }, { client, stateDir, dryRun }) {
+  const session = unanalyzed ?? { harness: record.harness, id: record.transcriptId };
+  let snapshot = unanalyzed ? null : record.outcomeSnapshot;
+  let revision;
+  if (!isLangfuseRevision(snapshot?.revision)) {
+    const read = await readTranscript(session, { client });
+    if (read.self) throw new Error("the runtime's own session");
+    revision = read.revision;
+    snapshot = outcomeSnapshot(session, read.events, revision);
+    if (!unanalyzed && !dryRun) {
+      record = { ...record, outcomeSnapshot: snapshot };
+      writeJson(outcomeEvidenceFile(stateDir, record), record);
+    }
+  }
+  revision ??= await transcriptRevision(session, { client });
+  if (!revision || JSON.stringify(snapshot.revision) !== JSON.stringify(revision)) throw new Error("original session changed since its snapshot");
+  return { record, session, snapshot, revision };
+}
+
+async function scoreOutcome(candidate, context) {
+  const { client, collect, days, discovered, dryRun, invoke, now, rubric, stateDir } = context;
+  const { record, session, snapshot, revision } = await prepareOutcome(candidate, context);
+  const { trace, firstUserMessage, texts, touched } = snapshot;
+  if (typeof trace !== "string" || !Array.isArray(texts)) throw new Error("invalid original session snapshot");
+  const followup = await collect({ session: record, firstUserMessage, matureDays: days, client, stateDir, candidates: discovered, touched });
+  if (JSON.stringify(revision) !== JSON.stringify(await transcriptRevision(session, { client }))) throw new Error("original session changed");
+  const prompt = renderPrompt("outcome", { TRACE: trace, FOLLOWUP: JSON.stringify(followup, null, 2) });
+  const valid = (reply) => validateOutcome(reply, trace, followup, texts);
+  const reply = await invoke("outcome", prompt, { trace, followup, validate: valid });
+  if (!valid(reply)) throw new Error("invalid outcome reply");
+  const outcome = { aim: reply.aim, label: reply.label, reason: reply.reason, evidence: reply.evidence, rubric, scoredAt: new Date(now).toISOString() };
+  if (!dryRun) writeJson(outcomeEvidenceFile(stateDir, record), { ...record, outcome });
+  return {
+    harness: record.harness, transcriptId: record.transcriptId, source: record.source ?? null,
+    startedAt: record.startedAt ?? null, endedAt: record.endedAt,
+    followup: Object.fromEntries(Object.entries(followup).map(([kind, items]) => [kind, items.length])),
+    outcome,
+  };
+}
+
+function openPreview(stateDir, runId) {
+  const preview = path.join(stateDir, "outcome-preview", `${runId}.jsonl`);
+  fs.mkdirSync(path.dirname(preview), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(preview, "", { mode: 0o600 });
+  return preview;
+}
+
 export async function runOutcome({ client = null, stateDir, since = "all", limit = null, dryRun = false, rescore = false, matureDays = 3, analyzer = "model", invoke = null, now = Date.now(), collect = collectFollowup } = {}) {
   if (!stateDir) throw new Error("outcome: --state-dir is required");
   const days = Number(matureDays);
@@ -57,72 +129,29 @@ export async function runOutcome({ client = null, stateDir, since = "all", limit
   if (limit !== null && (!Number.isInteger(Number(limit)) || Number(limit) < 1)) throw new Error("--limit must be a positive integer");
   if (!["model", "mock"].includes(analyzer)) throw new Error("--analyzer must be model or mock");
   const cutoff = cutoffMs(since, now);
-  let model;
-  ({ invoke, model } = resolveInvoke({ invoke, analyzer, stateDir, role: "outcome" }));
-  const rubric = { promptSha: sha256(loadPrompt("outcome")), model, matureDays: days };
+  const modelCall = resolveInvoke({ invoke, analyzer, stateDir, role: "outcome" });
+  const rubric = { promptSha: sha256(loadPrompt("outcome")), model: modelCall.model, matureDays: days };
   client ??= langfuseClient();
 
   let pool = null;
   const discovered = async () => (pool ??= (await discoverTranscripts({ client, stateDir, since: "all", ignoreCheckpoint: true, now })).transcripts);
-  const evidence = readEvidenceRecords(stateDir);
-  const candidates = evidence.filter((r) => rescore || !r.outcome).map((record) => ({ record }));
-  if (dryRun) {
-    const analyzed = new Set(evidence.map((r) => checkpointKey({ harness: r.harness, id: r.transcriptId })));
-    for (const session of await discovered()) {
-      if (session.harness !== "hermes" || analyzed.has(checkpointKey(session))) continue;
-      candidates.push({ record: { harness: session.harness, transcriptId: session.id, ...sessionMeta(session) }, session });
-    }
-  }
-  const rows = candidates.filter(({ record }) => {
-    const ended = time(record.endedAt);
-    return Number.isFinite(ended) && ended >= cutoff && ended + days * DAY_MS <= now;
-  }).sort((a, b) => time(b.record.endedAt) - time(a.record.endedAt));
-  const selected = limit === null ? rows : rows.slice(0, Number(limit));
+  const candidates = await outcomeCandidates({ stateDir, rescore, dryRun, discovered });
+  const selected = selectOutcomes(candidates, { cutoff, days, now, limit });
   const runId = `outcome-${new Date(now).toISOString().replace(/[-:.TZ]/g, "")}-${randomBytes(4).toString("hex")}`;
-  const preview = dryRun ? path.join(stateDir, "outcome-preview", `${runId}.jsonl`) : null;
-  if (preview) { fs.mkdirSync(path.dirname(preview), { recursive: true, mode: 0o700 }); fs.writeFileSync(preview, "", { mode: 0o600 }); }
+  const preview = dryRun ? openPreview(stateDir, runId) : null;
   const results = [];
-  const evidencePath = (record) => {
-    const qualified = evidenceFile(stateDir, record.transcriptId, record.harness);
-    return readJson(qualified)?.status === "ok" ? qualified : evidenceFile(stateDir, record.transcriptId);
-  };
-  for (const { record: candidate, session: unanalyzed } of selected) {
-    let record = candidate;
+  let unscored = 0;
+  const context = { client, collect, days, discovered, dryRun, invoke: modelCall.invoke, now, rubric, stateDir };
+  for (const candidate of selected) {
+    let result;
     try {
-      const session = unanalyzed ?? { harness: record.harness, id: record.transcriptId };
-      let snapshot = unanalyzed ? null : record.outcomeSnapshot;
-      let revision = null;
-      if (!isLangfuseRevision(snapshot?.revision)) {
-        const read = await readTranscript(session, { client });
-        if (read.self) throw new Error("the runtime's own session");
-        snapshot = outcomeSnapshot(session, read.events, read.revision);
-        revision = read.revision;
-        if (!unanalyzed && !dryRun) {
-          record = { ...record, outcomeSnapshot: snapshot };
-          writeJson(evidencePath(record), record);
-        }
-      }
-      revision ??= await transcriptRevision(session, { client });
-      if (!revision || JSON.stringify(snapshot.revision) !== JSON.stringify(revision)) throw new Error("original session changed since its snapshot");
-      const { trace, firstUserMessage, texts, touched } = snapshot;
-      if (typeof trace !== "string" || !Array.isArray(texts)) throw new Error("invalid original session snapshot");
-      const followup = await collect({ session: record, firstUserMessage, matureDays: days, client, stateDir, candidates: discovered, touched });
-      if (JSON.stringify(revision) !== JSON.stringify(await transcriptRevision(session, { client }))) throw new Error("original session changed");
-      const prompt = renderPrompt("outcome", { TRACE: trace, FOLLOWUP: JSON.stringify(followup, null, 2) });
-      const valid = (reply) => validateOutcome(reply, trace, followup, texts);
-      const reply = await invoke("outcome", prompt, { trace, followup, validate: valid });
-      if (!valid(reply)) throw new Error("invalid outcome reply");
-      const outcome = { aim: reply.aim, label: reply.label, reason: reply.reason, evidence: reply.evidence, rubric, scoredAt: new Date(now).toISOString() };
-      if (!dryRun) writeJson(evidencePath(record), { ...record, outcome });
-      const result = {
-        harness: record.harness, transcriptId: record.transcriptId, source: record.source ?? null,
-        startedAt: record.startedAt ?? null, endedAt: record.endedAt,
-        followup: Object.fromEntries(Object.entries(followup).map(([kind, items]) => [kind, items.length])),
-        outcome,
-      };
-      results.push(result);
-      if (preview) fs.appendFileSync(preview, `${JSON.stringify(result)}\n`, { mode: 0o600 });
-    } catch {}
+      result = await scoreOutcome(candidate, context);
+    } catch {
+      unscored += 1;
+      continue;
+    }
+    if (preview) fs.appendFileSync(preview, `${JSON.stringify(result)}\n`, { mode: 0o600 });
+    results.push(result);
   }
-  return { runId, preview, selected: selected.length, scored: results.length, unscored: selected.length - results.length, results };
+  return { runId, preview, selected: selected.length, scored: results.length, unscored, results };
 }

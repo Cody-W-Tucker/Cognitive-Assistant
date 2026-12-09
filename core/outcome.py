@@ -49,6 +49,9 @@ class OutcomePolicy:
     sources: FrozenSet[str] = VERDICT_SOURCES
 
 
+DEFAULT_OUTCOME_POLICY = OutcomePolicy()
+
+
 def _parse_at(value: str) -> float:
     return datetime.fromisoformat(value).timestamp() * 1000
 
@@ -77,7 +80,7 @@ def is_miss(evidence: Dict) -> Optional[bool]:
     return None
 
 
-def collect(policy: OutcomePolicy = OutcomePolicy()) -> Outcomes:
+def collect(policy: OutcomePolicy = DEFAULT_OUTCOME_POLICY) -> Outcomes:
     """Per generation: decisive outcome counts, and the rubrics that scored them."""
     history = living_soul.activations()
     totals: Dict[int, Dict[str, int]] = {}
@@ -165,7 +168,7 @@ def z_score(current: Dict[str, int], baseline: Dict[str, int]) -> float:
 
 
 def evaluate(
-    policy: OutcomePolicy = OutcomePolicy(),
+    policy: OutcomePolicy = DEFAULT_OUTCOME_POLICY,
     *,
     record: bool = True,
     collected: Optional[Outcomes] = None,

@@ -1,0 +1,47 @@
+id: no-default-on-error-javascript
+valid:
+  - |
+    try { run(); } catch (e) { return { ok: false, error: e }; }
+  - |
+    try { run(); } catch (e) { return { items: [], total: count }; }
+  - |
+    function f() { return { a: null, b: 0 }; }
+  - |
+    try { run(); } catch (e) { items.map(() => { return { a: null, b: 0 }; }); throw e; }
+  - |
+    try { run(); } catch (e) { return { retries: 10, name: 'x' }; }
+  - |
+    function f() { try { return run(); } catch (e) { console.error(e); return fallback; } }
+  - |
+    function f() { try { return run(); } catch (e) { return; } }
+invalid:
+  - |
+    function f() { try { return run(); } catch (e) { return { data: null, total: 0 }; } }
+  - |
+    function f() { try { return run(); } catch { return { open: false, close: () => {} }; } }
+  - |
+    function f() {
+      try {
+        return run();
+      } catch (e) {
+        if (e) {
+          return {
+            name: '',
+            value: undefined,
+          };
+        }
+        throw e;
+      }
+    }
+  - |
+    function f() { try { return run(); } catch (e) { return { data: null }; } }
+  - |
+    function f() { try { return run(); } catch (e) { return { items: [] }; } }
+  - |
+    function f() { try { return run(); } catch (e) { return null; } }
+  - |
+    function f() { try { return run(); } catch (e) { return 0; } }
+  - |
+    function f() { try { return run(); } catch (e) { return ''; } }
+  - |
+    function f() { try { return run(); } catch (e) { return []; } }

@@ -209,18 +209,7 @@ def _soul(args: argparse.Namespace) -> int:
     return 0
 
 
-def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="python -m core",
-        description="Unified pipeline for layer profiles.",
-    )
-    parser.add_argument(
-        "--profile",
-        help="Layer profile to operate on. Available: " + ", ".join(list_profiles()),
-    )
-
-    subparsers = parser.add_subparsers(dest="command", required=True)
-
+def _add_bootstrap_parsers(subparsers: argparse._SubParsersAction) -> None:
     subparsers.add_parser(
         "ingest-corpus",
         help="Normalize intake exports into ready/*.jsonl (operational profiles).",
@@ -292,6 +281,9 @@ def _build_parser() -> argparse.ArgumentParser:
         "build-translation-layer",
         help="Generate INTERACTION_POSTURE.md and SOUL.md from both profile layers.",
     )
+
+
+def _add_improvement_parsers(subparsers: argparse._SubParsersAction) -> None:
     review_parser = subparsers.add_parser(
         "review-queue",
         help="Refill the Langfuse CA routing review queue.",
@@ -411,34 +403,22 @@ def _build_parser() -> argparse.ArgumentParser:
     soul_link = soul_sub.add_parser("link", help="Make <hermes-home>/SOUL.md a symlink to the living SOUL.")
     soul_link.add_argument("hermes_home", type=Path)
 
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="python -m core",
+        description="Unified pipeline for layer profiles.",
+    )
+    parser.add_argument(
+        "--profile",
+        help="Layer profile to operate on. Available: " + ", ".join(list_profiles()),
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    _add_bootstrap_parsers(subparsers)
+    _add_improvement_parsers(subparsers)
     return parser
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    parser = _build_parser()
-    args = parser.parse_args(argv)
-
-    if args.command == "list-profiles":
-        for name in list_profiles():
-            print(name)
-        return 0
-
-    if args.command in ("build-translation-layer", "build-alignment-spec"):
-        return _cross_profile_stage(args.command)
-
-    if args.command == "enhance-skill":
-        from core import skill_enhancer
-
-        if _refuse("enhance-skill", skill_enhancer.requirements(args.apply)):
-            return 1
-        hermes_path = args.hermes_path.expanduser() if args.hermes_path else None
-        return skill_enhancer.run(skill_name=args.skill, hermes_path=hermes_path, apply=args.apply)
-
-    if args.command == "review-queue":
-        from core import langfuse_review
-
-        return langfuse_review.run(dry_run=args.dry_run)
-
+def _run_improvement_command(args: argparse.Namespace) -> int:
     if args.command == "improve-run":
         return _improve_run(args)
 
@@ -452,14 +432,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "improve-apply":
         return _improve_apply(args)
 
-    if args.command == "improve-synthesize":
-        from core import improve
-
-        proposal = improve.synthesize_resume(min_gap_evidence=args.min_gap_evidence)
-        print(json.dumps(proposal))
-        _print_proposal_summary(proposal, file=sys.stderr)
-        return 0
-
     if args.command == "soul":
         return _soul(args)
 
@@ -472,6 +444,47 @@ def main(argv: Sequence[str] | None = None) -> int:
         for name in sorted(summary.get("by_type", {})):
             print(f"  {name}: {summary['by_type'][name]}")
         return 0
+
+    if args.command == "improve-synthesize":
+        from core import improve
+
+        proposal = improve.synthesize_resume(min_gap_evidence=args.min_gap_evidence)
+        print(json.dumps(proposal))
+        _print_proposal_summary(proposal, file=sys.stderr)
+        return 0
+
+    raise ValueError(f"Unknown improvement command: {args.command}")
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
+
+    if args.command == "review-queue":
+        from core import langfuse_review
+
+        return langfuse_review.run(dry_run=args.dry_run)
+
+    if args.command == "list-profiles":
+        for name in list_profiles():
+            print(name)
+        return 0
+
+    if args.command.startswith("improve-") or args.command in ("soul", "journal-compact"):
+        return _run_improvement_command(args)
+
+    from core.llm import load_environment
+
+    load_environment()
+    if args.command in ("build-translation-layer", "build-alignment-spec"):
+        return _cross_profile_stage(args.command)
+
+    if args.command == "enhance-skill":
+        from core import skill_enhancer
+
+        if _refuse("enhance-skill", skill_enhancer.requirements(args.apply)):
+            return 1
+        hermes_path = args.hermes_path.expanduser() if args.hermes_path else None
+        return skill_enhancer.run(skill_name=args.skill, hermes_path=hermes_path, apply=args.apply)
 
     if args.command == "update":
         return _update(args)

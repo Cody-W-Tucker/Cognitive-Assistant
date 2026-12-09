@@ -16,70 +16,88 @@ const VALUE_FLAGS = new Set([
   "min-gap-evidence", "max-sessions", "harness", "limit", "mature-days",
 ]);
 
+function parseFlag(args, index, flags) {
+  const arg = args[index];
+  if (["--headless", "--tui", "--dry-run", "--rescore"].includes(arg)) {
+    flags[arg.slice(2)] = true;
+    return index;
+  }
+  if (!arg.startsWith("--")) throw new Error(`unexpected argument ${JSON.stringify(arg)}`);
+  const name = arg.slice(2);
+  if (!VALUE_FLAGS.has(name)) throw new Error(`unknown flag ${arg}`);
+  const value = args[index + 1];
+  if (value === undefined || value.startsWith("--")) throw new Error(`${arg} requires a value`);
+  if (name === "harness") flags.harness.push(value);
+  else flags[name] = value;
+  return index + 1;
+}
+
 function parseFlags(args, command) {
   const flags = { harness: [] };
-  for (let i = 0; i < args.length; i += 1) {
-    const arg = args[i];
-    if (["--headless", "--tui", "--dry-run", "--rescore"].includes(arg)) {
-      flags[arg.slice(2)] = true;
-      continue;
-    }
-    if (!arg.startsWith("--")) throw new Error(`unexpected argument ${JSON.stringify(arg)}`);
-    const name = arg.slice(2);
-    if (!VALUE_FLAGS.has(name)) throw new Error(`unknown flag ${arg}`);
-    if (args[i + 1] === undefined || args[i + 1].startsWith("--")) throw new Error(`${arg} requires a value`);
-    const value = args[(i += 1)];
-    if (name === "harness") flags.harness.push(value);
-    else flags[name] = value;
-  }
+  for (let i = 0; i < args.length; i += 1) i = parseFlag(args, i, flags);
   for (const required of command === "outcome" ? ["state-dir"] : ["state-dir", "soul-path"]) {
     if (!flags[required]) throw new Error(`--${required} is required`);
   }
   return flags;
 }
 
+function validateMode(command, flags) {
+  if (command === "run" && Boolean(flags.headless) === Boolean(flags.tui)) {
+    throw new Error("pass exactly one of --headless (JSON only) or --tui (live stderr progress + JSON stdout)");
+  }
+}
+
+async function runCommand(command, flags, tui) {
+  const minGapEvidence = flags["min-gap-evidence"] ?? 2;
+  const since = flags.since || "30d";
+  const analyzer = flags.analyzer || "model";
+  if (command === "run") {
+    return runPipeline({
+      stateDir: flags["state-dir"],
+      soulPath: flags["soul-path"],
+      posturePath: flags["posture-path"] || null,
+      experiencePath: flags["experience-file"] || null,
+      since,
+      idleHours: flags["idle-hours"] ?? 12,
+      maxSessions: flags["max-sessions"] ?? null,
+      harnesses: flags.harness.length ? flags.harness : null,
+      analyzer,
+      minGapEvidence,
+      progress: tui?.event,
+    });
+  }
+  if (command === "outcome") {
+    return runOutcome({
+      stateDir: flags["state-dir"],
+      since: flags.since || "all",
+      limit: flags.limit ?? null,
+      matureDays: flags["mature-days"] ?? 3,
+      dryRun: !!flags["dry-run"],
+      rescore: !!flags.rescore,
+      analyzer,
+    });
+  }
+  return runSynthesizeResume({ stateDir: flags["state-dir"], soulPath: flags["soul-path"], minGapEvidence });
+}
+
 async function main() {
   const [, , command, ...rest] = process.argv;
-  if (command !== "run" && command !== "synthesize" && command !== "outcome") {
+  if (!["run", "synthesize", "outcome"].includes(command)) {
     process.stderr.write(`ca-improve: unknown command "${command || ""}"\n${USAGE}\n`);
     return 2;
   }
   let flags;
   try {
     flags = parseFlags(rest, command);
-    if (command === "run" && Boolean(flags.headless) === Boolean(flags.tui)) {
-      throw new Error("pass exactly one of --headless (JSON only) or --tui (live stderr progress + JSON stdout)");
-    }
+    validateMode(command, flags);
   } catch (err) {
     process.stderr.write(`ca-improve ${command}: ${err.message}\n${USAGE}\n`);
     return 2;
   }
-  const minGapEvidence = flags["min-gap-evidence"] ?? 2;
   const since = flags.since || "30d";
-  const analyzer = flags.analyzer || "model";
   const tui = flags.tui ? startTui({ since }) : null;
   try {
-    const proposal =
-      command === "run"
-        ? await runPipeline({
-            stateDir: flags["state-dir"],
-            soulPath: flags["soul-path"],
-            posturePath: flags["posture-path"] || null,
-            experiencePath: flags["experience-file"] || null,
-            since,
-            idleHours: flags["idle-hours"] ?? 12,
-            maxSessions: flags["max-sessions"] ?? null,
-            harnesses: flags.harness.length ? flags.harness : null,
-            analyzer,
-            minGapEvidence,
-            progress: tui?.event,
-          })
-        : command === "outcome" ? await runOutcome({ stateDir: flags["state-dir"], since: flags.since || "all", limit: flags.limit ?? null, matureDays: flags["mature-days"] ?? 3, dryRun: !!flags["dry-run"], rescore: !!flags.rescore, analyzer })
-        : await runSynthesizeResume({
-            stateDir: flags["state-dir"],
-            soulPath: flags["soul-path"],
-            minGapEvidence,
-          });
+    const proposal = await runCommand(command, flags, tui);
     tui?.stop();
     const output = command === "outcome" ? { runId: proposal.runId, preview: proposal.preview, selected: proposal.selected, scored: proposal.scored, unscored: proposal.unscored } : proposal;
     process.stdout.write(`${JSON.stringify(output)}\n`);

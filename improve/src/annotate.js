@@ -23,31 +23,34 @@ function allowedQuotes(cluster, source, evidenceIndex) {
   return out;
 }
 
+function renderSourceQuotes(source, cluster, evidenceIndex, budget) {
+  const candidates = [...(evidenceIndex.get(source) || []).map((p) => p?.quote), cluster?.perSource?.[source]?.quote];
+  const quotes = [];
+  for (const quote of candidates) {
+    if (typeof quote !== "string" || !quote || quotes.includes(quote) || quotes.length >= MAX_QUOTES_PER_SOURCE) continue;
+    if (quote.length > budget.remaining) continue;
+    budget.remaining -= quote.length;
+    quotes.push(quote);
+  }
+  return quotes.length ? quotes.map((q) => `    - [${source}] ${JSON.stringify(q)}`).join("\n") : `    - [${source}] (no staged quote)`;
+}
+
+function renderPlan(plan, clusters, evidenceIndex, budget) {
+  const cluster = clusters.get(plan.clusterId);
+  const lines = plan.provisionalSources.slice(0, MAX_SOURCES_PER_PLAN)
+    .map((source) => renderSourceQuotes(source, cluster, evidenceIndex, budget));
+  return (
+    `- [${plan.id}] ${plan.provisionalIntent}\n` +
+    `    cluster=${plan.clusterId} eligibleSources=${plan.provisionalSources.join(", ")}\n` +
+    `    provisional intent (untrusted): ${plan.provisionalIntent}\n` +
+    `    allowed evidence (copy byte-for-byte; same-source only):\n${lines.join("\n")}`
+  );
+}
+
 function renderPlans(plans, ledger, evidenceIndex) {
   const clusters = new Map(ledger.clusters.map((c) => [String(c.id), c]));
-  let budget = MAX_TOTAL_QUOTE_CHARS;
-  return plans
-    .map((plan) => {
-      const cluster = clusters.get(plan.clusterId);
-      const lines = plan.provisionalSources.slice(0, MAX_SOURCES_PER_PLAN).map((source) => {
-        const candidates = [...(evidenceIndex.get(source) || []).map((p) => p?.quote), cluster?.perSource?.[source]?.quote];
-        const quotes = [];
-        for (const quote of candidates) {
-          if (typeof quote !== "string" || !quote || quotes.includes(quote) || quotes.length >= MAX_QUOTES_PER_SOURCE) continue;
-          if (quote.length > budget) continue;
-          budget -= quote.length;
-          quotes.push(quote);
-        }
-        return quotes.length ? quotes.map((q) => `    - [${source}] ${JSON.stringify(q)}`).join("\n") : `    - [${source}] (no staged quote)`;
-      });
-      return (
-        `- [${plan.id}] ${plan.provisionalIntent}\n` +
-        `    cluster=${plan.clusterId} eligibleSources=${plan.provisionalSources.join(", ")}\n` +
-        `    provisional intent (untrusted): ${plan.provisionalIntent}\n` +
-        `    allowed evidence (copy byte-for-byte; same-source only):\n${lines.join("\n")}`
-      );
-    })
-    .join("\n");
+  const budget = { remaining: MAX_TOTAL_QUOTE_CHARS };
+  return plans.map((plan) => renderPlan(plan, clusters, evidenceIndex, budget)).join("\n");
 }
 
 export function renderAnnotatePrompt(plans, { runId, ledger, evidenceIndex, soul }) {
@@ -65,25 +68,36 @@ export function renderAnnotatePrompt(plans, { runId, ledger, evidenceIndex, soul
 
 const blank = (value) => !value || !String(value).trim();
 
-export function validateRecord(record, { ledger, evidenceIndex }) {
+function validateRecordFields(record) {
   const errors = [];
-  if (!record || typeof record !== "object") return ["record is required"];
   if (!isValidRecordId(record.id)) errors.push(`record.id must be exp-<slug>-<12-char hash> (got ${JSON.stringify(record.id)})`);
   if (blank(record.title)) errors.push("record.title is required");
   if (blank(record.body)) errors.push("record.body is required");
   else if (String(record.body).length > BODY_MAX_CHARS) errors.push(`record.body exceeds ${BODY_MAX_CHARS} chars`);
   if (blank(record.counterevidence)) errors.push("record.counterevidence is required (or 'none observed')");
   if (blank(record.compilerImplication)) errors.push("record.compilerImplication is required");
+  return errors;
+}
+
+function validateRecordCluster(record, ledger) {
+  const errors = [];
   const cluster = ledger.clusters.find((c) => String(c.id) === String(record.clusterId ?? ""));
   if (!cluster) errors.push(`unknown cluster ${JSON.stringify(record.clusterId)}`);
   else if (!cluster.eligible) errors.push(`cluster ${JSON.stringify(record.clusterId)} is not eligible`);
-  const clusterSources = new Set((cluster?.sources || []).map(String));
   const sources = new Set(Array.isArray(record.sources) ? record.sources.map(String) : []);
   if (sources.size < 2) errors.push("record.sources needs >=2 distinct sessions");
-  for (const s of sources) if (cluster && !clusterSources.has(s)) errors.push(`source ${JSON.stringify(s)} is not evidence from cluster ${cluster.id}`);
+  const clusterSources = new Set((cluster?.sources || []).map(String));
+  for (const source of sources) {
+    if (cluster && !clusterSources.has(source)) errors.push(`source ${JSON.stringify(source)} is not evidence from cluster ${cluster.id}`);
+  }
+  return { errors, cluster, sources, clusterSources };
+}
+
+function validateRecordEvidence(record, cluster, clusterSources, sources, evidenceIndex) {
+  const errors = [];
   if (!Array.isArray(record.evidence) || !record.evidence.length) {
     errors.push("record.evidence is required");
-    return errors;
+    return { errors, sources: new Set() };
   }
   const evidenceSources = new Set();
   for (const item of record.evidence) {
@@ -100,38 +114,74 @@ export function validateRecord(record, { ledger, evidenceIndex }) {
   if (sources.size !== evidenceSources.size || [...sources].some((s) => !evidenceSources.has(s))) {
     errors.push("record.sources must exactly match the evidence source set");
   }
+  return { errors, sources: evidenceSources };
+}
+
+export function validateRecord(record, { ledger, evidenceIndex }) {
+  if (!record || typeof record !== "object") return ["record is required"];
+  const errors = validateRecordFields(record);
+  const clusterResult = validateRecordCluster(record, ledger);
+  errors.push(...clusterResult.errors);
+  const evidenceResult = validateRecordEvidence(record, clusterResult.cluster, clusterResult.clusterSources, clusterResult.sources, evidenceIndex);
+  errors.push(...evidenceResult.errors);
   return errors;
 }
 
-export async function annotate(plans, { invoke, stateDir, runId, ledger, evidenceIndex, soul }) {
-  const fail = (reason) => ({ kept: [], annotated: 0, failed: true, note: `annotate failed (${reason}); no candidate edits for this run` });
-  let reply;
+function annotateFailure(reason) {
+  return { kept: [], annotated: 0, failed: true, note: `annotate failed (${reason}); no candidate edits for this run` };
+}
+
+async function requestAnnotations(plans, context) {
+  const { invoke, stateDir, runId, ledger, evidenceIndex, soul } = context;
   try {
     const prompt = renderAnnotatePrompt(plans, { runId, ledger, evidenceIndex, soul });
-    reply = await ask(invoke, "annotate", prompt, { plans, ledger, evidenceIndex }, { stateDir, runId });
+    return await ask(invoke, "annotate", prompt, { plans, ledger, evidenceIndex }, { stateDir, runId });
   } catch (err) {
-    return fail(err.message);
+    return { error: err.message };
   }
-  if (!Array.isArray(reply?.annotations)) return fail("annotate returned no annotations");
+}
+
+function annotationErrors(plan, annotation, context) {
+  const verdict = String(annotation?.verdict ?? "").trim();
+  if (!annotation) return `missing annotation for ${plan.id}`;
+  if (!VERDICTS.has(verdict)) return `annotation for ${plan.id} has verdict ${JSON.stringify(annotation.verdict)} (want keep|drop|revert)`;
+  if (verdict !== "keep") return null;
+  const errors = validateRecord(annotation.record, context);
+  if (!errors.length) {
+    const record = annotation.record;
+    const sources = new Set(plan.provisionalSources);
+    if (String(record.clusterId) !== plan.clusterId) errors.push("record.clusterId must match the plan cluster");
+    for (const source of [...record.sources, ...record.evidence.map((item) => item.source)]) {
+      if (!sources.has(String(source))) errors.push(`source ${JSON.stringify(source)} is not in plan.provisionalSources`);
+    }
+  }
+  return errors.length ? `annotation invalid for ${plan.id} (${errors.join("; ")})` : null;
+}
+
+function keepAnnotation(plan, annotation) {
+  const verdict = String(annotation.verdict).trim();
+  if (verdict !== "keep") return null;
+  return { plan, annotation: { verdict, reason: String(annotation.reason || annotation.rationale || "") }, record: annotation.record };
+}
+
+function evaluateAnnotations(plans, reply, context) {
+  if (!Array.isArray(reply?.annotations)) return { error: "annotate returned no annotations" };
   const byId = new Map(reply.annotations.filter((a) => a && typeof a === "object").map((a) => [String(a.id), a]));
   const kept = [];
   for (const plan of plans) {
     const annotation = byId.get(plan.id);
-    const verdict = String(annotation?.verdict ?? "").trim();
-    if (!annotation) return fail(`missing annotation for ${plan.id}`);
-    if (!VERDICTS.has(verdict)) return fail(`annotation for ${plan.id} has verdict ${JSON.stringify(annotation.verdict)} (want keep|drop|revert)`);
-    if (verdict !== "keep") continue;
-    const errors = validateRecord(annotation.record, { ledger, evidenceIndex });
-    if (!errors.length) {
-      const record = annotation.record;
-      const sources = new Set(plan.provisionalSources);
-      if (String(record.clusterId) !== plan.clusterId) errors.push("record.clusterId must match the plan cluster");
-      for (const source of [...record.sources, ...record.evidence.map((item) => item.source)]) {
-        if (!sources.has(String(source))) errors.push(`source ${JSON.stringify(source)} is not in plan.provisionalSources`);
-      }
-    }
-    if (errors.length) return fail(`annotation invalid for ${plan.id} (${errors.join("; ")})`);
-    kept.push({ plan, annotation: { verdict, reason: String(annotation.reason || annotation.rationale || "") }, record: annotation.record });
+    const error = annotationErrors(plan, annotation, context);
+    if (error) return { error };
+    const accepted = keepAnnotation(plan, annotation);
+    if (accepted) kept.push(accepted);
   }
-  return { kept, annotated: plans.length, failed: false, note: "" };
+  return { kept };
+}
+
+export async function annotate(plans, context) {
+  const reply = await requestAnnotations(plans, context);
+  if (reply?.error) return annotateFailure(reply.error);
+  const evaluated = evaluateAnnotations(plans, reply, { ledger: context.ledger, evidenceIndex: context.evidenceIndex });
+  if (evaluated.error) return annotateFailure(evaluated.error);
+  return { kept: evaluated.kept, annotated: plans.length, failed: false, note: "" };
 }

@@ -1,0 +1,19 @@
+id: no-voided-symbol-javascript
+valid:
+  - |
+    void load();
+  - |
+    void promise.then(done);
+  - |
+    const a = void 0;
+  - |
+    void 0;
+  - |
+    !ready;
+invalid:
+  - |
+    void props;
+  - |
+    function f(a) { void a; return 1; }
+  - |
+    if (x) { void unused }
