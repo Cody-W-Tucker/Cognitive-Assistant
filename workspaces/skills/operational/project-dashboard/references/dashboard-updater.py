@@ -32,7 +32,7 @@ def get_git_info(repo_path: Path) -> dict | None:
         if r.returncode != 0:
             return None
         last_commit_raw = r.stdout.strip()
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError, UnicodeDecodeError):
         return None
 
     try:
@@ -41,7 +41,7 @@ def get_git_info(repo_path: Path) -> dict | None:
             cwd=repo_path, capture_output=True, text=True, timeout=10
         )
         commits_30d = len([line for line in r.stdout.strip().split("\n") if line])
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError, UnicodeDecodeError):
         commits_30d = 0
 
     try:
@@ -50,7 +50,7 @@ def get_git_info(repo_path: Path) -> dict | None:
             cwd=repo_path, capture_output=True, text=True, timeout=10
         )
         commits_7d = len([line for line in r.stdout.strip().split("\n") if line])
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError, UnicodeDecodeError):
         commits_7d = 0
 
     try:
@@ -59,7 +59,7 @@ def get_git_info(repo_path: Path) -> dict | None:
             cwd=repo_path, capture_output=True, text=True, timeout=10
         )
         uncommitted = len([line for line in r.stdout.strip().split("\n") if line])
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError, UnicodeDecodeError):
         uncommitted = 0
 
     return {
