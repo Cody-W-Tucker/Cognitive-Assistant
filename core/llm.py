@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Model calls for the bootstrap pipeline: one prompt in, one text reply out.
 
-Providers are configured from the environment (``.env`` is loaded):
-``<PROVIDER>_API_KEY``, ``<PROVIDER>_MODEL`` and ``<PROVIDER>_MAX_OUTPUT``.
+Providers are configured from the environment; bootstrap entry points load
+the project ``.env`` (searching from the working directory upward) via
+``load_environment``: ``<PROVIDER>_API_KEY``, ``<PROVIDER>_MODEL`` and
+``<PROVIDER>_MAX_OUTPUT``.
 """
 
 from __future__ import annotations
@@ -23,7 +25,11 @@ _FENCE = re.compile(r"```[A-Za-z]*\s*\n?([\s\S]*?)\s*```")
 
 
 def load_environment() -> None:
-    """Load the project .env when an executable entry point opts in."""
+    """Load the project .env when an executable entry point opts in.
+
+    Searches from the working directory upward, so bootstrap stages work
+    when invoked from a subdirectory of the repo.
+    """
     from dotenv import load_dotenv
 
     load_dotenv()
