@@ -1,8 +1,3 @@
-// SPDX: MIT (Backpass MIT (c) 2026 Kun Chen) — see improve/LICENSE.NOTICE.
-// Deterministic distillation adapted from Backpass src/distill.js (commit
-// 0268201): keep the human/agent signal, one-line tool shapes, drop
-// boilerplate. No model involved.
-
 import { ATTACHED_MARKER, oneLine } from "./util.js";
 
 const TOOL_INPUT_CHARS = 160;
@@ -62,12 +57,6 @@ function isBoilerplate(text) {
   return BOILERPLATE.some((re) => re.test(trimmed));
 }
 
-/**
- * Normalized events accepted:
- *   { kind: 'message', role: 'user'|'assistant', text }
- *   { kind: 'tool', name, input, result }
- * Thinking/reasoning events are dropped (noise for this purpose).
- */
 export function distill(events, meta = {}) {
   const lines = [];
   lines.push(`# session ${meta.id || "unknown"} (${meta.harness || "unknown"})`);

@@ -1,10 +1,3 @@
-// SPDX: MIT (Backpass MIT (c) 2026 Kun Chen) — see improve/LICENSE.NOTICE.
-// Prompt loading adapted from Backpass src/prompts.js (commit 0268201):
-// same dependency-free shape (load from disk, explicit {{TOKEN}}
-// substitution, sentinel prepended FIRST), repointed at CA paths. The
-// strict render (missing/unused/unexpected failures) is CA-native: a
-// half-rendered analysis prompt must fail loudly, never reach a model.
-
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,7 +19,7 @@ function promptPath(name, promptsDir) {
   return path.join(path.resolve(promptsDir || DEFAULT_PROMPT_DIR), `${name}.md`);
 }
 
-/** Load a checked-in prompt by name, resolved relative to the runtime (not CWD). */
+
 export function loadPrompt(name, { promptsDir } = {}) {
   const file = promptPath(name, promptsDir);
   if (!cache.has(file)) {
@@ -44,7 +37,7 @@ export function loadPrompt(name, { promptsDir } = {}) {
 const TOKEN_PATTERN = /\{\{([A-Za-z0-9_]+)\}\}/g;
 const DECLARED_PATTERN = /^[A-Z][A-Z0-9_]*$/;
 
-/** Unique {{TOKEN}} names in first-appearance order. */
+
 function declaredPlaceholders(template) {
   const seen = [];
   for (const match of String(template).matchAll(TOKEN_PATTERN)) {
@@ -53,14 +46,7 @@ function declaredPlaceholders(template) {
   return seen;
 }
 
-/**
- * Strict {{TOKEN}} substitution — no template engine, no surprises.
- *
- * Fails loudly on: a template token with no provided value (missing), a
- * provided value the template never declares (unused), and unexpected token
- * or key shapes (anything outside UPPER_SNAKE). Repeated occurrences of one
- * token all render the same value.
- */
+
 export function render(template, values) {
   const text = String(template);
   const provided = values && typeof values === "object" ? values : {};
@@ -91,7 +77,7 @@ export function render(template, values) {
   return text.replace(TOKEN_PATTERN, (match, key) => String(provided[key]));
 }
 
-/** Load, render, and prefix with the self-session sentinel FIRST. */
+
 export function renderPrompt(name, values, { promptsDir } = {}) {
   return `${SELF_SESSION_SENTINEL}\n${render(loadPrompt(name, { promptsDir }), values)}`;
 }

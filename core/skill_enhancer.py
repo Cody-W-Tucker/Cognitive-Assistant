@@ -33,7 +33,6 @@ def _candidate_skill_files(
     candidate_files: list[Path] = []
 
     if hermes_path is not None:
-        # A path to one skill (its directory or SKILL.md) only stands for that skill.
         skill_dir = hermes_path.parent if hermes_path.name == "SKILL.md" else hermes_path
         if skill_dir.name == skill_name:
             candidate_files.append(skill_dir / "SKILL.md")

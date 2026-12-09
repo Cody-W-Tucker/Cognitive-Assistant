@@ -134,9 +134,11 @@ See [docs/Improvement-Loop.md](docs/Improvement-Loop.md) and
 [docs/Living-SOUL.md](docs/Living-SOUL.md). The full docs index is
 [docs/README.md](docs/README.md).
 
-## Tests
+## Verification
 
 ```bash
-nix develop --command python -m unittest discover -s tests -v
-nix develop --command bash -c 'cd improve && npm test'
+nix develop --command nix flake check
 ```
+
+For changes that affect what users do or see, drive the relevant
+[workflow scenarios](docs/Getting-Started.md#verification) with disposable state.

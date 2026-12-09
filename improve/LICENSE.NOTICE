@@ -1,8 +1,7 @@
 CA improvement runtime — license notice
 ==========================================
 
-The files in improve/src/ adapt design and, where noted per-file, code
-shapes from Backpass:
+The mapped runtime files below adapt design and code shapes from Backpass:
 
   Backpass — MIT License, Copyright (c) 2026 Kun Chen
   Upstream: https://github.com/kunchenguid/backpass
@@ -27,8 +26,7 @@ shapes from Backpass:
   OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
   WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Per-file headers in improve/src/ name the Backpass module each file was
-adapted from. Actual adapted source mappings in this slice:
+Source mappings for the Backpass adaptations:
 
   - improve/src/analyze.js <- Backpass src/analyze.js
   - improve/src/prompts.js <- Backpass src/prompts.js

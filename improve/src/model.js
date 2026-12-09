@@ -1,21 +1,3 @@
-// Model boundary: one prompt in, one JSON object out.
-//
-// Every model call is a single OpenAI-compatible chat completion with no
-// tools; the reply is only ever parsed as data and validated by the stage
-// that asked for it. Code, not the model, decides every path and field that
-// is written.
-//
-// Configuration (environment, never model-controlled):
-//   CA_LLM_BASE_URL            OpenAI-compatible base, e.g. http://nas:8080/v1
-//   CA_LLM_MODEL               model for every role
-//   CA_LLM_MODEL_<ROLE>        per-role override (ANALYSIS, OUTCOME, CONSOLIDATE, SYNTHESIS, ANNOTATE)
-//   CA_LLM_API_KEY_FILE        optional file holding a bearer key (inference-only)
-//   CA_LLM_RETRY_DELAYS_MS     retry backoff for 429/5xx/network errors (default 5000,20000)
-//
-// Reproducibility: temperature 0, fixed seed, JSON-only output, and every
-// parseable reply is cached under sha256(request), so re-running an
-// unchanged prompt returns the identical reply without a call.
-
 import fs from "node:fs";
 import path from "node:path";
 
@@ -30,7 +12,7 @@ const ROLES = {
   annotate: { timeoutSec: 300, maxTokens: 8000 },
 };
 
-/** Endpoint and model for a role, from the environment only. */
+
 export function modelConfig(role, env = process.env) {
   if (!ROLES[role]) throw new Error(`unknown model role: ${role}`);
   const baseUrl = String(env.CA_LLM_BASE_URL || "").replace(/\/+$/, "");
@@ -40,7 +22,7 @@ export function modelConfig(role, env = process.env) {
   return { baseUrl, model, apiKeyFile: env.CA_LLM_API_KEY_FILE || null };
 }
 
-/** Preflight for a real run: throws unless every role is configured; no model traffic. */
+
 export function assertModelConfigured(env = process.env) {
   try {
     for (const role of Object.keys(ROLES)) modelConfig(role, env);
@@ -56,10 +38,7 @@ export function assertModelConfigured(env = process.env) {
   }
 }
 
-/**
- * The invoke a run uses and the model label its rubric records: an injected
- * invoke is "custom", the mock is "mock", else the configured model for `role`.
- */
+
 export function resolveInvoke({ invoke = null, analyzer = "model", stateDir, role }) {
   if (invoke) return { invoke, model: "custom" };
   if (analyzer === "mock") return { invoke: mockInvoke, model: "mock" };
@@ -67,7 +46,7 @@ export function resolveInvoke({ invoke = null, analyzer = "model", stateDir, rol
   return { invoke: modelInvoke(stateDir), model: modelConfig(role).model };
 }
 
-/** The exact request body: no tools, no functions, deterministic sampling. */
+
 export function buildChatRequest({ role, model, prompt }) {
   return {
     model,
@@ -80,10 +59,7 @@ export function buildChatRequest({ role, model, prompt }) {
   };
 }
 
-/**
- * Pull exactly one JSON object out of a model reply: the whole reply, a
- * fenced block, or the span from the first `{` to the last `}`.
- */
+
 export function extractFinalJson(text) {
   if (typeof text !== "string") return null;
   const body = (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text).trim();
@@ -125,11 +101,7 @@ function retryDelays() {
     .filter((ms) => Number.isFinite(ms) && ms >= 0);
 }
 
-/**
- * A shared local endpoint can drop a request while it swaps models, and hosted
- * ones rate-limit. Network errors, 429 and 5xx are retried a bounded number of
- * times inside the same deadline; any other status is final.
- */
+
 async function postWithRetry(url, init, deadline) {
   const delays = retryDelays();
   let lastError = null;
@@ -153,10 +125,7 @@ async function postWithRetry(url, init, deadline) {
   throw new Error(`model endpoint unreachable: ${lastError?.cause?.code || lastError?.message || "deadline exceeded"}`);
 }
 
-/**
- * One chat completion for `role`. Resolves to the reply's JSON object; throws
- * on transport, HTTP, or parse failure. Replies are cached in `cacheDir`.
- */
+
 export async function invokeStage(role, prompt, { cacheDir = null, validate = null } = {}) {
   const config = modelConfig(role);
   const body = buildChatRequest({ role, model: config.model, prompt });
@@ -190,13 +159,13 @@ export async function invokeStage(role, prompt, { cacheDir = null, validate = nu
       fs.mkdirSync(cacheDir, { recursive: true, mode: 0o700 });
       fs.writeFileSync(cacheFile, content, { encoding: "utf8", mode: 0o600 });
     } catch {
-      // The cache only saves a repeat call; the reply in hand is still good.
+
     }
   }
   return parsed;
 }
 
-/** The production invoke for one state dir: `(role, prompt) => Promise<object>`. */
+
 export function modelInvoke(stateDir) {
   const cacheDir = path.join(stateDir, "model-cache");
   return (role, prompt, context = {}) => invokeStage(role, prompt, { cacheDir, validate: context.validate });

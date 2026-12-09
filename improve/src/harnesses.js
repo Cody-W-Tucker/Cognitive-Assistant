@@ -1,20 +1,15 @@
-// Harness sessions, read from Langfuse. Every supported harness traces one
-// root observation per turn, carrying the harness session id as `sessionId`;
-// a session is the set of roots sharing it. Tool calls are TOOL observations
-// in the same session. Nothing here reads a harness store on disk.
-
 import path from "node:path";
 
 import { headHasSelfSentinel } from "./sentinel.js";
 import { checkpointKey, readSessionCheckpoint } from "./state.js";
 import { sha256 } from "./util.js";
 
-/** Root observation name per harness. */
+
 export const ROOT_NAMES = { hermes: "Hermes turn", claude: "Conversational Turn", opencode: "opencode.turn" };
 
 export const SUPPORTED_HARNESSES = Object.keys(ROOT_NAMES);
 
-/** Out of scope, with reasons. Naming one of these is an error, not an empty result. */
+
 const EXCLUDED_HARNESSES = {
   pi: "Pi sessions are machine/automation work and must not be analyzed.",
   codex: "Codex is not traced to Langfuse.",
@@ -23,7 +18,7 @@ const EXCLUDED_HARNESSES = {
   "cursor-ide": "Cursor IDE is not traced to Langfuse.",
 };
 
-/** Langfuse's own evaluator runs appear as roots in this environment. */
+
 const EVALUATOR_ENVIRONMENT = "langfuse-llm-as-a-judge";
 
 export function cutoffMs(since, now = Date.now()) {
@@ -44,11 +39,11 @@ const ms = (value) => {
   return Number.isFinite(parsed) ? parsed : null;
 };
 
-/** The harness a root observation belongs to, or null for roots that are not harness turns. */
+
 function harnessOf(observation) {
   if (!observation?.sessionId || observation.environment === EVALUATOR_ENVIRONMENT) return null;
   const harness = SUPPORTED_HARNESSES.find((h) => ROOT_NAMES[h] === observation.name) ?? null;
-  // Pi also emits `Conversational Turn`; only Claude Code's belong here.
+
   if (harness === "claude" && observation.metadata?.source !== "claude-code") return null;
   return harness;
 }
@@ -57,22 +52,19 @@ function byStart(a, b) {
   return (ms(a.startTime) ?? 0) - (ms(b.startTime) ?? 0) || String(a.id).localeCompare(String(b.id));
 }
 
-/**
- * A session's revision: its ordered root ids and end times. A new turn or a
- * late-arriving end time changes it; observations of other sessions do not.
- */
+
 function rootsRevision(harness, id, roots) {
   if (!roots.length) return null;
   const entries = [...roots].sort(byStart).map((root) => [root.id, root.endTime ?? null]);
   return { version: 3, source: "langfuse", harness, id, sha256: sha256(JSON.stringify(entries)) };
 }
 
-/** True for a revision this module produced; older ones came from local stores. */
+
 export function isLangfuseRevision(revision) {
   return revision?.source === "langfuse" && revision.version === 3;
 }
 
-/** One session's discovery row from its root observations. */
+
 function sessionFromRoots(harness, id, roots) {
   const sorted = [...roots].sort(byStart);
   const starts = sorted.map((root) => ms(root.startTime)).filter((v) => v !== null);
@@ -86,7 +78,7 @@ function sessionFromRoots(harness, id, roots) {
     id,
     cwd,
     startedAtMs: starts.length ? Math.min(...starts) : null,
-    // Langfuse has no session end; the last turn's end is the last activity.
+
     mtimeMs: ends.length ? Math.max(...ends) : null,
     source: harness === "hermes" ? platformMeta?.platform ?? null : null,
     revision: rootsRevision(harness, id, sorted),
@@ -98,7 +90,7 @@ const parse = (value) => {
   try { return JSON.parse(value); } catch { return value; }
 };
 
-/** Plain text from a message, a content part list, or a bare string. */
+
 function textOf(value, depth = 0) {
   if (depth > 4 || value === null || value === undefined) return "";
   if (typeof value === "string") return value;
@@ -110,7 +102,7 @@ function textOf(value, depth = 0) {
   return "";
 }
 
-/** Text of the messages in `io` with `role` (or no role at all, as Hermes output has). */
+
 function roleText(io, role) {
   const value = parse(io);
   if (typeof value === "string") return value;
@@ -126,11 +118,7 @@ function toolResult(output) {
   return JSON.stringify(value);
 }
 
-/**
- * Normalize one session's observations into `{kind: message|tool}` events in
- * time order: each turn's user text at its start, its tool calls as they
- * started, its assistant text at its end.
- */
+
 export function observationsToEvents(harness, observations) {
   const roots = [...observations].filter((o) => o.isRootObservation && harnessOf(o) === harness).sort(byStart);
   const turnOf = new Map(roots.map((root, index) => [root.id, index]));
@@ -161,10 +149,7 @@ export function observationsToEvents(harness, observations) {
   return timed.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).map(([, , , event]) => event);
 }
 
-/**
- * Read one session: its events, its revision (from the same observations),
- * and whether it is the runtime's own session (sentinel on the first turn).
- */
+
 export async function readTranscript(transcript, { client }) {
   const observations = (await client.observations({ sessionId: transcript.id, fields: "core,basic,io,metadata" })).sort(byStart);
   const roots = observations.filter((o) => o.isRootObservation && harnessOf(o) === transcript.harness);
@@ -177,22 +162,14 @@ export async function readTranscript(transcript, { client }) {
   };
 }
 
-/** The session's current revision, from its root observations alone. */
+
 export async function transcriptRevision(transcript, { client }) {
   const roots = (await client.observations({ sessionId: transcript.id, isRootObservation: true, fields: "core,basic,metadata" }))
     .filter((o) => harnessOf(o) === transcript.harness);
   return rootsRevision(transcript.harness, transcript.id, roots);
 }
 
-/**
- * Discover finished sessions with at least one root observation started inside
- * the `since` window. Langfuse has no session end, so a session counts as
- * finished once it has been idle for `idleHours`. Sessions rooted under
- * `stateDir` count as `self` and are dropped (the sentinel check happens on
- * read); sessions the cursor already holds at the same last activity are
- * skipped. A Langfuse failure throws: an unreachable source must never pass
- * as "no sessions".
- */
+
 export async function discoverTranscripts({ client, stateDir = null, since = "30d", harnesses = null, idleHours = 12, now = Date.now(), includeCheckpointed = null, ignoreCheckpoint = false }) {
   if (!Number.isFinite(idleHours) || idleHours < 0) throw new Error("idleHours must be a non-negative number");
   const selected = harnesses || SUPPORTED_HARNESSES;

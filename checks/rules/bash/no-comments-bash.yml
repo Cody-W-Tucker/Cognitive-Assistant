@@ -1,0 +1,17 @@
+id: no-comments-bash
+language: bash
+severity: error
+rule:
+  kind: comment
+  not:
+    regex: '^(#!|#\s*shellcheck\s)'
+message: >-
+  A comment explains or defers a problem instead of resolving it, goes stale
+  where nobody looks, and agents read it as a rule, which makes the code
+  harder to rewrite later. Delete it: rename the code so it says the same
+  thing, and put a reason the project must keep where AGENTS.md says the
+  project records decisions.
+metadata:
+  playbook: b91f8990790c2755
+  playbook-tests: 201b78541357c5c8
+  lesson: no-comments

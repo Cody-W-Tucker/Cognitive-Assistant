@@ -1,8 +1,3 @@
-// Blind, delayed scoring. The trace is the snapshot taken when the session was
-// analyzed, never the analysis itself (which contains alignment context), and
-// it is used only while the session's transcript is unchanged. A session that
-// cannot be scored is left without an outcome: nothing is written for it, a
-// later run tries again, and verdicts ignore it.
 import fs from "node:fs";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
@@ -15,7 +10,7 @@ import { loadPrompt, renderPrompt } from "./prompts.js";
 import { checkpointKey, evidenceFile, readEvidenceRecords, readJson, writeJson } from "./state.js";
 import { ATTACHED_MARKER, DAY_MS, sha256, time } from "./util.js";
 
-/** What the runtime keeps about when and where a session happened. */
+
 export function sessionMeta(session) {
   const startedAt = session?.startedAtMs ?? null;
   const ended = session?.mtimeMs;
@@ -30,7 +25,7 @@ export function sessionMeta(session) {
   };
 }
 
-/** The blind trace the outcome judge reads, tied to the transcript revision it was cut from. */
+
 export function outcomeSnapshot(session, events, revision) {
   const said = (text) => text.split(ATTACHED_MARKER, 1)[0];
   return {
@@ -45,7 +40,7 @@ export function outcomeSnapshot(session, events, revision) {
 }
 
 const labels = new Set(["advanced", "stalled", "regressed", "answered", "unclear"]);
-// A label that claims nothing about what happened next needs no citation.
+
 const uncited = new Set(["answered", "unclear"]);
 
 export function validateOutcome(reply, trace, followup, traceTexts = []) {
@@ -54,16 +49,7 @@ export function validateOutcome(reply, trace, followup, traceTexts = []) {
   return reply.evidence.every(({ ref, quote } = {}) => typeof ref === "string" && typeof quote === "string" && quote.trim() && (ref === "trace" ? trace.includes(quote) && traceTexts.some((text) => text.includes(quote)) : sources.has(ref) && sources.get(ref).some((value) => value.includes(quote))));
 }
 
-/**
- * Score matured sessions that have analysis evidence and no outcome yet.
- * `dryRun` writes a preview file instead of touching evidence, and also
- * previews finished Hermes sessions that were never analyzed, reading their
- * transcripts as they stand: that is the backtest.
- *
- * Evidence analyzed before sessions came from Langfuse carries a snapshot
- * tied to a local store revision, which can never match again. Such a
- * snapshot (or a missing one) is re-cut once from Langfuse and saved.
- */
+
 export async function runOutcome({ client = null, stateDir, since = "all", limit = null, dryRun = false, rescore = false, matureDays = 3, analyzer = "model", invoke = null, now = Date.now(), collect = collectFollowup } = {}) {
   if (!stateDir) throw new Error("outcome: --state-dir is required");
   const days = Number(matureDays);
@@ -75,7 +61,7 @@ export async function runOutcome({ client = null, stateDir, since = "all", limit
   ({ invoke, model } = resolveInvoke({ invoke, analyzer, stateDir, role: "outcome" }));
   const rubric = { promptSha: sha256(loadPrompt("outcome")), model, matureDays: days };
   client ??= langfuseClient();
-  // One discovery serves every lookup in this run, including follow-up.
+
   let pool = null;
   const discovered = async () => (pool ??= (await discoverTranscripts({ client, stateDir, since: "all", ignoreCheckpoint: true, now })).transcripts);
   const evidence = readEvidenceRecords(stateDir);
@@ -136,7 +122,7 @@ export async function runOutcome({ client = null, stateDir, since = "all", limit
       };
       results.push(result);
       if (preview) fs.appendFileSync(preview, `${JSON.stringify(result)}\n`, { mode: 0o600 });
-    } catch { /* left unscored; see the header comment */ }
+    } catch {}
   }
   return { runId, preview, selected: selected.length, scored: results.length, unscored: selected.length - results.length, results };
 }

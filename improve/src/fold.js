@@ -1,15 +1,5 @@
-// SPDX: MIT (Backpass MIT (c) 2026 Kun Chen) — see improve/LICENSE.NOTICE.
-// Deterministic fold adapted from Backpass src/fold.js (commit 0268201),
-// narrowed: cluster near-duplicate gap sightings across sessions, apply the
-// minGapEvidence floor, emit a compact folded ledger. No model involved.
-
 import { assertMinGapEvidence, normalizeQuote, shortHash } from "./state.js";
 
-/**
- * @param {object[]} evidenceRecords — analyzer output (status "ok" entries used)
- * @param {{minGapEvidence?: number}} [options]
- * @returns folded ledger {clusters: [{id, proposedInstruction, representativeQuote, sources, count, eligible, perSource}]}
- */
 export function foldEvidence(evidenceRecords, { minGapEvidence = 2 } = {}) {
   minGapEvidence = assertMinGapEvidence(minGapEvidence, "minGapEvidence");
   const usable = (evidenceRecords || []).filter((r) => r && r.status === "ok");
@@ -23,8 +13,6 @@ export function foldEvidence(evidenceRecords, { minGapEvidence = 2 } = {}) {
       const group = groups.get(key);
       group.gaps.push(gap);
       group.sessions.add(sessionId);
-      // Keep the first gap sighting per source so synthesis can preserve
-      // per-source quote-backed evidence instead of replicating one quote.
       if (!group.perSource.has(sessionId)) {
         group.perSource.set(sessionId, {
           quote: String(gap.quote || gap.mistake || key),

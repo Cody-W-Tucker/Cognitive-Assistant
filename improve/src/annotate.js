@@ -1,7 +1,3 @@
-// Annotation: one model call turns validated plans into verdicts, and a
-// `keep` verdict into the complete experience record. Each record is checked
-// here against the ledger once; the proposal trusts what passes.
-
 import { renderPrompt } from "./prompts.js";
 import { ask } from "./state.js";
 
@@ -12,12 +8,10 @@ const MAX_SOURCES_PER_PLAN = 8;
 const MAX_QUOTES_PER_SOURCE = 2;
 const MAX_TOTAL_QUOTE_CHARS = 8000;
 
-/** A stable experience-record id: exp-<slug>-<12-char hash>. */
 export function isValidRecordId(id) {
   return typeof id === "string" && RECORD_ID.test(id);
 }
 
-/** Exact quotes a record may cite for `source` within `cluster`. */
 function allowedQuotes(cluster, source, evidenceIndex) {
   const out = new Set();
   const own = cluster?.perSource?.[source]?.quote;
@@ -29,10 +23,6 @@ function allowedQuotes(cluster, source, evidenceIndex) {
   return out;
 }
 
-/**
- * Plans with the exact quotes each may cite, copied whole: the quote budget
- * skips whole quotes and never slices one, since evidence must match byte for byte.
- */
 function renderPlans(plans, ledger, evidenceIndex) {
   const clusters = new Map(ledger.clusters.map((c) => [String(c.id), c]));
   let budget = MAX_TOTAL_QUOTE_CHARS;
@@ -75,13 +65,6 @@ export function renderAnnotatePrompt(plans, { runId, ledger, evidenceIndex, soul
 
 const blank = (value) => !value || !String(value).trim();
 
-/**
- * Every rule a kept record must meet: a valid id, title, bounded body,
- * counterevidence and compiler implication; an eligible cluster; >=2 distinct
- * sources all from that cluster; every evidence text an exact quote
- * attributable to its own source; and record.sources equal to the set of
- * evidence sources.
- */
 export function validateRecord(record, { ledger, evidenceIndex }) {
   const errors = [];
   if (!record || typeof record !== "object") return ["record is required"];
@@ -120,13 +103,6 @@ export function validateRecord(record, { ledger, evidenceIndex }) {
   return errors;
 }
 
-/**
- * One annotate call over the plans. Every plan needs a verdict; any missing
- * verdict or invalid kept record fails the whole annotation, so a partially
- * trusted reply never reaches the proposal.
- *
- * @returns {{kept: [{plan, annotation, record}], annotated, failed, note}}
- */
 export async function annotate(plans, { invoke, stateDir, runId, ledger, evidenceIndex, soul }) {
   const fail = (reason) => ({ kept: [], annotated: 0, failed: true, note: `annotate failed (${reason}); no candidate edits for this run` });
   let reply;

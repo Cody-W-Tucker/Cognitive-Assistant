@@ -45,7 +45,6 @@ class LayerProfile:
     answer_label: str
     redaction_patterns: List[str] = field(default_factory=lambda: [r"\b[A-Z][a-z]+\s+[A-Z][a-z]+\b"])
     has_corpus_ingest: bool = False
-    # Tool spec files this profile generates, with what each tool is for.
     supported_tools: dict[str, str] = field(default_factory=dict)
 
     @property

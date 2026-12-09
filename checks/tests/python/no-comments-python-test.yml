@@ -1,0 +1,20 @@
+id: no-comments-python
+valid:
+  - |
+    #!/usr/bin/env python3
+    print("hello")
+  - |
+    # -*- coding: utf-8 -*-
+    print("hello")
+  - |
+    """A module docstring with a #."""
+    value = "# not a comment"
+invalid:
+  - |
+    # explains the next line
+    value = 1
+  - |
+    value = 1 # trailing note
+  - |
+    # !/usr/bin/env python3
+    print("hello")

@@ -1,7 +1,3 @@
-// `ca-improve run`: discover -> collect -> distill -> analyze -> fold ->
-// consolidate -> propose. Writes private state only; never touches the CA
-// repo, tracked files, or live Hermes.
-
 import path from "node:path";
 
 import { analyzeTraces, loadContexts } from "./analyze.js";
@@ -28,10 +24,7 @@ import {
 } from "./state.js";
 import { mapPool, sha256 } from "./util.js";
 
-/**
- * An unreadable session becomes a failed trace, retried next run rather than
- * checkpointed. The runtime's own sessions are skipped (and checkpointed).
- */
+
 async function collectTrace(transcript, client) {
   let events, revision, self;
   try {
@@ -50,16 +43,12 @@ async function collectTrace(transcript, client) {
       toolCalls: count((e) => e?.kind === "tool"),
     },
     distilled: distill(events, transcript),
-    // Cut from the same observations as the trace; scoring later checks the session is unchanged.
+
     outcomeSnapshot: outcomeSnapshot(transcript, events, revision),
   };
 }
 
-/**
- * Bound one run's analysis work. Hermes sessions go first because the
- * autonomous verdict is judged on them alone; within each group the newest
- * win. Checkpoints let later runs advance through the rest.
- */
+
 export function capSessions(transcripts, max) {
   if (max == null || transcripts.length <= max) return transcripts;
   const rank = (t) => (t.harness === "hermes" ? 0 : 1);
@@ -72,11 +61,7 @@ function countByHarness(transcripts) {
   return counts;
 }
 
-/**
- * @param invoke `(role, prompt, context) => Promise<object>`; defaults to the
- *   mock or the configured model per `analyzer`. Tests inject their own.
- * @returns the proposal (also written to stateDir/proposal.json)
- */
+
 export async function runPipeline({
   client = null,
   stateDir,
@@ -121,24 +106,24 @@ export async function runPipeline({
     if (!needsMetadata(t) || t.startedAtMs == null || !t.source) continue;
     const evidence = readSessionEvidence(stateDir, t.harness, t.id);
     if (evidence.source != null && evidence.source !== t.source) continue;
-    // No new rubric: the analysis was made under the original, possibly unknown one.
+
     writeJson(evidenceFile(stateDir, t.id, t.harness), {
       ...evidence, sessionAt: evidence.startedAt ?? t.startedAtMs, startedAt: evidence.startedAt ?? t.startedAtMs,
       source: t.source, endedAt: evidence.endedAt ?? sessionMeta(t).endedAt, cwd: evidence.cwd ?? t.cwd,
       gitRepoRoot: evidence.gitRepoRoot ?? null, parentSessionId: evidence.parentSessionId ?? null,
     });
   }
-  // Sessions already analyzed (say, under an older checkpoint value) are re-checkpointed, never re-analyzed.
+
   const analyzed = discovery.transcripts.filter((t) => readSessionEvidence(stateDir, t.harness, t.id)?.status === "ok");
-  // Discovery returns only sessions idle for `idleHours`, so the rest are all eligible.
+
   const transcripts = capSessions(discovery.transcripts.filter((t) => !analyzed.includes(t)), cap);
   const perHarness = countByHarness(transcripts);
   emit("discover:done", { transcripts: transcripts.length, perHarness });
 
   emit("analyze:start", { pending: transcripts.length, analyzer });
   const traces = await mapPool(transcripts, jobs, (t) => collectTrace(t, client));
-  // Session time travels with the evidence so outcomes can be attributed to
-  // the living SOUL generation that was active when the session happened.
+
+
   const sessions = new Map(transcripts.map((t) => [checkpointKey(t), t]));
   const contexts = loadContexts({ soulPath, posturePath, experiencePath });
   const rubric = {
@@ -156,7 +141,7 @@ export async function runPipeline({
     onRecord: (record) => {
       const file = evidenceFile(stateDir, record.transcriptId, record.harness);
       const session = sessions.get(checkpointKey({ harness: record.harness, id: record.transcriptId }));
-      // A failed or skipped re-analysis never replaces earlier good evidence.
+
       if (record.status === "ok" || readSessionEvidence(stateDir, record.harness, record.transcriptId)?.status !== "ok") {
         const snapshot = traces.find((t) => t.harness === record.harness && t.transcriptId === record.transcriptId)?.outcomeSnapshot;
         writeJson(file, { ...record, ...sessionMeta(session), rubric, outcomeSnapshot: snapshot ?? null });
@@ -168,7 +153,7 @@ export async function runPipeline({
   });
   emit("analyze:done", { ...tally });
 
-  // Sessions that cannot be scored yet stay without an outcome and never stop the run.
+
   await runOutcome({ client, stateDir, since: "all", limit: cap, analyzer, invoke: injected });
   const evidenceRecords = readEvidenceRecords(stateDir);
   emit("fold:start");

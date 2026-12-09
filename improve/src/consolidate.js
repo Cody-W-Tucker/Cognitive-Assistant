@@ -1,15 +1,3 @@
-// SPDX: MIT (Backpass MIT (c) 2026 Kun Chen) — see improve/LICENSE.NOTICE.
-// Consolidation adapted from Backpass src/consolidate.js + src/gap-ledger.js
-// (commit 0268201), narrowed to the CA folded ledger: one bounded model call
-// judges same-gap paraphrases, the merge itself stays mechanical. A failed or
-// invalid judgment falls back to exact observation identity with a run note.
-//
-// Open gaps persist across runs in <stateDir>/open-gaps.json so a gap seen
-// once per run can still reach the evidence floor. They match only on the
-// normalized observation text or on model-validated merge membership, never
-// on instruction text: one generic instruction across unrelated quotes must
-// not corroborate.
-
 import path from "node:path";
 
 import { renderPrompt } from "./prompts.js";
@@ -28,7 +16,6 @@ export function saveOpenGaps(stateDir, gaps) {
   writeJson(path.join(stateDir, OPEN_GAPS_FILENAME), { version: 1, updatedAt: new Date().toISOString(), gaps });
 }
 
-/** Persistable form of one cluster, carrying the identities later runs match on. */
 function openGapEntry(c) {
   const key = observationKey(c);
   const memberKeys = new Set((c.memberKeys || []).map(String));
@@ -54,10 +41,6 @@ function openGapEntry(c) {
   };
 }
 
-/**
- * Fold one member's per-source sightings into (perSource, quoteProvenance):
- * first sighting per source wins, every quote variant stays in provenance.
- */
 function absorbProvenance(perSource, quoteProvenance, member) {
   for (const [source, sighting] of Object.entries(member.perSource || {})) {
     quoteProvenance.push({ source: String(source), quote: String(sighting?.quote || ""), mistake: String(sighting?.mistake || ""), from: String(member.id) });
@@ -71,12 +54,6 @@ function absorbProvenance(perSource, quoteProvenance, member) {
   }
 }
 
-/**
- * Corroborate current clusters against persisted open gaps before the
- * evidence floor: a match unions distinct sessions and provenance. A cluster
- * that reaches the floor this way is marked `corroboratedOpenGap` (and
- * `openGapPromotedSingleton` when it was not eligible on its own).
- */
 export function corroborateOpenGaps(ledger, persisted, { minGapEvidence = 2 } = {}) {
   const floor = assertMinGapEvidence(minGapEvidence, "minGapEvidence");
   const clusters = (ledger?.clusters || []).map((c) => ({ ...c, sources: (c.sources || []).map(String) }));
@@ -102,7 +79,6 @@ export function corroborateOpenGaps(ledger, persisted, { minGapEvidence = 2 } = 
   const findMatch = (c) => {
     const key = observationKey(c);
     const direct = byId.get(String(c.id));
-    // Same id with different observation text is a different gap.
     if (direct && key === String(direct.key || observationKey(direct))) return direct;
     if (key && byKey.has(key)) return byKey.get(key);
     if (byMemberId.has(String(c.id))) return byMemberId.get(String(c.id));
@@ -147,11 +123,6 @@ function buildConsolidatePrompt(ledger) {
   return renderPrompt("consolidate", { GAP_ENTRIES: renderGapEntries(ledger?.clusters) || "(none)" });
 }
 
-/**
- * Validate merge groups against every cluster id shown to the model
- * (singletons included). Keeps groups of >=2 distinct known ids with unique
- * membership; drops malformed groups, unknown ids, and repeat claims.
- */
 export function parseConsolidateResult(parsed, ledger) {
   const known = new Set((ledger?.clusters || []).map((c) => String(c?.id)));
   if (!Array.isArray(parsed?.merges)) return [];
@@ -171,11 +142,6 @@ export function parseConsolidateResult(parsed, ledger) {
   return out;
 }
 
-/**
- * Mechanically merge validated groups: union distinct sessions, keep every
- * per-source sighting, take instruction/quote/mistake together from one member
- * (shortest instruction), and re-check the evidence floor.
- */
 export function mergeClusters(ledger, groups, { minGapEvidence = 2 } = {}) {
   const floor = assertMinGapEvidence(minGapEvidence, "minGapEvidence");
   const byId = new Map((ledger?.clusters || []).map((c) => [String(c.id), c]));
@@ -213,13 +179,6 @@ export function mergeClusters(ledger, groups, { minGapEvidence = 2 } = {}) {
   return { ...ledger, clusters: out };
 }
 
-/**
- * Corroborate against open gaps, then (with >=2 clusters) ask the model which
- * clusters are the same gap and merge them. Never throws on a model failure.
- *
- * @returns {{ledger, openGaps, merged, note, skipped?, failed?}} `openGaps` is
- *   the snapshot the caller saves with saveOpenGaps once it accepts the result.
- */
 export async function consolidateLedger(ledger, { invoke, stateDir, runId, minGapEvidence = 2 }) {
   const floor = assertMinGapEvidence(minGapEvidence, "minGapEvidence");
   const persisted = loadOpenGaps(stateDir);

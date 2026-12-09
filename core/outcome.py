@@ -181,8 +181,6 @@ def evaluate(
     settled = judged.get(current["generation"])
     if settled:
         return {**settled, "settled": True}
-    # Walk back over generations that added nothing to the one whose records
-    # are under test; its sessions and theirs ran with the same records.
     known = {meta["generation"]: meta for meta in living_soul.list_generations()}
     subject, pooled = current, [current["generation"]]
     while (

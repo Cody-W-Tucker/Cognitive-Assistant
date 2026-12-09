@@ -1,16 +1,8 @@
-// The tail both entry points share: from a folded ledger to a written
-// proposal. `run` reaches it after discovery and analysis, `synthesize`
-// after reloading saved evidence; everything past the ledger is identical.
-
 import { annotate } from "./annotate.js";
 import { synthesize } from "./synthesize.js";
 import { readRejections, timestampId, writeProposal } from "./state.js";
 
-/**
- * A rejected identity (cluster id or title) stays suppressed unless the record
- * now cites more sessions or a session the rejection did not. Rejection rows
- * without an identity or sources never suppress.
- */
+
 function isSuppressedByRejection(record, rejections) {
   const cluster = String(record.clusterId || "").trim();
   const title = String(record.title || "").trim();
@@ -41,11 +33,7 @@ function toEdit({ plan, annotation, record }, cluster) {
   };
 }
 
-/**
- * Synthesize plans over `ledger`, annotate them, drop rejected identities,
- * and write the proposal. Model failures become notes on an edit-less
- * proposal rather than errors.
- */
+
 export async function propose({
   stateDir,
   runId,
