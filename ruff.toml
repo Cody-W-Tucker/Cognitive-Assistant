@@ -1,0 +1,36 @@
+[lint]
+# T201 would flag the CLI's output, and PLC0415 would flag deliberate lazy imports for optional dependencies.
+select = [
+  "E",
+  "F",
+  "W",
+  "B",
+  "BLE001",
+  "S110",
+  "S112",
+  "S113",
+  "PGH003",
+  "PGH004",
+  "PLW0603",
+  "RUF012",
+  "C901",
+  "PLR0912",
+  "PLR0913",
+  "PLR0915",
+  "T10",
+]
+ignore = [
+  "E501", # CLI messages, prompt fragments and fixtures are kept intact instead of imposing a line-width policy.
+]
+
+[lint.mccabe]
+max-complexity = 15
+
+[lint.per-file-ignores]
+"core/cli.py" = ["BLE001"] # Dispatch translates stage failures, including optional provider errors, to an exit status.
+"core/health_check.py" = ["BLE001"] # The import probe must report any exception a stage raises during import.
+"core/question_asker.py" = ["BLE001"] # A failed answer has bounded retries and does not block the other questions.
+"core/skill_enhancer.py" = ["BLE001"] # A failed skill is reported and does not abort the rest of the batch.
+
+[lint.pylint]
+max-args = 7

@@ -62,6 +62,56 @@ function countByHarness(transcripts) {
 }
 
 
+function validateOptions({ stateDir, analyzer, maxSessions, idleHours, minGapEvidence }) {
+  const floor = assertMinGapEvidence(minGapEvidence, "minGapEvidence");
+  if (!stateDir) throw new Error("improve-run: --state-dir is required");
+  if (analyzer !== "model" && analyzer !== "mock") throw new Error(`improve-run: --analyzer must be model or mock (got ${JSON.stringify(analyzer)})`);
+  if (maxSessions !== null && !(Number.isInteger(Number(maxSessions)) && Number(maxSessions) > 0)) throw new Error("--max-sessions must be a positive integer");
+  const cap = maxSessions === null ? null : Number(maxSessions);
+  const idle = idleHours === null || String(idleHours).trim() === "" ? NaN : Number(idleHours);
+  if (!Number.isFinite(idle) || idle < 0) throw new Error("--idle-hours must be a non-negative number");
+  return { floor, cap, idle };
+}
+
+async function discoverPending({ client, stateDir, since, harnesses, idle, cap, emit }) {
+  emit("discover:start");
+  const needsMetadata = (t) => {
+    if (t.harness !== "hermes") return false;
+    const evidence = readSessionEvidence(stateDir, t.harness, t.id);
+    return evidence?.status === "ok" && (evidence.startedAt == null || evidence.source == null);
+  };
+  const discovery = await discoverTranscripts({ client, stateDir, since, harnesses, idleHours: idle, now: Date.now(), includeCheckpointed: needsMetadata });
+  for (const t of discovery.transcripts) {
+    if (!needsMetadata(t) || t.startedAtMs == null || !t.source) continue;
+    const evidence = readSessionEvidence(stateDir, t.harness, t.id);
+    if (evidence.source != null && evidence.source !== t.source) continue;
+    writeJson(evidenceFile(stateDir, t.id, t.harness), {
+      ...evidence, sessionAt: evidence.startedAt ?? t.startedAtMs, startedAt: evidence.startedAt ?? t.startedAtMs,
+      source: t.source, endedAt: evidence.endedAt ?? sessionMeta(t).endedAt, cwd: evidence.cwd ?? t.cwd,
+      gitRepoRoot: evidence.gitRepoRoot ?? null, parentSessionId: evidence.parentSessionId ?? null,
+    });
+  }
+  const analyzed = discovery.transcripts.filter((t) => readSessionEvidence(stateDir, t.harness, t.id)?.status === "ok");
+  const transcripts = capSessions(discovery.transcripts.filter((t) => !analyzed.includes(t)), cap);
+  const perHarness = countByHarness(transcripts);
+  emit("discover:done", { transcripts: transcripts.length, perHarness });
+  return { discovery, analyzed, transcripts, perHarness };
+}
+
+function persistCursor({ stateDir, proposal, records, transcripts, analyzed, discovery }) {
+  const processed = readSessionCheckpoint(stateDir);
+  const done = new Set(records.filter((r) => r.status === "ok" || r.status === "skipped").map((r) => checkpointKey({ harness: r.harness, id: r.transcriptId })));
+  for (const t of transcripts) if (done.has(checkpointKey(t))) processed[checkpointKey(t)] = t.mtimeMs ?? null;
+  for (const t of analyzed) processed[checkpointKey(t)] = t.mtimeMs ?? null;
+  writeJson(path.join(stateDir, "cursor.json"), {
+    version: 2,
+    lastRun: proposal.createdAt,
+    lastProposalId: proposal.id,
+    processed,
+    perHarness: discovery.perHarness,
+  });
+}
+
 export async function runPipeline({
   client = null,
   stateDir,
@@ -79,13 +129,7 @@ export async function runPipeline({
   maxSessions = null,
 }) {
   const emit = (event, data = {}) => progress?.(event, data);
-  const floor = assertMinGapEvidence(minGapEvidence, "minGapEvidence");
-  if (!stateDir) throw new Error("improve-run: --state-dir is required");
-  if (analyzer !== "model" && analyzer !== "mock") throw new Error(`improve-run: --analyzer must be model or mock (got ${JSON.stringify(analyzer)})`);
-  if (maxSessions !== null && !(Number.isInteger(Number(maxSessions)) && Number(maxSessions) > 0)) throw new Error("--max-sessions must be a positive integer");
-  const cap = maxSessions === null ? null : Number(maxSessions);
-  const idle = idleHours === null || String(idleHours).trim() === "" ? NaN : Number(idleHours);
-  if (!Number.isFinite(idle) || idle < 0) throw new Error("--idle-hours must be a non-negative number");
+  const { floor, cap, idle } = validateOptions({ stateDir, analyzer, maxSessions, idleHours, minGapEvidence });
   const soul = readSoulSnapshot(soulPath);
   const injected = invoke;
   let model;
@@ -94,31 +138,7 @@ export async function runPipeline({
   initStateDir(stateDir);
   const runId = timestampId("run");
 
-  emit("discover:start");
-  const needsMetadata = (t) => {
-    if (t.harness !== "hermes") return false;
-    const evidence = readSessionEvidence(stateDir, t.harness, t.id);
-    return evidence?.status === "ok" && (evidence.startedAt == null || evidence.source == null);
-  };
-  const now = Date.now();
-  const discovery = await discoverTranscripts({ client, stateDir, since, harnesses, idleHours: idle, now, includeCheckpointed: needsMetadata });
-  for (const t of discovery.transcripts) {
-    if (!needsMetadata(t) || t.startedAtMs == null || !t.source) continue;
-    const evidence = readSessionEvidence(stateDir, t.harness, t.id);
-    if (evidence.source != null && evidence.source !== t.source) continue;
-
-    writeJson(evidenceFile(stateDir, t.id, t.harness), {
-      ...evidence, sessionAt: evidence.startedAt ?? t.startedAtMs, startedAt: evidence.startedAt ?? t.startedAtMs,
-      source: t.source, endedAt: evidence.endedAt ?? sessionMeta(t).endedAt, cwd: evidence.cwd ?? t.cwd,
-      gitRepoRoot: evidence.gitRepoRoot ?? null, parentSessionId: evidence.parentSessionId ?? null,
-    });
-  }
-
-  const analyzed = discovery.transcripts.filter((t) => readSessionEvidence(stateDir, t.harness, t.id)?.status === "ok");
-
-  const transcripts = capSessions(discovery.transcripts.filter((t) => !analyzed.includes(t)), cap);
-  const perHarness = countByHarness(transcripts);
-  emit("discover:done", { transcripts: transcripts.length, perHarness });
+  const { discovery, analyzed, transcripts, perHarness } = await discoverPending({ client, stateDir, since, harnesses, idle, cap, emit });
 
   emit("analyze:start", { pending: transcripts.length, analyzer });
   const traces = await mapPool(transcripts, jobs, (t) => collectTrace(t, client));
@@ -188,16 +208,6 @@ export async function runPipeline({
     },
   });
 
-  const processed = readSessionCheckpoint(stateDir);
-  const done = new Set(records.filter((r) => r.status === "ok" || r.status === "skipped").map((r) => checkpointKey({ harness: r.harness, id: r.transcriptId })));
-  for (const t of transcripts) if (done.has(checkpointKey(t))) processed[checkpointKey(t)] = t.mtimeMs ?? null;
-  for (const t of analyzed) processed[checkpointKey(t)] = t.mtimeMs ?? null;
-  writeJson(path.join(stateDir, "cursor.json"), {
-    version: 2,
-    lastRun: proposal.createdAt,
-    lastProposalId: proposal.id,
-    processed,
-    perHarness: discovery.perHarness,
-  });
+  persistCursor({ stateDir, proposal, records, transcripts, analyzed, discovery });
   return proposal;
 }

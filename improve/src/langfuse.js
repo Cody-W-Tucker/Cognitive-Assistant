@@ -10,33 +10,47 @@ export function langfuseConfig(env = process.env) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+async function requestWithRetries(url, { fetchImpl, auth, base, pathname, retryDelayMs }) {
+  for (let attempt = 0; attempt <= RETRIES; attempt += 1) {
+    let response;
+    try {
+      response = await fetchImpl(url, { headers: { Authorization: auth, Accept: "application/json" } });
+    } catch (err) {
+      if (attempt === RETRIES) throw new Error(`Langfuse unreachable at ${base}: ${err.message}`);
+      await sleep(retryDelayMs * 2 ** attempt);
+      continue;
+    }
+    const shouldRetry = (response.status === 429 || response.status >= 500) && attempt < RETRIES;
+    if (shouldRetry) {
+      await sleep(retryDelayMs * 2 ** attempt);
+      continue;
+    }
+    return response;
+  }
+  throw new Error(`Langfuse ${pathname} request exhausted retries`);
+}
+
+function requestUrl(base, pathname, query) {
+  const url = new URL(base + pathname);
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
+  }
+  return url;
+}
 
 export function langfuseClient({ baseUrl, publicKey, secretKey, fetch: fetchImpl = globalThis.fetch, retryDelayMs = 500 } = langfuseConfig()) {
   const base = String(baseUrl).replace(/\/+$/, "");
   const auth = `Basic ${Buffer.from(`${publicKey}:${secretKey}`).toString("base64")}`;
 
   async function get(pathname, query = {}) {
-    const url = new URL(base + pathname);
-    for (const [key, value] of Object.entries(query)) if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
-    for (let attempt = 0; ; attempt += 1) {
-      let response;
-      try {
-        response = await fetchImpl(url, { headers: { Authorization: auth, Accept: "application/json" } });
-      } catch (err) {
-        if (attempt < RETRIES) { await sleep(retryDelayMs * 2 ** attempt); continue; }
-        throw new Error(`Langfuse unreachable at ${base}: ${err.message}`);
-      }
-      if ((response.status === 429 || response.status >= 500) && attempt < RETRIES) {
-        await sleep(retryDelayMs * 2 ** attempt);
-        continue;
-      }
-      const text = await response.text();
-      if (!response.ok) throw new Error(`Langfuse ${pathname} returned ${response.status}: ${text.slice(0, 300)}`);
-      try {
-        return JSON.parse(text);
-      } catch {
-        throw new Error(`Langfuse ${pathname} returned non-JSON`);
-      }
+    const response = await requestWithRetries(requestUrl(base, pathname, query), { fetchImpl, auth, base, pathname, retryDelayMs });
+    const text = await response.text();
+    if (!response.ok) throw new Error(`Langfuse ${pathname} returned ${response.status}`);
+    try {
+      return JSON.parse(text);
+    } catch (err) {
+      if (err instanceof SyntaxError) throw new Error(`Langfuse ${pathname} returned non-JSON`);
+      throw err;
     }
   }
 

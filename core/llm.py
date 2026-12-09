@@ -12,10 +12,6 @@ import os
 import re
 from typing import Any, Dict, List
 
-from dotenv import load_dotenv
-
-load_dotenv()
-
 DEFAULT_PROVIDER = "anthropic"
 TEMPERATURE = 1.0
 
@@ -24,6 +20,13 @@ _BASE_URLS = {"xai": "https://api.x.ai/v1"}
 PROVIDERS = tuple(_DEFAULT_MODELS)
 
 _FENCE = re.compile(r"```[A-Za-z]*\s*\n?([\s\S]*?)\s*```")
+
+
+def load_environment() -> None:
+    """Load the project .env when an executable entry point opts in."""
+    from dotenv import load_dotenv
+
+    load_dotenv(".env")
 
 
 def model_name(provider: str) -> str:
@@ -96,6 +99,7 @@ async def complete(
     Raises ``ValueError`` when the reply is shorter than ``min_chars``, so a
     truncated or failed generation is never written as an artifact.
     """
+    load_environment()
     client = _client(provider)
     try:
         text = strip_fence(await _generate(client, provider, prompt, _max_output(provider)))

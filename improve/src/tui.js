@@ -28,16 +28,23 @@ export function initialState(meta = {}) {
   };
 }
 
+const eventUpdates = {
+  "discover:start": () => ["discover", { status: "active" }],
+  "discover:done": (data) => ["discover", { status: "done", transcripts: data.transcripts || 0, perHarness: data.perHarness || {} }],
+  "analyze:start": (data) => ["analyze", { status: "active", pending: data.pending || 0, analyzer: data.analyzer || null }],
+  "analyze:tick": (data) => ["analyze", { done: data.done || 0, ok: data.ok || 0, failed: data.failed || 0, skipped: data.skipped || 0 }],
+  "analyze:done": (data) => ["analyze", { status: "done", done: data.done || 0, ok: data.ok || 0, failed: data.failed || 0, skipped: data.skipped || 0 }],
+  "fold:start": () => ["fold", { status: "active" }],
+  "fold:done": (data) => ["fold", { status: "done", clusters: data.clusters || 0, eligible: data.eligible || 0 }],
+  "synthesize:start": () => ["synthesize", { status: "active" }],
+  "synthesize:done": (data) => ["synthesize", { status: "done", plans: data.plans || 0, annotated: data.annotated || 0, edits: data.edits || 0 }],
+};
+
 export function reduceEvent(state, event, data = {}) {
-  if (event === "discover:start") state.discover = { ...state.discover, status: "active" };
-  if (event === "discover:done") state.discover = { ...state.discover, status: "done", transcripts: data.transcripts || 0, perHarness: data.perHarness || {} };
-  if (event === "analyze:start") state.analyze = { ...state.analyze, status: "active", pending: data.pending || 0, analyzer: data.analyzer || null };
-  if (event === "analyze:tick") state.analyze = { ...state.analyze, done: data.done || 0, ok: data.ok || 0, failed: data.failed || 0, skipped: data.skipped || 0 };
-  if (event === "analyze:done") state.analyze = { ...state.analyze, status: "done", done: data.done || 0, ok: data.ok || 0, failed: data.failed || 0, skipped: data.skipped || 0 };
-  if (event === "fold:start") state.fold = { ...state.fold, status: "active" };
-  if (event === "fold:done") state.fold = { ...state.fold, status: "done", clusters: data.clusters || 0, eligible: data.eligible || 0 };
-  if (event === "synthesize:start") state.synthesize = { ...state.synthesize, status: "active" };
-  if (event === "synthesize:done") state.synthesize = { ...state.synthesize, status: "done", plans: data.plans || 0, annotated: data.annotated || 0, edits: data.edits || 0 };
+  if (Object.hasOwn(eventUpdates, event)) {
+    const [stage, patch] = eventUpdates[event](data);
+    state[stage] = { ...state[stage], ...patch };
+  }
   return state;
 }
 

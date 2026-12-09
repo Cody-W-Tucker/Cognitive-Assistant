@@ -54,57 +54,75 @@ function absorbProvenance(perSource, quoteProvenance, member) {
   }
 }
 
+function addMemberKeys(gap, byMemberKey) {
+  for (const memberKey of gap.memberKeys || []) {
+    const normalized = normalizeQuote(memberKey);
+    if (normalized) byMemberKey.set(normalized, gap);
+  }
+  const sightings = [...(gap.quoteProvenance || []), ...Object.values(gap.perSource || {})].map((sighting) => normalizeQuote(sighting?.quote));
+  for (const normalized of sightings) {
+    if (normalized && !byMemberKey.has(normalized)) byMemberKey.set(normalized, gap);
+  }
+}
+
+function indexOneGap(gap, indexes) {
+  const key = String(gap.key || observationKey(gap));
+  if (key) indexes.byKey.set(key, gap);
+  for (const id of gap.mergedFrom || gap.memberIds || []) indexes.byMemberId.set(String(id), gap);
+  addMemberKeys(gap, indexes.byMemberKey);
+}
+
+function indexOpenGaps(open) {
+  const indexes = {
+    byId: new Map(open.map((gap) => [String(gap.id), gap])),
+    byKey: new Map(),
+    byMemberId: new Map(),
+    byMemberKey: new Map(),
+  };
+  for (const gap of open) indexOneGap(gap, indexes);
+  return indexes;
+}
+
+function findOpenGap(c, indexes) {
+  const key = observationKey(c);
+  const direct = indexes.byId.get(String(c.id));
+  if (direct && key === String(direct.key || observationKey(direct))) return direct;
+  if (key && indexes.byKey.has(key)) return indexes.byKey.get(key);
+  if (indexes.byMemberId.has(String(c.id))) return indexes.byMemberId.get(String(c.id));
+  if (key && indexes.byMemberKey.has(key)) return indexes.byMemberKey.get(key);
+  return null;
+}
+
+function mergeCorroboratedCluster(cluster, match, floor) {
+  const union = [...new Set([...cluster.sources, ...(match.sources || []).map(String)])].sort();
+  const grew = union.length > cluster.sources.length;
+  if (union.length < floor && !(grew && !cluster.eligible)) return false;
+  const shouldCount = union.length >= floor && (grew || !cluster.corroboratedOpenGap);
+  const perSource = { ...(cluster.perSource || {}) };
+  const quoteProvenance = [...(cluster.quoteProvenance || [])];
+  absorbProvenance(perSource, quoteProvenance, match);
+  if (union.length >= floor) {
+    if (grew && !cluster.eligible) cluster.openGapPromotedSingleton = true;
+    cluster.corroboratedOpenGap = true;
+  }
+  cluster.sources = union;
+  cluster.count = union.length;
+  cluster.eligible = union.length >= floor;
+  if (Object.keys(perSource).length) cluster.perSource = perSource;
+  if (quoteProvenance.length) cluster.quoteProvenance = quoteProvenance;
+  return shouldCount;
+}
+
 export function corroborateOpenGaps(ledger, persisted, { minGapEvidence = 2 } = {}) {
   const floor = assertMinGapEvidence(minGapEvidence, "minGapEvidence");
   const clusters = (ledger?.clusters || []).map((c) => ({ ...c, sources: (c.sources || []).map(String) }));
   const open = Array.isArray(persisted?.gaps) ? persisted.gaps : [];
-  const byId = new Map(open.map((g) => [String(g.id), g]));
-  const byKey = new Map();
-  const byMemberId = new Map();
-  const byMemberKey = new Map();
-  for (const g of open) {
-    const key = String(g.key || observationKey(g));
-    if (key) byKey.set(key, g);
-    for (const id of g.mergedFrom || g.memberIds || []) byMemberId.set(String(id), g);
-    for (const memberKey of g.memberKeys || []) {
-      const normalized = normalizeQuote(memberKey);
-      if (normalized) byMemberKey.set(normalized, g);
-    }
-    const sightings = [...(g.quoteProvenance || []), ...Object.values(g.perSource || {})];
-    for (const sighting of sightings) {
-      const normalized = normalizeQuote(sighting?.quote);
-      if (normalized && !byMemberKey.has(normalized)) byMemberKey.set(normalized, g);
-    }
-  }
-  const findMatch = (c) => {
-    const key = observationKey(c);
-    const direct = byId.get(String(c.id));
-    if (direct && key === String(direct.key || observationKey(direct))) return direct;
-    if (key && byKey.has(key)) return byKey.get(key);
-    if (byMemberId.has(String(c.id))) return byMemberId.get(String(c.id));
-    if (key && byMemberKey.has(key)) return byMemberKey.get(key);
-    return null;
-  };
+  const indexes = indexOpenGaps(open);
   let corroborated = 0;
   for (const c of clusters) {
-    const match = findMatch(c);
+    const match = findOpenGap(c, indexes);
     if (!match) continue;
-    const union = [...new Set([...c.sources, ...(match.sources || []).map(String)])].sort();
-    const grew = union.length > c.sources.length;
-    if (union.length < floor && !(grew && !c.eligible)) continue;
-    const perSource = { ...(c.perSource || {}) };
-    const quoteProvenance = [...(c.quoteProvenance || [])];
-    absorbProvenance(perSource, quoteProvenance, match);
-    if (union.length >= floor) {
-      if (grew && !c.eligible) c.openGapPromotedSingleton = true;
-      if (grew || !c.corroboratedOpenGap) corroborated += 1;
-      c.corroboratedOpenGap = true;
-    }
-    c.sources = union;
-    c.count = union.length;
-    c.eligible = union.length >= floor;
-    if (Object.keys(perSource).length) c.perSource = perSource;
-    if (quoteProvenance.length) c.quoteProvenance = quoteProvenance;
+    if (mergeCorroboratedCluster(c, match, floor)) corroborated += 1;
   }
   return { clusters, corroborated };
 }
@@ -114,7 +132,7 @@ function renderGapEntries(clusters) {
     .map((c) => {
       const flat = String(c.mistake || "").replace(/\s+/g, " ").trim();
       const mistake = flat.length > 160 ? `${flat.slice(0, 160)}...` : flat;
-      return `[${c.id}] (sessions=${(c.sources || []).length}) ${c.proposedInstruction}` + (mistake ? `\n    mistake: ${mistake}` : "");
+      return `[${c.id}] (sessions=${(c.sources || []).length}) ${c.proposedInstruction}${mistake ? `\n    mistake: ${mistake}` : ""}`;
     })
     .join("\n");
 }
@@ -123,23 +141,21 @@ function buildConsolidatePrompt(ledger) {
   return renderPrompt("consolidate", { GAP_ENTRIES: renderGapEntries(ledger?.clusters) || "(none)" });
 }
 
+function parseMergeGroup(group, known, claimed) {
+  if (!Array.isArray(group)) return null;
+  const ids = group
+    .map((raw) => typeof raw === "string" ? raw.trim() : "")
+    .filter((id, index, all) => id && known.has(id) && !claimed.has(id) && all.indexOf(id) === index);
+  if (ids.length < 2) return null;
+  for (const id of ids) claimed.add(id);
+  return ids;
+}
+
 export function parseConsolidateResult(parsed, ledger) {
   const known = new Set((ledger?.clusters || []).map((c) => String(c?.id)));
   if (!Array.isArray(parsed?.merges)) return [];
   const claimed = new Set();
-  const out = [];
-  for (const group of parsed.merges) {
-    if (!Array.isArray(group)) continue;
-    const ids = [];
-    for (const raw of group) {
-      const id = typeof raw === "string" ? raw.trim() : "";
-      if (id && known.has(id) && !claimed.has(id) && !ids.includes(id)) ids.push(id);
-    }
-    if (ids.length < 2) continue;
-    for (const id of ids) claimed.add(id);
-    out.push(ids);
-  }
-  return out;
+  return parsed.merges.map((group) => parseMergeGroup(group, known, claimed)).filter(Boolean);
 }
 
 export function mergeClusters(ledger, groups, { minGapEvidence = 2 } = {}) {

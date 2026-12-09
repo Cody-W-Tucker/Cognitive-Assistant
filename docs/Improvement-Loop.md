@@ -113,7 +113,8 @@ and any stage notes.
 propose over `evidence/` and `ledger.json` already on disk (`src/resume.js`).
 It fails with a message naming the fix when there is no successful evidence,
 no ledger, a corrupt ledger, no eligible cluster, or no configured model
-endpoint.
+endpoint. Corrupt state JSON is reported rather than treated as missing.
+Restore the named file from a known-good copy before retrying.
 
 ## Sessions come from Langfuse
 
@@ -156,7 +157,9 @@ first, since verdicts are judged on them, then the newest; the rest stay
 uncheckpointed and wait for a later run (a backlog older than `--since` is
 never reached).
 
-Tuning: `CA_IMPROVE_JOBS` (parallel sessions, default 4).
+Tuning: `CA_IMPROVE_JOBS` (parallel sessions, default 4). The Python CLI stops
+a runtime invocation after six hours. Use `--max-sessions` to split a large
+backlog into shorter runs.
 
 ## Model calls
 
@@ -257,7 +260,8 @@ ended:
   the second is what usually finds them. Each commit carries its `repo`; the
   judge counts one only when its subject is about the same aim.
 - **Journal.** A keyword `qmd` search of the `Journal` collection, limited to
-  notes dated inside the window. This rarely matches; see
+  notes dated inside the window. If QMD is unavailable or returns invalid
+  JSON, the runtime continues with the other evidence. This rarely matches; see
   `plans/feature-2.md`.
 
 The trace is a snapshot taken when the session was analyzed, used only while
@@ -274,9 +278,11 @@ for it, the run continues, a later run tries again, and verdicts ignore it.
 
 **Backtest.** `python -m core improve-outcome --since 70d --dry-run` writes a
 private JSONL preview under `<CA home>/improve/outcome-preview/` and changes
-no evidence. A dry run also previews finished Hermes sessions that were never
-analyzed, from every source, reading their transcripts as they stand, so it
-works on a fresh CA home. Each row is `{harness, transcriptId, source,
+no evidence. If the preview cannot be written, the command fails instead of
+reporting an incomplete preview as successful. A dry run also previews finished
+Hermes sessions that were never analyzed, from every source, reading their
+transcripts as they stand, so it works on a fresh CA home. Each row is
+`{harness, transcriptId, source,
 startedAt, endedAt, followup: {sessions, commits, journal}, outcome}`, where
 `followup` holds counts and `outcome` is `{aim, label, reason, evidence,
 rubric, scoredAt}`. `--limit N`, `--mature-days N`, `--rescore` and

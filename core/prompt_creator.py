@@ -43,7 +43,9 @@ def load_dataset_context(profile: LayerProfile) -> str:
         if not category:
             continue
         answered: List[str] = []
-        for index, (question_col, answer_col) in enumerate(zip(QUESTION_COLUMNS, ANSWER_COLUMNS), start=1):
+        for index, (question_col, answer_col) in enumerate(
+            zip(QUESTION_COLUMNS, ANSWER_COLUMNS, strict=True), start=1
+        ):
             question = (row.get(question_col) or "").strip()
             answer = (row.get(answer_col) or "").strip()
             if not question or not answer:
@@ -72,7 +74,7 @@ async def build(profile: LayerProfile) -> None:
         *(llm.complete(prompt, provider=provider, label=f"{provider} draft") for provider in ENSEMBLE_DRAFT_PROVIDERS)
     )
     candidates = []
-    for provider, draft in zip(ENSEMBLE_DRAFT_PROVIDERS, drafts):
+    for provider, draft in zip(ENSEMBLE_DRAFT_PROVIDERS, drafts, strict=True):
         path = profile.artifacts_dir / f"profile_candidate_{provider}.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(draft + "\n", encoding="utf-8")

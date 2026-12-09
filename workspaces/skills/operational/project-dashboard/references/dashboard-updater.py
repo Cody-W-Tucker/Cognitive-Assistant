@@ -12,7 +12,6 @@ Designed for cron: produces no output unless something changed.
 import sqlite3
 import subprocess
 import re
-import os
 from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -33,7 +32,7 @@ def get_git_info(repo_path: Path) -> dict | None:
         if r.returncode != 0:
             return None
         last_commit_raw = r.stdout.strip()
-    except Exception:
+    except (OSError, subprocess.SubprocessError):
         return None
 
     try:
@@ -41,8 +40,8 @@ def get_git_info(repo_path: Path) -> dict | None:
             ["git", "log", "--since=30 days ago", "--oneline"],
             cwd=repo_path, capture_output=True, text=True, timeout=10
         )
-        commits_30d = len([l for l in r.stdout.strip().split("\n") if l])
-    except Exception:
+        commits_30d = len([line for line in r.stdout.strip().split("\n") if line])
+    except (OSError, subprocess.SubprocessError):
         commits_30d = 0
 
     try:
@@ -50,8 +49,8 @@ def get_git_info(repo_path: Path) -> dict | None:
             ["git", "log", "--since=7 days ago", "--oneline"],
             cwd=repo_path, capture_output=True, text=True, timeout=10
         )
-        commits_7d = len([l for l in r.stdout.strip().split("\n") if l])
-    except Exception:
+        commits_7d = len([line for line in r.stdout.strip().split("\n") if line])
+    except (OSError, subprocess.SubprocessError):
         commits_7d = 0
 
     try:
@@ -59,8 +58,8 @@ def get_git_info(repo_path: Path) -> dict | None:
             ["git", "status", "--porcelain"],
             cwd=repo_path, capture_output=True, text=True, timeout=10
         )
-        uncommitted = len([l for l in r.stdout.strip().split("\n") if l])
-    except Exception:
+        uncommitted = len([line for line in r.stdout.strip().split("\n") if line])
+    except (OSError, subprocess.SubprocessError):
         uncommitted = 0
 
     return {
@@ -125,7 +124,7 @@ def get_crm_deals() -> list[dict]:
 
         conn.close()
         return {"active": active, "closed": closed}
-    except Exception:
+    except sqlite3.Error:
         return {"active": [], "closed": []}
 
 

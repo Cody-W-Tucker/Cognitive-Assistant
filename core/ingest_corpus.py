@@ -330,7 +330,7 @@ def _build_openai_records(path: Path) -> tuple[list[str], int]:
     for conversation in conversations:
         try:
             texts.extend(_flatten_openai_conversation(conversation))
-        except Exception:
+        except (AttributeError, IndexError, KeyError, TypeError, ValueError):
             skipped += 1
 
     return texts, skipped

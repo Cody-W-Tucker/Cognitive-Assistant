@@ -37,8 +37,9 @@ function describeToolInput(input) {
   }
   try {
     return oneLine(JSON.stringify(input), TOOL_INPUT_CHARS);
-  } catch {
-    return "";
+  } catch (error) {
+    if (error instanceof TypeError) return "[tool input omitted: not JSON-serializable]";
+    throw error;
   }
 }
 
@@ -57,26 +58,36 @@ function isBoilerplate(text) {
   return BOILERPLATE.some((re) => re.test(trimmed));
 }
 
-export function distill(events, meta = {}) {
+function messageLines(event) {
+  if (event.role === "assistant" && !String(event.text ?? "").trim()) return [];
+  const split = splitAttachedContext(event.text);
+  const text = clampMessage(split ? split.intent : event.text);
   const lines = [];
-  lines.push(`# session ${meta.id || "unknown"} (${meta.harness || "unknown"})`);
+  if (!isBoilerplate(text)) lines.push(`## ${event.role === "assistant" ? "agent" : "human"}`, text, "");
+  if (split) lines.push(`- tool context: ${attachedSummary(split.attachment)}`);
+  return lines;
+}
+
+function toolLine(event) {
+  const input = describeToolInput(event.input);
+  const result = event.result == null ? "" : oneLine(typeof event.result === "string" ? event.result : JSON.stringify(event.result), TOOL_OUTPUT_CHARS);
+  return `- tool ${event.name || "unknown"}${input ? `: ${input}` : ""}${result ? ` => ${result}` : ""}`;
+}
+
+function eventLines(event) {
+  if (!event || typeof event !== "object") return [];
+  if (event.kind === "message") return messageLines(event);
+  if (event.kind === "tool") return [toolLine(event)];
+  return [];
+}
+
+export function distill(events, meta = {}) {
+  const id = meta.id || "unknown";
+  const lines = [`# session ${id} (${meta.harness || "unknown"})`];
   if (meta.cwd) lines.push(`cwd: ${meta.cwd}`);
   lines.push("");
-  for (const event of events || []) {
-    if (!event || typeof event !== "object") continue;
-    if (event.kind === "message") {
-      if (event.role === "assistant" && !String(event.text ?? "").trim()) continue;
-      const split = splitAttachedContext(event.text);
-      const text = clampMessage(split ? split.intent : event.text);
-      if (!isBoilerplate(text)) lines.push(`## ${event.role === "assistant" ? "agent" : "human"}`, text, "");
-      if (split) lines.push(`- tool context: ${attachedSummary(split.attachment)}`);
-    } else if (event.kind === "tool") {
-      const input = describeToolInput(event.input);
-      const result = event.result == null ? "" : oneLine(typeof event.result === "string" ? event.result : JSON.stringify(event.result), TOOL_OUTPUT_CHARS);
-      lines.push(`- tool ${event.name || "unknown"}${input ? `: ${input}` : ""}${result ? ` => ${result}` : ""}`);
-    }
-  }
-  lines.push(`source: langfuse session ${meta.id || "unknown"}`);
+  for (const event of events || []) lines.push(...eventLines(event));
+  lines.push(`source: langfuse session ${id}`);
   const trace = lines.join("\n");
   if (trace.length <= 24000) return trace;
   const head = trace.slice(0, 16000);

@@ -24,28 +24,41 @@ function samePath(a, b) {
   return typeof a === "string" && typeof b === "string" && path.isAbsolute(a) && path.isAbsolute(b) && path.resolve(a) === path.resolve(b);
 }
 
+function subprocessUnavailable(error) {
+  return Number.isInteger(error.code) || Number.isInteger(error.status) || typeof error.signal === "string"
+    || ["ENOENT", "ENOTDIR", "ETIMEDOUT", "ERR_CHILD_PROCESS_STDIO_MAXBUFFER"].includes(error.code);
+}
+
 function repoRoot(row) {
   for (const dir of [row.gitRepoRoot, row.cwd]) {
     if (typeof dir !== "string" || !path.isAbsolute(dir)) continue;
-    try { return execFileSync("git", ["-C", dir, "rev-parse", "--show-toplevel"], { encoding: "utf8", timeout: 3000, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch {}
+    try {
+      return execFileSync("git", ["-C", dir, "rev-parse", "--show-toplevel"], { encoding: "utf8", timeout: 3000, stdio: ["ignore", "pipe", "ignore"] }).trim();
+    } catch (err) {
+      if (!subprocessUnavailable(err)) throw err;
+    }
   }
   return null;
 }
 
 
+function addTouchedPaths(value, seen) {
+  for (const [found] of value.matchAll(/(?<![\w.~/-])\/[\w.@+-]+(?:\/[\w.@+-]+)+/g)) {
+    if (seen.size < MAX_TOUCHED && found.length <= 300) seen.add(found);
+  }
+}
+
+function visitTouchedValue(value, seen, depth) {
+  if (seen.size >= MAX_TOUCHED || depth > 4) return;
+  if (typeof value === "string") return addTouchedPaths(value, seen);
+  if (value && typeof value === "object") {
+    for (const item of Object.values(value)) visitTouchedValue(item, seen, depth + 1);
+  }
+}
+
 export function touchedPaths(events) {
   const seen = new Set();
-  const visit = (value, depth) => {
-    if (seen.size >= MAX_TOUCHED || depth > 4) return;
-    if (typeof value === "string") {
-      for (const [found] of value.matchAll(/(?<![\w.~/-])\/[\w.@+-]+(?:\/[\w.@+-]+)+/g)) {
-        if (seen.size < MAX_TOUCHED && found.length <= 300) seen.add(found);
-      }
-    } else if (value && typeof value === "object") {
-      for (const item of Object.values(value)) visit(item, depth + 1);
-    }
-  };
-  for (const event of events || []) if (event?.kind === "tool") visit(event.input, 0);
+  for (const event of events || []) if (event?.kind === "tool") visitTouchedValue(event.input, seen, 0);
   return [...seen];
 }
 
@@ -78,6 +91,85 @@ function noteDate(row) {
   return Number.isFinite(start) && new Date(start).toISOString().slice(0, 10) === value ? start : null;
 }
 
+function followupCandidate(candidate, session, window) {
+  if (candidate.harness === session.harness && candidate.id === (session.transcriptId ?? session.id)) return null;
+  if (candidate.harness === "hermes" && !SOURCES.has(candidate.source)) return null;
+  if (candidate.harness !== "hermes" && !sameRepository(candidate, window)) return null;
+  const began = time(candidate.startedAtMs);
+  const ended = time(candidate.mtimeMs);
+  if (!Number.isFinite(began) || !Number.isFinite(ended) || began < window.start || began > window.end || ended < began || ended > window.end) return null;
+  return { candidate, began };
+}
+
+function sameRepository(candidate, window) {
+  if (!window.located) return false;
+  return window.root ? samePath(window.root, repoRoot(candidate)) : samePath(window.cwd, candidate.cwd);
+}
+
+async function sessionSummary(candidate, began, client) {
+  const { events, self } = await readTranscript(candidate, { client });
+  if (self) return null;
+  const users = events.filter((e) => e.kind === "message" && e.role === "user" && message(e.text));
+  const assistants = events.filter((e) => e.kind === "message" && e.role === "assistant" && message(e.text));
+  if (!users.length && !assistants.length) return null;
+  return { ref: `session:${candidate.id}`, harness: candidate.harness, date: new Date(began).toISOString(), firstUser: message(users[0]?.text), lastAssistant: message(assistants.at(-1)?.text) };
+}
+
+async function collectLaterSessions(pool, session, window, client) {
+  const later = pool.map((candidate) => followupCandidate(candidate, session, window)).filter(Boolean).sort((a, b) => a.began - b.began);
+  const sessions = [];
+  for (const { candidate, began } of later) {
+    if (sessions.length >= MAX_SESSIONS) break;
+    let summary;
+    try {
+      summary = await sessionSummary(candidate, began, client);
+    } catch (err) {
+      if (!(err instanceof Error && err.message.includes("not found in Langfuse"))) throw err;
+      continue;
+    }
+    if (summary) sessions.push(summary);
+  }
+  return sessions;
+}
+
+async function collectCommits(session, touched, start, end) {
+  const commits = [];
+  for (const repo of reposOf(session, touched)) {
+    try {
+      const { stdout } = await execFileAsync("git", ["-C", repo, "log", `--since-as-filter=${new Date(start).toISOString()}`, "--format=%H%x00%cI%x00%s%x00"], { maxBuffer: 4 * 1024 * 1024, timeout: 30000 });
+      const fields = stdout.split("\0");
+      for (let i = 0; i + 2 < fields.length; i += 3) {
+        const hash = fields[i].trim();
+        const date = fields[i + 1];
+        const at = time(date);
+        if (/^[a-f0-9]{40,64}$/.test(hash) && at >= start && at <= end) commits.push({ ref: `commit:${hash}`, repo: path.basename(repo), date, subject: message(fields[i + 2]).slice(0, 300) });
+      }
+    } catch (err) {
+      if (!subprocessUnavailable(err)) throw err;
+    }
+  }
+  return commits.sort((a, b) => time(a.date) - time(b.date)).slice(0, MAX_COMMITS);
+}
+
+async function collectJournal(firstUserMessage, start, end) {
+  const query = message(firstUserMessage).replace(/\s+/g, " ").slice(0, 500);
+  if (!query) return [];
+  let rows;
+  try {
+    const { stdout } = await execFileAsync("qmd", ["search", "-c", "Journal", "--format", "json", "-n", "50", "--", query], { maxBuffer: 4 * 1024 * 1024, timeout: 30000 });
+    rows = JSON.parse(stdout);
+  } catch (err) {
+    if (!(err instanceof SyntaxError) && !subprocessUnavailable(err)) throw err;
+  }
+  if (!Array.isArray(rows)) return [];
+  return rows.flatMap((row) => {
+    if (!row || typeof row !== "object" || Array.isArray(row)) return [];
+    const date = noteDate(row);
+    const id = typeof row.docid === "string" ? row.docid.replace(/^#/, "") : "";
+    if (date === null || date < start || date + DAY_MS - 1 > end || !/^[a-zA-Z0-9_-]+$/.test(id) || !String(row.file ?? "").startsWith("qmd://Journal/")) return [];
+    return [{ ref: `note:${id}`, date: new Date(date).toISOString().slice(0, 10), text: message(row.snippet) }];
+  });
+}
 
 export async function collectFollowup({ session, firstUserMessage = "", matureDays = 3, client = null, stateDir = null, candidates = null, touched = [] } = {}) {
   const start = time(session?.endedAt);
@@ -85,65 +177,14 @@ export async function collectFollowup({ session, firstUserMessage = "", matureDa
   if (typeof matureDays !== "number" || !Number.isFinite(matureDays) || matureDays < 0) throw new Error("followup: matureDays must be non-negative");
   const end = start + matureDays * DAY_MS;
   if (!Number.isFinite(end) || end > 8640000000000000) throw new Error("followup: invalid window");
-  const result = { sessions: [], commits: [], journal: [] };
   const root = repoRoot(session);
   const cwd = session.cwd;
-
   const located = (typeof root === "string" && path.isAbsolute(root)) || (typeof cwd === "string" && path.isAbsolute(cwd));
   const pool = (typeof candidates === "function" ? await candidates() : candidates)
     ?? (await discoverTranscripts({ client, stateDir, since: "all", ignoreCheckpoint: true })).transcripts;
-  const later = [];
-  for (const candidate of pool) {
-    if (candidate.harness === session.harness && candidate.id === (session.transcriptId ?? session.id)) continue;
-    if (candidate.harness === "hermes") {
-      if (!SOURCES.has(candidate.source)) continue;
-    } else if (!located || (root ? !samePath(root, repoRoot(candidate)) : !samePath(cwd, candidate.cwd))) continue;
-    const began = time(candidate.startedAtMs);
-
-    const ended = time(candidate.mtimeMs);
-    if (!Number.isFinite(began) || !Number.isFinite(ended) || began < start || began > end || ended < began || ended > end) continue;
-    later.push({ candidate, began });
-  }
-  later.sort((a, b) => a.began - b.began);
-  for (const { candidate, began } of later) {
-    if (result.sessions.length >= MAX_SESSIONS) break;
-    try {
-      const { events, self } = await readTranscript(candidate, { client });
-      if (self) continue;
-      const users = events.filter((e) => e.kind === "message" && e.role === "user" && message(e.text));
-      const assistants = events.filter((e) => e.kind === "message" && e.role === "assistant" && message(e.text));
-      if (!users.length && !assistants.length) continue;
-      result.sessions.push({ ref: `session:${candidate.id}`, harness: candidate.harness, date: new Date(began).toISOString(), firstUser: message(users[0]?.text), lastAssistant: message(assistants.at(-1)?.text) });
-    } catch {}
-  }
-
-  for (const repo of reposOf(session, touched)) {
-    try {
-      const { stdout } = await execFileAsync("git", ["-C", repo, "log", "--since-as-filter=" + new Date(start).toISOString(), "--format=%H%x00%cI%x00%s%x00"], { maxBuffer: 4 * 1024 * 1024, timeout: 30000 });
-      const fields = stdout.split("\0");
-      for (let i = 0; i + 2 < fields.length; i += 3) {
-        const hash = fields[i].trim();
-        const date = fields[i + 1];
-        const at = time(date);
-        if (/^[a-f0-9]{40,64}$/.test(hash) && at >= start && at <= end) result.commits.push({ ref: `commit:${hash}`, repo: path.basename(repo), date, subject: message(fields[i + 2]).slice(0, 300) });
-      }
-    } catch {}
-  }
-
-  result.commits = result.commits.sort((a, b) => time(a.date) - time(b.date)).slice(0, MAX_COMMITS);
-
-  const query = message(firstUserMessage).replace(/\s+/g, " ").slice(0, 500);
-  if (query) {
-    try {
-      const { stdout } = await execFileAsync("qmd", ["search", "-c", "Journal", "--format", "json", "-n", "50", "--", query], { maxBuffer: 4 * 1024 * 1024, timeout: 30000 });
-      const rows = JSON.parse(stdout);
-      if (Array.isArray(rows)) for (const row of rows) {
-        const date = noteDate(row);
-        const id = typeof row.docid === "string" ? row.docid.replace(/^#/, "") : "";
-        if (date === null || date < start || date + DAY_MS - 1 > end || !/^[a-zA-Z0-9_-]+$/.test(id) || !String(row.file ?? "").startsWith("qmd://Journal/")) continue;
-        result.journal.push({ ref: `note:${id}`, date: new Date(date).toISOString().slice(0, 10), text: message(row.snippet) });
-      }
-    } catch {}
-  }
-  return result;
+  const window = { start, end, root, cwd, located };
+  const sessions = await collectLaterSessions(pool, session, window, client);
+  const commits = await collectCommits(session, touched, start, end);
+  const journal = await collectJournal(firstUserMessage, start, end);
+  return { sessions, commits, journal };
 }

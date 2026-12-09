@@ -322,13 +322,18 @@ def append_event(state_dir: Path, event_type: str, payload: Dict[str, Any]) -> D
     return event
 
 
-def record(event_type: str, payload: Dict[str, Any]) -> None:
+def record(event_type: str, payload: Dict[str, Any]) -> bool:
     """Append to CA home's journal. The journal is a record of what happened,
-    so failing to write it warns instead of undoing the change it describes."""
+    so failing to write it warns instead of undoing the change it describes.
+
+    Return whether the append and view refresh both completed.
+    """
     try:
         append_event(improve_dir(), event_type, payload)
+        return True
     except (OSError, ValueError) as exc:
-        print(f"warning: journal event {event_type} not recorded: {exc}", file=sys.stderr)
+        print(f"warning: journal update for {event_type} incomplete ({type(exc).__name__})", file=sys.stderr)
+        return False
 
 
 def _summarize(events: List[Dict[str, Any]]) -> Dict[str, Any]:

@@ -45,6 +45,19 @@
           runtimeInputs = [ pkgs.python314 ];
           text = ''exec python ${./checks/ascii.py}'';
         };
+      nativeLinters =
+        pkgs: with pkgs; [
+          ruff
+          biome
+          shellcheck
+        ];
+      nativeLint =
+        pkgs:
+        pkgs.writeShellApplication {
+          name = "check-native-lint";
+          runtimeInputs = nativeLinters pkgs ++ (with pkgs; [ git findutils ]);
+          text = builtins.readFile ./checks/native-lint.sh;
+        };
       mkLayerExports = workspaceDir: {
         humanProfile = workspaceDir + "/artifacts/human_profile.md";
       };
@@ -117,7 +130,10 @@
         // nixpkgs.lib.optionalAttrs (playbookPackages pkgs != { }) {
           turn-check = playbook.lib.turnCheck {
             inherit pkgs;
-            steps = [ (asciiCheck pkgs) ];
+            steps = [
+              (asciiCheck pkgs)
+              (nativeLint pkgs)
+            ];
           };
         }
       );
@@ -133,11 +149,13 @@
               nativeBuildInputs = [
                 tools.playbook-lint
                 (asciiCheck pkgs)
+                (nativeLint pkgs)
               ];
             } ''
               cd ${self}
               playbook-lint
               check-ascii
+              check-native-lint
               touch "$out"
             '';
           }
@@ -414,7 +432,8 @@
               tools.playbook-roots
               tools.project
               pkgs.python314Packages.vulture
-            ];
+            ]
+            ++ nixpkgs.lib.optionals (tools != { }) (nativeLinters pkgs);
             shellHook = nixpkgs.lib.optionalString (tools != { }) ''
               ${tools.playbook-skills}/bin/playbook-skills
               ${tools.playbook-rules}/bin/playbook-rules init bash javascript nix python

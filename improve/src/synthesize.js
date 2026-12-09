@@ -54,15 +54,23 @@ const isPathLike = (value) => {
   return !s.trim() || s.includes("/") || s.includes("\\") || s.includes("..") || s.startsWith("~") || /^[A-Za-z]:/.test(s);
 };
 
-function planErrors(plan, eligibleById, floor) {
+function planShapeErrors(plan) {
   if (!plan || typeof plan !== "object" || Array.isArray(plan)) return ["is malformed (object required)"];
   const extra = Object.keys(plan).filter((key) => !PLAN_KEYS.has(key));
   if (extra.length) return [`carries unexpected field(s) ${extra.join(", ")} (annotation authors records; code assigns storage)`];
   if (plan.kind !== undefined && plan.kind !== "add") return ['kind must be "add"'];
+  return [];
+}
+
+function planCluster(plan, eligibleById) {
   const clusterId = String(plan.clusterId ?? "").trim();
-  if (!clusterId || isPathLike(clusterId)) return ["clusterId is missing or path-like"];
+  if (!clusterId || isPathLike(clusterId)) return { errors: ["clusterId is missing or path-like"] };
   const cluster = eligibleById.get(clusterId);
-  if (!cluster) return [`cluster ${JSON.stringify(clusterId)} is unknown or not eligible`];
+  if (!cluster) return { errors: [`cluster ${JSON.stringify(clusterId)} is unknown or not eligible`] };
+  return { cluster, clusterId, errors: [] };
+}
+
+function planContentErrors(plan, cluster, floor) {
   const intent = String(plan.provisionalIntent ?? "").trim();
   if (!intent) return ["provisionalIntent is required"];
   if (intent.length > MAX_INTENT_CHARS) return [`provisionalIntent exceeds ${MAX_INTENT_CHARS} chars`];
@@ -71,9 +79,17 @@ function planErrors(plan, eligibleById, floor) {
   if (sources.length < floor) return [`provisionalSources needs >=${floor} distinct sessions`];
   const clusterSources = new Set(cluster.sources.map(String));
   const foreign = sources.find((s) => isPathLike(s) || !clusterSources.has(s));
-  if (foreign !== undefined) return [`provisional source ${JSON.stringify(foreign)} is path-like or not evidence from cluster ${clusterId}`];
+  if (foreign !== undefined) return [`provisional source ${JSON.stringify(foreign)} is path-like or not evidence from cluster ${cluster.id}`];
   if (plan.provisionalCount !== undefined && Number(plan.provisionalCount) !== sources.length) return ["provisionalCount must equal distinct source count"];
   return [];
+}
+
+function planErrors(plan, eligibleById, floor) {
+  const shapeErrors = planShapeErrors(plan);
+  if (shapeErrors.length) return shapeErrors;
+  const clusterResult = planCluster(plan, eligibleById);
+  if (clusterResult.errors.length) return clusterResult.errors;
+  return planContentErrors(plan, clusterResult.cluster, floor);
 }
 
 

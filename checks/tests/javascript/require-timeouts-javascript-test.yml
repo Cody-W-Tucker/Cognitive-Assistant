@@ -1,0 +1,29 @@
+id: require-timeouts-javascript
+valid:
+  - |
+    import { execFileSync } from "node:child_process";
+    execFileSync("git", ["status"], { timeout: 3000 });
+  - |
+    import { execFile } from "node:child_process";
+    import { promisify } from "node:util";
+    const execFileAsync = promisify(execFile);
+    const timeout = 3000;
+    await execFileAsync("git", [], { timeout });
+  - |
+    import { execFile } from "node:child_process";
+    execFile("git", [], { ...boundedOptions }, done);
+  - |
+    import { execFile } from "./local.js";
+    execFile("git", []);
+invalid:
+  - |
+    import { execFileSync } from "node:child_process";
+    execFileSync("git", [], { encoding: "utf8" });
+  - |
+    import { execFileSync } from "node:child_process";
+    execFileSync("git", [], { timeout: 0 });
+  - |
+    import { execFile } from "node:child_process";
+    import { promisify } from "node:util";
+    const execFileAsync = promisify(execFile);
+    await execFileAsync("git", [], { env: { timeout: 3000 } });

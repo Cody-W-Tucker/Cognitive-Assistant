@@ -23,6 +23,7 @@ from core import experience, journal, living_soul, outcome, paths
 from core.paths import INTERACTION_POSTURE_PATH, REPO_ROOT, append_jsonl, atomic_write, improve_dir, utc_now
 
 RUNTIME_BIN = REPO_ROOT / "improve" / "bin" / "ca-improve.js"
+RUNTIME_TIMEOUT_SECONDS = 6 * 60 * 60
 
 VERDICTS = ("accepted", "rejected", "deferred")
 REJECT_REASONS = (
@@ -72,7 +73,17 @@ def _runtime(command: str, flags: List[str], *, tui: bool = False) -> Dict:
         str(living_soul.running_soul_path()),
         *flags,
     ]
-    proc = subprocess.run(argv, stdout=subprocess.PIPE, stderr=None if tui else subprocess.PIPE, text=True, check=False)
+    try:
+        proc = subprocess.run(
+            argv,
+            stdout=subprocess.PIPE,
+            stderr=None if tui else subprocess.PIPE,
+            text=True,
+            check=False,
+            timeout=RUNTIME_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"ca-improve {command} timed out after {RUNTIME_TIMEOUT_SECONDS // 3600} hours") from None
     if proc.returncode != 0:
         raise RuntimeError(f"ca-improve {command} failed: {(proc.stderr or '').strip()}")
     proposal = json.loads(proc.stdout)
@@ -402,7 +413,7 @@ def _auto_candidate(proposal: Dict) -> Optional[Dict]:
     return None
 
 
-def auto_cycle(*, proposal: Dict, policy: outcome.OutcomePolicy = outcome.OutcomePolicy()) -> Dict:
+def auto_cycle(*, proposal: Dict, policy: outcome.OutcomePolicy = outcome.DEFAULT_OUTCOME_POLICY) -> Dict:
     """One autonomous step after a headless run: judge, revert, or adopt one change.
 
     1. Judge the active generation against its parent (core.outcome).
