@@ -75,6 +75,11 @@ Then drive the workflow that changed and record what users would observe:
 Use a disposable `CA_HOME` and sample inputs. Do not load or approve `.envrc`;
 live provider calls and real session data require separate authorization.
 
+These checks run locally in the No Mistakes pipeline (`project ship`).
+GitHub Actions does not rerun them: the `Playbook PR gate / No Mistakes`
+check on each pull request only confirms the branch went through that
+pipeline.
+
 For profile wiring, run `python -m core list-profiles` and the health check
 for each listed profile. In a dev shell without credentials, the following
 checks imports and prompts without contacting a provider:
