@@ -13,7 +13,7 @@ packages and dependencies, see [Nix Packaging](Nix-Packaging-and-Distribution.md
 
 Bootstrap stages call models through `core/llm.py` (`complete()`: one prompt
 in, one text reply out). Configuration comes from the environment; a `.env`
-file in the working directory is loaded automatically.
+file found by searching from the working directory upward is loaded automatically.
 
 | Variable | Meaning |
 | --- | --- |

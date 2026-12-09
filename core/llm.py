@@ -26,7 +26,7 @@ def load_environment() -> None:
     """Load the project .env when an executable entry point opts in."""
     from dotenv import load_dotenv
 
-    load_dotenv(".env")
+    load_dotenv()
 
 
 def model_name(provider: str) -> str:
