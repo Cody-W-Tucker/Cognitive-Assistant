@@ -75,6 +75,15 @@ class LayerProfile:
     def human_profile_path(self) -> Path:
         return self.artifacts_dir / "human_profile.md"
 
+    def read_human_profile(self, bio_path: Path | None = None) -> str:
+        bio = Path(bio_path) if bio_path else self.human_profile_path
+        try:
+            return bio.read_text(encoding="utf-8")
+        except FileNotFoundError as exc:
+            raise FileNotFoundError(
+                f"Human profile not found at {bio}; run build-prompts first or pass --bio"
+            ) from exc
+
     @property
     def tool_specs_dir(self) -> Path:
         return self.artifacts_dir / "tool_specs"

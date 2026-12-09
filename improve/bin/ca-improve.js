@@ -24,9 +24,10 @@ function parseFlags(args, command) {
       flags[arg.slice(2)] = true;
       continue;
     }
-    if (!arg.startsWith("--") || args[i + 1] === undefined) throw new Error(`unexpected argument ${JSON.stringify(arg)}`);
+    if (!arg.startsWith("--")) throw new Error(`unexpected argument ${JSON.stringify(arg)}`);
     const name = arg.slice(2);
     if (!VALUE_FLAGS.has(name)) throw new Error(`unknown flag ${arg}`);
+    if (args[i + 1] === undefined || args[i + 1].startsWith("--")) throw new Error(`${arg} requires a value`);
     const value = args[(i += 1)];
     if (name === "harness") flags.harness.push(value);
     else flags[name] = value;

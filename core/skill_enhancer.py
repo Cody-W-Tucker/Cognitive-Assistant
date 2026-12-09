@@ -202,14 +202,18 @@ def _merge_or_backup_write(
 
 def _run_single_skill(skill_name: str, hermes_path: Path | None, apply: bool) -> str:
     """Preview or apply one skill's enhancement: "updated", "skipped" or "failed"."""
-    local_skill_path = find_skill(skill_name)
-    hermes_skill_path = _locate_hermes_skill(skill_name, hermes_path)
-    if local_skill_path is None or hermes_skill_path is None:
-        return "skipped"
-    if not _is_hermes_newer(hermes_skill_path, local_skill_path):
-        return "skipped"
-    hermes_content = hermes_skill_path.read_text(encoding="utf-8")
-    local_content = local_skill_path.read_text(encoding="utf-8")
+    try:
+        local_skill_path = find_skill(skill_name)
+        hermes_skill_path = _locate_hermes_skill(skill_name, hermes_path)
+        if local_skill_path is None or hermes_skill_path is None:
+            return "skipped"
+        if not _is_hermes_newer(hermes_skill_path, local_skill_path):
+            return "skipped"
+        hermes_content = hermes_skill_path.read_text(encoding="utf-8")
+        local_content = local_skill_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        print(f"Error: {skill_name}: {exc}", file=sys.stderr)
+        return "failed"
     content_diff = _unified_diff(
         hermes_content=body_without_frontmatter(hermes_content).lstrip(),
         local_content=body_without_frontmatter(local_content).lstrip(),

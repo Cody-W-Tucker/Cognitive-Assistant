@@ -92,10 +92,7 @@ def remove_undeclared(profile: LayerProfile) -> None:
 
 
 async def build(profile: LayerProfile, *, bio_path: Optional[Path] = None) -> None:
-    bio = Path(bio_path) if bio_path else profile.human_profile_path
-    if not bio.exists():
-        raise FileNotFoundError(f"Human profile not found at {bio}; run build-prompts first or pass --bio")
-    sections = parse_sections(bio.read_text(encoding="utf-8"))
+    sections = parse_sections(profile.read_human_profile(bio_path))
     for spec in profile.skill_specs:
         await _build_one(profile, spec, sections)
     remove_undeclared(profile)
