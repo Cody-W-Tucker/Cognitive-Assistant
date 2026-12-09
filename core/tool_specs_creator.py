@@ -53,10 +53,7 @@ def validate_payload(profile: LayerProfile, payload: Dict[str, str]) -> None:
 
 
 async def build(profile: LayerProfile, *, bio_path: Optional[Path] = None) -> None:
-    bio = Path(bio_path) if bio_path else profile.human_profile_path
-    if not bio.exists():
-        raise FileNotFoundError(f"Human profile not found at {bio}; run build-prompts first or pass --bio")
-    reply = await llm.complete(_prompt(profile, bio.read_text(encoding="utf-8")), label="tool specs")
+    reply = await llm.complete(_prompt(profile, profile.read_human_profile(bio_path)), label="tool specs")
     payload = llm.parse_json_object(reply, label="tool specs")
     validate_payload(profile, payload)
     output = profile.tool_specs_dir

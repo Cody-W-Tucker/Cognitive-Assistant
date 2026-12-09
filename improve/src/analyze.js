@@ -1,5 +1,4 @@
 import fs from "node:fs";
-import path from "node:path";
 
 import { renderPrompt } from "./prompts.js";
 import { ask } from "./state.js";
