@@ -19,7 +19,7 @@ Do not use this to interview the person, gather situation evidence, or run the d
 4. Compile in dependency order: `INTERACTION_POSTURE.md`, then `SOUL.md` using both profiles and the posture; skills for each declared slug; operational tool specs; then `alignment_spec.md` from the whole skill store. Reference files contain declared slugs, tool contracts, and alignment scoring/output requirements.
 5. Keep generated skill metadata: `name`, `source_group`, `source_profile`, and `compatibility: opencode`. Preserve useful profile-derived metadata and required skill structure. The declared skills reference is authoritative; no need to inspect `core/config.py`.
 6. Where the harness supports subagents, assign independent artifacts to separate workers; otherwise compile sequentially. The posture precedes SOUL in either case.
-7. Finish by running `ca doctor --stamp` or `python -m core doctor --stamp`. Paste its printed `<!-- ca-compiled: ... -->` stamp as the last line of SOUL.md, INTERACTION_POSTURE.md, and alignment_spec.md. Then rerun doctor and confirm the outputs are current.
+7. Finish by running `ca doctor --stamp` or `python -m core doctor --stamp`. Replace any existing `<!-- ca-compiled: ... -->` stamp in SOUL.md, INTERACTION_POSTURE.md, and alignment_spec.md with its printed stamp, so each file carries exactly one stamp as its last line. Then rerun doctor and confirm the outputs are current.
 
 ## Replay
 A full replay rebuilds every artifact from both profiles and the eligible ledger handoff. Preserve ledger IDs as provenance for changes they motivate. The same process supports moving to a new model without losing the reason behind prior edits.

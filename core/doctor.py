@@ -232,7 +232,9 @@ def run_doctor(profile_name: str | None = None) -> tuple[list[dict[str, str]], s
                 "Run persona-compile.",
             )
             continue
-        match = STAMP_RE.search(target.read_text(encoding="utf-8"))
+        text = target.read_text(encoding="utf-8")
+        matches = list(STAMP_RE.finditer(text))
+        match = matches[-1] if matches else None
         status = "OK" if match and match.group(0) == stamp else "STALE"
         _finding(
             findings,
