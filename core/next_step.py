@@ -23,7 +23,7 @@ SOURCE_RANGE = re.compile(r"^(.*):(\d+)(?:-(\d+))?$")
 
 
 def _prompt(name: str, **values: str) -> str:
-    content = (paths.PROFILES_DIR / "workflow" / name).read_text(encoding="utf-8")
+    content = (paths.PROFILES_DIR / "workflow" / name).read_text(encoding="utf-8", errors="replace")
     for key, value in values.items():
         content = content.replace("{" + key + "}", value)
     return content
@@ -35,7 +35,7 @@ def _notes_path(name: str) -> Path:
 
 def _questions(name: str) -> list[dict[str, str]]:
     questions = []
-    with get_profile(name).questions_csv.open(encoding="utf-8", newline="") as handle:
+    with get_profile(name).questions_csv.open(encoding="utf-8", errors="replace", newline="") as handle:
         for row in csv.DictReader(handle):
             category = next((value for key, value in row.items() if key and key.casefold() == "category"), "")
             goal = next((value for key, value in row.items() if key and key.casefold() == "goal"), "")
@@ -48,7 +48,7 @@ def _questions(name: str) -> list[dict[str, str]]:
 def _uncovered_ranges(name: str) -> list[tuple[int, int]]:
     note_path = _notes_path(name)
     try:
-        line_count = len(note_path.read_text(encoding="utf-8").splitlines())
+        line_count = len(note_path.read_text(encoding="utf-8", errors="replace").splitlines())
         resolved_notes = note_path.resolve()
     except OSError:
         return []
@@ -123,7 +123,7 @@ def _evidence_card(name: str, source_range: tuple[int, int]) -> dict[str, Any]:
 
 def _interview_card(name: str) -> dict[str, Any]:
     notes = _notes_path(name)
-    text = notes.read_text(encoding="utf-8") if notes.is_file() else ""
+    text = notes.read_text(encoding="utf-8", errors="replace") if notes.is_file() else ""
     question = next((item for item in _questions(name) if item["question"] not in text), None)
     if question:
         prompt = _prompt(
@@ -485,7 +485,7 @@ def _interview_profile() -> str | None:
             return name
     for name in profiles:
         notes = _notes_path(name)
-        text = notes.read_text(encoding="utf-8") if notes.is_file() else ""
+        text = notes.read_text(encoding="utf-8", errors="replace") if notes.is_file() else ""
         if any(item["question"] not in text for item in _questions(name)):
             return name
     return None
