@@ -130,11 +130,14 @@ def handle_add(args: argparse.Namespace) -> None:
             else Path(args.file).read_text(encoding="utf-8")
         )
         record = validate(json.loads(text))
-        rows = read_jsonl(ledger_path())
-        if record.get("supersedes") and record["supersedes"] not in {
-            row.get("id") for row in rows if isinstance(row, dict)
-        }:
-            raise ValueError(f"superseded id not found: {record['supersedes']}")
+        if record.get("supersedes"):
+            current_ids = {
+                row.get("id") for row in current_records()
+            }
+            if record["supersedes"] not in current_ids:
+                raise ValueError(
+                    f"superseded id is not current: {record['supersedes']}"
+                )
         record["id"] = str(uuid.uuid4())
         record["created_at"] = utc_now()
         record["grade"] = grade(record)
