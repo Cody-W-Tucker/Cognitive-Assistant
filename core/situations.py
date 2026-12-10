@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from core.config import list_profiles
-from core.evidence import current_records as current_evidence
+from core.evidence import all_records as all_evidence, current_records as current_evidence
 from core.paths import append_jsonl, atomic_write, ca_home, read_jsonl, utc_now
 
 DIRECTIONS = ("north", "west", "east", "south")
@@ -43,7 +43,7 @@ def template() -> dict[str, Any]:
     }
 
 
-def validate(record: Any) -> dict[str, Any]:  # noqa: C901, PLR0912
+def validate(record: Any, *, allow_superseded: bool = False) -> dict[str, Any]:  # noqa: C901, PLR0912
     if not isinstance(record, dict):
         raise ValueError("record must be a JSON object")
     required = ("profile", "summary", "translation", "compass", "reason", "model")
@@ -69,7 +69,7 @@ def validate(record: Any) -> dict[str, Any]:  # noqa: C901, PLR0912
             raise ValueError(f"{direction}.evidence must contain evidence ids")
     if "skills" in record and (not isinstance(record["skills"], list) or any(not isinstance(s, str) for s in record["skills"])):
         raise ValueError("skills must be a list of skill slugs")
-    known = {row["id"] for row in current_evidence()}
+    known = {row["id"] for row in all_evidence()} if allow_superseded else {row["id"] for row in current_evidence()}
     for direction in DIRECTIONS:
         for evidence_id in compass[direction]["evidence"]:
             if evidence_id not in known:
@@ -101,7 +101,7 @@ def linked_evidence_ids() -> set[str]:
 
 
 def _expanded(row: dict[str, Any]) -> dict[str, Any]:
-    records = {item["id"]: item for item in current_evidence()}
+    records = {item["id"]: item for item in all_evidence()}
     result = dict(row)
     result["compass"] = {
         direction: {
@@ -113,7 +113,7 @@ def _expanded(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def _stored_record(row: dict[str, Any]) -> dict[str, Any]:
-    validate(row)
+    validate(row, allow_superseded=True)
     if not isinstance(row.get("id"), str) or not row["id"].strip():
         raise ValueError("stored record requires string id")
     if not isinstance(row.get("created_at"), str) or not row["created_at"].strip():

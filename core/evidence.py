@@ -19,11 +19,15 @@ def ledger_path() -> Path:
 def template() -> dict[str, Any]:
     return {"profile": None, "claim": "", "source": "", "quote": "", "model": ""}
 
-def current_records() -> list[dict[str, Any]]:
+def all_records() -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for row in paths.read_jsonl(ledger_path()):
         if isinstance(row, dict) and isinstance(row.get("id"), str):
             rows.append(row)
+    return rows
+
+def current_records() -> list[dict[str, Any]]:
+    rows = all_records()
     removed = {row.get("supersedes") for row in rows}
     return [row for row in rows if row["id"] not in removed]
 
@@ -110,7 +114,7 @@ def add_parsers(subparsers: argparse._SubParsersAction[Any]) -> None:
     command = commands.add_parser("show")
     command.add_argument("id")
     command.set_defaults(func=handle_show)
-    command = commands.add_parser("check")
+    command = commands.add_parser("check", help="Read-only re-verification; corrections require a superseding evidence add", description="Re-verify quotes against their sources without changing the ledger (read-only). To correct a record, add a superseding evidence record.")
     command.add_argument("ids", nargs="*")
     command.set_defaults(func=handle_check)
 
@@ -147,7 +151,6 @@ def handle_check(args: argparse.Namespace) -> None:
     for row in selected:
         try:
             result = verify(row["source"], row["quote"])
-            row["verified"] = result
             print(f"{row['id']} verified={str(result).lower()}")
         except ValueError as error:
             failed.append(row["id"])
