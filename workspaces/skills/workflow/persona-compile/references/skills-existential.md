@@ -10,7 +10,7 @@ The generated skills should not merely restate or segment the profile. They shou
 A good skill is not a topic bucket. It is a reusable reasoning advantage derived from the user.
 
 <input_profile_groups>
-{grouped_bio_content}
+Read the existential profile sections declared for each skill in declared-skills.md.
 </input_profile_groups>
 
 <core_principles>

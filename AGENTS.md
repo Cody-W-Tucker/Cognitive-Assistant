@@ -6,28 +6,30 @@ Full documentation for the Cognitive-Assistant project is in `docs/` (index:
 ## Layout
 
 The repo runs inside an agent harness and never becomes one (see `STRATEGY.md`).
-Gathering and presenting context is done by the harness agent through skills;
-the Python code is a bootstrap pipeline parameterized by a layer profile plus
-deterministic bookkeeping (the situation ledger). The learning loop runs
-downstream: do not add session readers, schedulers, model-calling loops, or
-harness-specific integration here.
+The harness agent gathers and presents context and does all model work through
+the skills in `workspaces/skills/workflow/` (`persona-interview`,
+`situation-compass`, `persona-compile`). The Python CLI only keeps the
+situation ledger (storage and evidence grade) and runs `doctor`, which tells
+the agent what is missing or stale and which skill to run next. Do not add
+model calls, session or harness-store readers, external-service integrations,
+schedulers, or generation stages here; express new work as a skill, and add
+code only for deterministic bookkeeping or checks `doctor` can report.
 
 ```
-core/                 bootstrap pipeline and CLI (config.py, paths.py, llm.py, stage modules,
-                      situations.py for the situation ledger)
-profiles/<name>/      profile-specific inputs (questions.csv as raw material, prompts/)
-profiles/alignment/   prompts for the cross-profile stages (not a profile)
-workspaces/<name>/    data/ (gitignored) and artifacts/ per profile
-workspaces/skills/    the skill store (workflow/persona-interview and
-                      workflow/situation-compass drive the project from a harness)
-workspaces/alignment/ bootstrap SOUL, interaction posture, alignment spec
+core/                 CLI (cli.py), situation ledger (situations.py), doctor (doctor.py),
+                      profile registry (config.py), paths (paths.py), skill validation
+                      (skill_engine.py)
+workspaces/<name>/    data/ (gitignored, interview notes) and artifacts/ per profile
+workspaces/skills/    the skill store; workflow/ holds the skills that run the project
+workspaces/alignment/ SOUL, interaction posture, alignment spec (compiled, stamped)
 checks/               Playbook rules, rule fixtures, and encoding check
 ```
 
 Two profiles are registered: `existential` and `operational`.
 
 Runtime state (the situation ledger) lives under CA home (`$CA_HOME`, default
-`$XDG_DATA_HOME/cognitive-assistant`), never in the repo. See `docs/Workspaces-and-Generated-Artifacts.md`.
+`$XDG_DATA_HOME/cognitive-assistant`), never in the repo. `$CA_REPO` points
+the CLI at a checkout. See `docs/Workspaces-and-Generated-Artifacts.md`.
 
 ## Verification
 
@@ -48,27 +50,20 @@ corresponding `docs/` page.
 **Naming:** snake_case for functions/variables, PascalCase for classes,
 UPPER_CASE for constants.
 
-**Configuration:** Environment variables for secrets (.env):
-`<PROVIDER>_API_KEY` / `_MODEL` / `_MAX_OUTPUT` for bootstrap stages
-(`core/llm.py`).
+**Dependencies:** the CLI is stdlib-only Python; keep it that way.
+
 **Sessions and context:** the repo reads no harness sessions. Skills tell the
 harness agent to search sessions and notes with whatever its harness provides;
 evidence enters the repo only as situation records (`python -m core situation
 add`). No harness gets special treatment: skills name capabilities, never one
 harness's tools.
-All layer-specific behavior is declared once in `core/config.py` as a
-`LayerProfile` and looked up by name; its paths derive from its name. Shared
-locations (skill store, alignment artifacts, CA home) are in `core/paths.py`.
-Don't add new per-layer scripts; extend a profile.
 
-**Stages:** each stage module exposes `requirements(...)` (a list of missing
-configuration) and `async build(...)`; `core/cli.py` runs them through
-`_run_stage`.
-
-**Adding a profile:** Add a `LayerProfile(...)` instance in `core/config.py`,
-register it via `register_profile`, and create `profiles/<name>/`
-(questions.csv, prompts/). `workspaces/<name>/` is created on first write.
-See `docs/Layer-Profiles.md`.
+**Profiles:** each profile is declared once in `core/config.py` as a
+`LayerProfile` (workspace paths derive from its name, plus the required
+`human_profile.md` headings `doctor` checks). Shared locations (skill store,
+alignment artifacts, CA home) are in `core/paths.py`. To add a profile, declare
+and register it there, then teach `persona-interview` and `persona-compile`
+its headings and outputs. See `docs/Layer-Profiles.md`.
 
 ## Making changes
 

@@ -3,8 +3,6 @@
 
   inputs = {
     nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1.*.tar.gz";
-    llm-agents.url = "github:numtide/llm-agents.nix";
-    ai-data-extractor.url = "github:Cody-W-Tucker/ai-data-extraction";
     playbook = {
       url = "github:Cody-W-Tucker/dev-templates";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -15,8 +13,6 @@
     {
       self,
       nixpkgs,
-      llm-agents,
-      ai-data-extractor,
       playbook,
     }:
     let
@@ -31,10 +27,7 @@
         nixpkgs.lib.genAttrs supportedSystems (
           system:
           f {
-            pkgs = import nixpkgs {
-              inherit system;
-              overlays = [ llm-agents.overlays.shared-nixpkgs ];
-            };
+            pkgs = import nixpkgs { inherit system; };
           }
         );
       playbookPackages = pkgs: playbook.packages.${pkgs.stdenv.hostPlatform.system} or { };
@@ -101,29 +94,19 @@
       packages = forEachSupportedSystem (
         { pkgs }:
         let
-          caPython = pkgs.python314.withPackages (python-pkgs: [ python-pkgs.python-dotenv ]);
         in
         {
-          langfuse-review-queue = pkgs.writeShellApplication {
-            name = "langfuse-review-queue";
-            runtimeInputs = [ pkgs.python314 ];
-            text = ''
-              export PYTHONPATH=${self}
-              exec python -P -m core review-queue "$@"
-            '';
-          };
           ca = pkgs.writeShellApplication {
             name = "ca";
             runtimeInputs = [
-              caPython
+              pkgs.python314
             ];
             text = ''
               export PYTHONPATH=${self}
               exec python -P -m core "$@"
             '';
           };
-          ai-data-extractor = ai-data-extractor.packages.${pkgs.stdenv.hostPlatform.system}.default;
-          default = self.packages.${pkgs.stdenv.hostPlatform.system}.langfuse-review-queue;
+          default = self.packages.${pkgs.stdenv.hostPlatform.system}.ca;
         }
         // nixpkgs.lib.optionalAttrs (playbookPackages pkgs != { }) {
           turn-check = (playbookPackages pkgs).playbook-turn-check;
@@ -154,56 +137,6 @@
         )
       );
 
-      nixosModules.langfuse-review-queue =
-        {
-          config,
-          lib,
-          pkgs,
-          ...
-        }:
-        let
-          cfg = config.services.langfuse-review-queue;
-        in
-        {
-          options.services.langfuse-review-queue = {
-            enable = lib.mkEnableOption "Langfuse review queue refill";
-            package = lib.mkOption {
-              type = lib.types.package;
-              default = self.packages.${pkgs.stdenv.hostPlatform.system}.langfuse-review-queue;
-            };
-            baseUrl = lib.mkOption {
-              type = lib.types.str;
-              default = "https://cloud.langfuse.com";
-            };
-            environmentFile = lib.mkOption {
-              type = lib.types.path;
-              description = "File containing Langfuse credentials.";
-            };
-            timerConfig = lib.mkOption {
-              type = lib.types.attrs;
-              default = {
-                OnCalendar = "*-*-* 07:00:00 America/Chicago";
-                Persistent = true;
-              };
-            };
-          };
-          config = lib.mkIf cfg.enable {
-            systemd.services.langfuse-review-queue = {
-              description = "Refill Langfuse CA routing review queue";
-              serviceConfig = {
-                ExecStart = "${cfg.package}/bin/langfuse-review-queue";
-                EnvironmentFile = cfg.environmentFile;
-                Type = "oneshot";
-              };
-              environment.LANGFUSE_BASE_URL = cfg.baseUrl;
-            };
-            systemd.timers.langfuse-review-queue = {
-              wantedBy = [ "timers.target" ];
-              inherit (cfg) timerConfig;
-            };
-          };
-        };
-
       lib = {
         artifacts = {
           alignment = {
@@ -228,19 +161,7 @@
         {
           default = pkgs.mkShell {
             packages = [
-              (pkgs.python314.withPackages (
-                python-pkgs: with python-pkgs; [
-                  python-dotenv
-                  anthropic
-                  pandas
-                  openai
-                ]
-              ))
-              (pkgs.llm-agents.qmd.override {
-                vulkanSupport = false;
-                cudaSupport = false;
-              })
-              self.packages.${pkgs.stdenv.hostPlatform.system}.ai-data-extractor
+              pkgs.python314
             ]
             ++ nixpkgs.lib.optionals (tools != { }) [
               tools.playbook-lint

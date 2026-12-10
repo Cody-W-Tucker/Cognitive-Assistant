@@ -103,6 +103,6 @@ Return plain Markdown that clearly covers all of the following, in an order and 
 
 <input_format>
 
-{profile_sources}
+Read both human_profile.md files in workspaces/existential/artifacts/ and workspaces/operational/artifacts/ as source evidence.
 
 </input_format>

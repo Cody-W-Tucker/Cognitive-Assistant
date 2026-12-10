@@ -20,3 +20,8 @@ Commands are available as `ca situation ...` with the flake package or `python -
 - `handoff [--min-grade G] [--limit N] [--profile P] [--output FILE]` emits a prompt with eligible records, evidence, and the count excluded below the bar. West recurrence breaks ties after grade; recency follows.
 
 The handoff is for an external harness/agent. It asks that consumer to search for further positive and negative examples and propose positive persona (SOUL/human_profile) decoding-rubric edits citing ledger IDs. This repository performs deterministic bookkeeping only; it does not gather evidence or call models.
+
+Use `doctor` to inspect ledger coverage and compiled artifact freshness.
+`persona-compile` reads only situations meeting the grade-2 handoff bar and
+replays resulting profile artifacts; `situation handoff` is for the downstream
+learning loop. See [Getting Started](Getting-Started.md).

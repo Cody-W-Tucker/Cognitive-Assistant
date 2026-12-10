@@ -10,7 +10,7 @@ These skills should not restate the profile. They should transfer capability.
 A good skill is not a topic bucket. It is a reusable reasoning or execution advantage derived from the user's real work logic.
 
 <input_profile_groups>
-{grouped_bio_content}
+Read the operational profile sections declared for each skill in declared-skills.md.
 </input_profile_groups>
 
 <core_principles>

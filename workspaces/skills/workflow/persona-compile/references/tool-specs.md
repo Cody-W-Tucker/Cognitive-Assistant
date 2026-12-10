@@ -6,15 +6,15 @@ These specs are system-prompt skeletons for single-tool agents. Each output file
 The generic tool documents are exemplars. They describe what the tool means in the abstract. Your job is to convert the most useful ones into personalized operational guidance weighted toward the user's actual profile.
 
 <supported_tools>
-{supported_tools}
+Use the supported tool names and purposes in declared-skills.md.
 </supported_tools>
 
 <input_profile>
-{bio_content}
+Read workspaces/operational/artifacts/human_profile.md.
 </input_profile>
 
 <generic_tool_examples>
-{seed_documents}
+Read the matching generic contract in references/memory.md or references/tasks.md.
 </generic_tool_examples>
 
 <goal>

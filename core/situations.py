@@ -268,7 +268,8 @@ def _positive_int(text: str) -> int:
 def add_parsers(subparsers: argparse._SubParsersAction) -> None:
     """Register `situation` and dispatch through argparse's `func` attribute."""
     parser = subparsers.add_parser(
-        "situation", help="Record compass-graded situations and build the downstream handoff."
+        "situation",
+        help="Record compass-graded situations and build the downstream handoff.",
     )
     commands = parser.add_subparsers(dest="situation_command", required=True)
     command = commands.add_parser("template")

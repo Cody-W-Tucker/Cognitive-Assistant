@@ -1,8 +1,9 @@
 # Python runtime decisions
 
-## CLI dispatch
+The Python CLI is intentionally limited to deterministic support for the
+harness workflow: `situation` validates, grades and stores append-only records
+under CA home; `doctor` reports missing or stale inputs and suggests the next
+workflow skill. `list-profiles` prints registered profile names.
 
-The Python CLI keeps bootstrap stages behind a shared requirement check and
-lazy-loads stage modules only when their command runs. `review-queue` remains
-an independent Langfuse consumer for routing-mode labels; it is not a session
-learning pipeline.
+The CLI does not gather evidence, compile personas, call models, or access
+external services. The harness agent uses the workflow skills for those jobs.

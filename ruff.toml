@@ -28,9 +28,6 @@ max-complexity = 15
 
 [lint.per-file-ignores]
 "core/cli.py" = ["BLE001"] # Dispatch translates stage failures, including optional provider errors, to an exit status.
-"core/health_check.py" = ["BLE001"] # The import probe must report any exception a stage raises during import.
-"core/question_asker.py" = ["BLE001"] # A failed answer has bounded retries and does not block the other questions.
-"core/skill_enhancer.py" = ["BLE001"] # A failed skill is reported and does not abort the rest of the batch.
 
 [lint.pylint]
 max-args = 7

@@ -17,9 +17,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = (
+    Path(os.environ.get("CA_REPO", Path(__file__).resolve().parents[1]))
+    .expanduser()
+    .resolve()
+)
 SKILLS_DIR = REPO_ROOT / "workspaces" / "skills"
-ALIGNMENT_PROMPTS_DIR = REPO_ROOT / "profiles" / "alignment" / "prompts"
 ALIGNMENT_ARTIFACTS_DIR = REPO_ROOT / "workspaces" / "alignment" / "artifacts"
 BOOTSTRAP_SOUL_PATH = ALIGNMENT_ARTIFACTS_DIR / "SOUL.md"
 INTERACTION_POSTURE_PATH = ALIGNMENT_ARTIFACTS_DIR / "INTERACTION_POSTURE.md"

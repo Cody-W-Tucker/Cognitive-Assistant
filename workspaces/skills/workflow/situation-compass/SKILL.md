@@ -9,6 +9,7 @@ compatibility: opencode
 ## When To Use
 
 Use when the person corrects an agent, reaches a personal edge, or asks to develop a persona through an interview. A correction is evidence only as part of a situation.
+When you do not know where the artifacts stand, run `ca doctor` or `python -m core doctor` first. Use `persona-compile` to apply eligible, graded situations to persona artifacts; this skill still owns evidence gathering and the downstream handoff.
 
 ## Do Not Use
 

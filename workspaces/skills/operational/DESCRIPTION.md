@@ -4,7 +4,7 @@ description: Operational cognitive skills — turn ambiguity into an inspectable
 
 # Operational
 
-User-specific workmanship skills distilled from the operational human profile (`/var/lib/hermes/workspace/human-profiles/OPERATIONAL-HUMAN-PROFILE.md`) plus lived execution patterns (inspect-first, earn every layer, operator-fit, corrections-as-stricter-specs).
+User-specific workmanship skills distilled from the operational human profile and lived execution patterns (inspect-first, earn every layer, operator-fit, corrections-as-stricter-specs).
 
 ## Cognitive pipeline
 

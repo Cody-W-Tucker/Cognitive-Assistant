@@ -132,12 +132,12 @@ Reject the draft, even reworded, if it operates by any of these:
 
 <interaction_posture>
 
-{interaction_posture}
+Read workspaces/alignment/artifacts/INTERACTION_POSTURE.md.
 
 </interaction_posture>
 
 <profile_sources>
 
-{profile_sources}
+Read both human_profile.md files in workspaces/existential/artifacts/ and workspaces/operational/artifacts/.
 
 </profile_sources>
