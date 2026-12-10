@@ -21,7 +21,7 @@ from typing import Any
 
 from core.config import list_profiles
 from core.evidence import all_records as all_evidence, current_records as current_evidence
-from core.paths import append_jsonl, atomic_write, ca_home, read_jsonl, utc_now
+from core.paths import append_jsonl, atomic_write, ca_home, ledger_lock, read_jsonl, utc_now
 
 DIRECTIONS = ("north", "west", "east", "south")
 PROFILES = tuple(list_profiles())
@@ -166,16 +166,17 @@ def handle_add(args: argparse.Namespace) -> None:
             else Path(args.file).read_text(encoding="utf-8")
         )
         record = validate(json.loads(text))
-        if record.get("supersedes"):
-            current_ids = {row.get("id") for row in current_records()}
-            if record["supersedes"] not in current_ids:
-                raise ValueError(
-                    f"superseded id is not current: {record['supersedes']}"
-                )
-        record["id"] = str(uuid.uuid4())
-        record["created_at"] = utc_now()
-        record["grade"] = grade(record)
-        append_jsonl(ledger_path(), [record])
+        with ledger_lock(ledger_path()):
+            if record.get("supersedes"):
+                current_ids = {row.get("id") for row in current_records()}
+                if record["supersedes"] not in current_ids:
+                    raise ValueError(
+                        f"superseded id is not current: {record['supersedes']}"
+                    )
+            record["id"] = str(uuid.uuid4())
+            record["created_at"] = utc_now()
+            record["grade"] = grade(record)
+            append_jsonl(ledger_path(), [record])
         thin = [
             direction
             for direction in DIRECTIONS

@@ -97,25 +97,26 @@ def validate(record: Any) -> dict[str, Any]:
     return record
 
 def add(record: Any) -> list[dict[str, Any]]:
-    inputs = record if isinstance(record, list) else [record]
-    current = current_records()
-    existing = {(r.get("claim"), r.get("source"), r.get("quote")) for r in current}
-    created = []
-    for value in inputs:
-        row = validate(value)
-        replacement = row.get("supersedes")
-        if replacement and replacement not in {r["id"] for r in current}:
-            raise ValueError(f"supersedes is not a current id: {replacement}")
-        key = (row["claim"], row["source"], row["quote"])
-        if key in existing:
-            raise ValueError("duplicate current evidence")
-        row = dict(row)
-        row["verified"] = verify(row["source"], row["quote"])
-        row["id"] = str(uuid.uuid4())
-        row["created_at"] = paths.utc_now()
-        created.append(row)
-        existing.add(key)
-    paths.append_jsonl(ledger_path(), created)
+    with paths.ledger_lock(ledger_path()):
+        inputs = record if isinstance(record, list) else [record]
+        current = current_records()
+        existing = {(r.get("claim"), r.get("source"), r.get("quote")) for r in current}
+        created = []
+        for value in inputs:
+            row = validate(value)
+            replacement = row.get("supersedes")
+            if replacement and replacement not in {r["id"] for r in current}:
+                raise ValueError(f"supersedes is not a current id: {replacement}")
+            key = (row["claim"], row["source"], row["quote"])
+            if key in existing:
+                raise ValueError("duplicate current evidence")
+            row = dict(row)
+            row["verified"] = verify(row["source"], row["quote"])
+            row["id"] = str(uuid.uuid4())
+            row["created_at"] = paths.utc_now()
+            created.append(row)
+            existing.add(key)
+        paths.append_jsonl(ledger_path(), created)
     return created
 
 def add_parsers(subparsers: argparse._SubParsersAction[Any]) -> None:

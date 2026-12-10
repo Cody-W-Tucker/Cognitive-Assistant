@@ -10,12 +10,14 @@ interaction posture, alignment spec). Per-profile paths live on
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import tempfile
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterable, List
+from typing import Any, Dict, Iterable, Iterator, List
 
 REPO_ROOT = (
     Path(os.environ.get("CA_REPO", Path(__file__).resolve().parents[1]))
@@ -56,6 +58,15 @@ def atomic_write(path: Path, content: str) -> None:
 def utc_now() -> str:
     """Current UTC time as ISO-8601 to the second."""
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+@contextmanager
+def ledger_lock(path: Path) -> Iterator[None]:
+    """Hold an exclusive lock on ``path`` so a check against it and the append it allows are one step."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path.with_name(f".{path.name}.lock"), "w", encoding="utf-8") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        yield
 
 
 def append_jsonl(path: Path, rows: Iterable[Dict], *, sort_keys: bool = True) -> None:
