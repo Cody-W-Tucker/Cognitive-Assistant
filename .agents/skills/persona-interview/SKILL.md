@@ -1,20 +1,19 @@
 ---
 name: persona-interview
-description: Conduct a resumable, adaptive interview that gathers the person's own examples for a positive persona rubric.
+description: Conduct a resumable, adaptive interview that gathers the person's own examples for a persona rubric.
 ---
 
 ## When To Use
-Use when starting or continuing a first-persona interview for the existential or operational profile.
-
-## Do Not Use
-Do not ask the person to reframe real life positively, answer an entire questionnaire at once, or write `human_profile.md`. Finding strengths and positive translations is the compiling agent's job.
+Use when starting or continuing a persona interview for the existential or operational profile.
 
 ## Interview
-1. Ask which profile(s) they want to work on. Resume `workspaces/<profile>/data/persona-interview-notes.md` when present; distinguish their words from interpretations and open questions.
-2. Use `profiles/<profile>/questions.csv` as the question set. Ask questions as designed, including shadow integration, limiting beliefs, failure modes, and hidden constraints. Do not soften, invert, or remove a question to make the answer sound positive.
-3. Ask one question at a time. Adapt follow-ups to recent concrete examples, and ask what happened, what they meant, what the agent noticed or missed, and what they did next. Do not demand a positive interpretation from the person.
-4. After every meaningful answer, append concise dated notes to `workspaces/<profile>/data/persona-interview-notes.md`. Preserve exact phrases when useful; label interpretation as tentative and retain corrections.
-5. After a batch of answers, dispatch `persona-evidence` on only the new note lines. Give it their path and precise line range. Do not copy raw answers into the main agent's handoff.
-6. At a natural stopping point, summarize the thread and unresolved questions, persist notes, and resume later from the next useful question.
+1. Ask which profile they want to work on: `existential`, `operational`, or both.
+2. Open `workspaces/<profile>/data/persona-interview-notes.md`. If it exists, read it, tell the person where the thread left off, and continue from the next open question.
+3. Take the next question from `profiles/<profile>/questions.csv` and ask it exactly as written, one question at a time. The shadow integration, limiting belief, failure mode and hidden constraint questions are part of the design; ask them as they are.
+4. Follow the answer with a request for a recent concrete example: what happened, what they meant, what the agent noticed or missed, and what they did next. `references/question-bank.md` has follow-up prompts.
+5. After each answer, append a dated entry to the notes file: the question, the person's words (verbatim where it matters), your tentative reading marked as such, and any correction they made.
+6. After every few answers, dispatch a `persona-evidence` subagent with the notes path and the line range of the new entries. Keep its returned evidence IDs and counts.
+7. At a natural stopping point, summarize what was covered and what remains open, save the notes, and name the next question for the following session.
+8. When the person is done for now, return to `persona-workflow` and run `python -m core doctor --stage interview`.
 
-The compile stage alone translates the evidence into positive strengths and decoding rules, and writes `workspaces/<profile>/artifacts/human_profile.md`.
+The compile stage turns this evidence into the person's strengths and decoding rules and writes `workspaces/<profile>/artifacts/human_profile.md`.

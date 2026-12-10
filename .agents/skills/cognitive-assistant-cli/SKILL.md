@@ -8,11 +8,10 @@ metadata:
 
 ## CLI
 
-Use `python -m core doctor` (or `ca doctor`) to find the current workflow stage.
-The main-agent orchestration, stage dispatch, and mandatory stage gates are
-documented in `.agents/skills/persona-workflow/SKILL.md`.
+Run `python -m core doctor` (or `ca doctor`) to find the current workflow stage,
+then follow `.agents/skills/persona-workflow/SKILL.md`, which dispatches each
+stage and gates it with `python -m core doctor --stage <stage>`.
 
-The CLI deterministically manages evidence and situations, prepares compile
-inputs, validates skills, and reports stage health. It does not interview,
-interpret evidence, or generate persona artifacts itself. See
-`docs/CLI-and-Command-Reference.md` for command details.
+The CLI manages the evidence and situation ledgers, prepares and synthesizes
+compile runs, renders the alignment spec, reviews and diffs skills, and reports
+stage health. `docs/CLI-and-Command-Reference.md` lists every command.

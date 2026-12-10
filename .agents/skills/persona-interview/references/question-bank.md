@@ -1,6 +1,6 @@
 # Interview topic bank
 
-Use as a conversational aid alongside the designed questions in `profiles/<profile>/questions.csv`. The CSV is the question set, including difficult topics; ask its questions as designed, one at a time. Adapt with a recent example and never ask the person to reframe real life positively. The agent finds strengths when compiling the profile.
+Use these as follow-ups to the designed questions in `profiles/<profile>/questions.csv`, which you ask as written, one at a time. Pick the follow-up that ties the person's answer to a recent concrete example. The compile stage finds the strengths in what they describe.
 
 ## Translation of the person's words
 

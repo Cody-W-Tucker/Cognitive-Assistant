@@ -4,19 +4,18 @@ description: Compile evidence into a positive profile and alignment artifacts us
 ---
 
 ## When To Use
-Use as a bounded subagent when the doctor indicates compile is pending, stale, or requested for replay.
-
-## Do Not Use
-Do not interview the person, collect evidence, invent profile claims, skip independent drafts, or replace alignment-spec generation with a freeform document.
+Use as a subagent stage when the doctor reports compile as the current stage, or when the person asks for a replay on a new model.
 
 ## Ensemble Compile
-1. Run `python -m core compile prepare --profile P`; read the generated `draft-prompt.md` and use its bounded context.
-2. Dispatch at least three independent drafter subagents. When the harness allows, use different model providers. Each reads `draft-prompt.md` and writes a distinct `candidate-<label>.md` in that run directory. Do not draft the candidates yourself.
-3. Run `python -m core compile synthesize --profile P`. Dispatch a synthesis subagent with the generated `synthesis-prompt.md` and candidates. It applies the prompt's 2-of-3 consensus rule, writes `workspaces/P/artifacts/human_profile.md`, and translates evidence into positive strengths and decoding rules, not a fault inventory.
-4. Read `profiles/alignment/prompts/interaction_posture_seed.md` and create INTERACTION_POSTURE.md before SOUL.md, using the compiled profile(s) and evidence. Then read `soul_seed.md` and create SOUL.md with posture and profiles.
-5. Create profile skills using `profiles/P/prompts/skills_creation_template.md`. Skills are atomic judgment calls. For a skill best invoked by the person (for example, emotional candor), set `invocation: human` and `disable-model-invocation: true` so it is not auto-loaded and does not impose an unsuitable approach.
-6. For operational profile tool skills, use `profiles/operational/prompts/tool_specs_creation_template.md`; write each at `workspaces/skills/tools/<tool>/SKILL.md` with `name: <tool>`, `description: ...`, and `tool: <tool>` frontmatter.
-7. Generate alignment checklist cues only with `python -m core alignment-spec skeleton [--output FILE]`. Dispatch a bounded subagent to fill the cues from the whole skill store. Build only with `python -m core alignment-spec build --cues FILE`.
-8. Run `python -m core doctor --stamp` and replace any existing `<!-- ca-compiled: ... -->` stamp in SOUL.md, INTERACTION_POSTURE.md, and alignment_spec.md with the printed stamp so each file carries exactly one stamp as its last line, then gate with `python -m core doctor --stage compile` and `python -m core doctor --stage skills`. Repair any reported issues and rerun gates.
-
-Return artifact paths, candidate labels, and both gate results. Keep raw source material and draft deliberations in the run directory, not the main agent handoff.
+1. Run `python -m core compile prepare --profile P`. It prints the run directory containing `draft-prompt.md`.
+2. Dispatch at least three drafter subagents, on different model providers when the harness allows. Give each the path to `draft-prompt.md` and a label; each writes `candidate-<label>.md` into the run directory.
+3. Run `python -m core compile synthesize --profile P`. It prints the path to `synthesis-prompt.md`.
+4. Dispatch a synthesis subagent with that path. It applies the 2-of-3 consensus rule and writes `workspaces/P/artifacts/human_profile.md`, stating each point as a strength and decoding rule: "when they say X, they mean Y", and what helps them act on it.
+5. Repeat steps 1-4 for each profile in scope.
+6. Write `workspaces/alignment/artifacts/INTERACTION_POSTURE.md` from `profiles/alignment/prompts/interaction_posture_seed.md` and the compiled profiles, then `SOUL.md` from `soul_seed.md`, the profiles, and the posture.
+7. Write profile skills from `profiles/P/prompts/skills_creation_template.md` at `workspaces/skills/P/<slug>/SKILL.md`, one atomic capability each. For a skill the person should call themselves (for example emotional candor), set `invocation: human` and `disable-model-invocation: true`.
+8. For the operational profile, write tool skills from `profiles/operational/prompts/tool_specs_creation_template.md` at `workspaces/skills/tools/<tool>/SKILL.md` with `name`, `description`, and `tool: <tool>` frontmatter.
+9. Run `python -m core alignment-spec skeleton --output FILE`. Dispatch a subagent to fill each item's `check`, `satisfied`, `failed`, `fix`, and `skills` from the skill store. Then run `python -m core alignment-spec build --cues FILE`.
+10. Run `python -m core doctor --stamp`. Put the printed stamp as the last line of SOUL.md and INTERACTION_POSTURE.md, replacing any existing `<!-- ca-compiled: ... -->` line, so each file carries exactly one stamp.
+11. Run `python -m core doctor --stage compile` and `python -m core doctor --stage skills`. Fix what they report and rerun until both pass.
+12. Return the artifact paths, run directory, candidate labels, and both gate results.
