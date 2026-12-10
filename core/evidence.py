@@ -153,8 +153,11 @@ def handle_list(args: argparse.Namespace) -> None:
     if args.profile:
         rows = [row for row in rows if row.get("profile") in (None, args.profile)]
     if args.unlinked:
-        from core.situations import linked_evidence_ids
-        linked = linked_evidence_ids()
+        from core.situations import DIRECTIONS, current_records as situation_records
+        situations = situation_records()
+        if args.profile:
+            situations = [s for s in situations if s.get("profile") in (None, args.profile)]
+        linked = {i for s in situations for d in DIRECTIONS for i in s["compass"][d]["evidence"]}
         rows = [row for row in rows if row["id"] not in linked]
     print(json.dumps(rows, indent=2) if args.json else "\n".join(f"{r['id']} {r.get('profile') or '-'} verified={r.get('verified')}: {r['claim']}" for r in rows))
 

@@ -118,11 +118,6 @@ def stale_evidence_ids(row: dict[str, Any], known: set[str] | None = None) -> li
     return [item for direction in DIRECTIONS for item in row["compass"][direction]["evidence"] if item not in ids]
 
 
-def linked_evidence_ids() -> set[str]:
-    return {item for row in current_records() for direction in DIRECTIONS
-            for item in row["compass"][direction]["evidence"]}
-
-
 def _expanded(row: dict[str, Any]) -> dict[str, Any]:
     records = {item["id"]: item for item in all_evidence()}
     result = dict(row)

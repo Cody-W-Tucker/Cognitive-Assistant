@@ -162,7 +162,7 @@ Each skill must include matching `name` and conditional `description` frontmatte
 
 Example shape:
 {{
-  "example-skill": "---\nname: example-skill\ndescription: Use when ...\ncompatibility: opencode\n---\n## When To Use\n..."
+  "example-skill": "---\nname: example-skill\ndescription: Use when ...\n---\n## When To Use\n..."
 }}
 </output_format>
 
@@ -181,4 +181,4 @@ Before producing the final JSON, verify:
 
 ## Selection guidance
 
-Treat skills as judgment calls, not a required menu. Create only atomic, reusable capabilities where the profile gives enough evidence; keep overlapping guidance together only when it has the same activation condition. A skill may use `invocation: human` when it is intended for explicit human invocation rather than automatic loading.
+Treat skills as judgment calls, not a required menu. Create only atomic, reusable capabilities where the profile gives enough evidence; keep overlapping guidance together only when it has the same activation condition. A skill may use `invocation: human` when it is intended for explicit human invocation rather than automatic loading; a human-invoked skill must also set `disable-model-invocation: true`.
