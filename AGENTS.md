@@ -27,8 +27,10 @@ the repo. See `docs/Workspaces-and-Generated-Artifacts.md`.
 
 ## Verification
 
-Run `nix develop --command nix flake check` from a clean worktree and
-independently drive the affected [workflow scenarios](docs/Getting-Started.md#verification).
+The turn check evaluates the flake when a turn ends, and the No Mistakes lint
+runs `nix flake check` (`playbook-lint`, the ASCII check, Ruff, Biome and
+ShellCheck); do not run them yourself to check your work. Drive the affected
+[workflow scenarios](docs/Getting-Started.md#verification) independently.
 Report what was driven and what could not be verified. Do not load or approve `.envrc`.
 Keep project decisions in `docs/decisions/` and operator contracts in the
 corresponding `docs/` page.
