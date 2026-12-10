@@ -8,8 +8,11 @@ There are two skill stores with different jobs:
 - `workspaces/skills/<group>/<slug>/SKILL.md` contains skills delivered for
   downstream agent use. The flake's `lib.artifacts.skills` lists this store.
 
-Each skill requires `name`, `description`, `## When To Use`, and
-`## Do Not Use`. Optional `invocation: agent|human` defaults to `agent`;
+Each shipped skill in `workspaces/skills/` requires `name`, `description`, `## When To Use`, and
+`## Do Not Use` (enforced by `core/skill_engine.py`). Loop skills in `.agents/skills/`
+guide the agent through the commands to run and omit `## Do Not Use` by design.
+
+Optional `invocation: agent|human` defaults to `agent`;
 human-invoked skills must also set `disable-model-invocation: true`. Optional
 `tool: <name>` identifies operational tool skills in the shipped store.
 
