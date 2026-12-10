@@ -149,7 +149,7 @@ def handle_add(args: argparse.Namespace) -> None:
 def handle_list(args: argparse.Namespace) -> None:
     rows = current_records()
     if args.profile:
-        rows = [row for row in rows if row.get("profile") == args.profile]
+        rows = [row for row in rows if row.get("profile") in (None, args.profile)]
     if args.unlinked:
         from core.situations import linked_evidence_ids
         linked = linked_evidence_ids()

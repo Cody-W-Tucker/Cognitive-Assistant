@@ -171,7 +171,7 @@ def handle_add(args: argparse.Namespace) -> None:
 def _selected(args: argparse.Namespace) -> list[dict[str, Any]]:
     rows = current_records()
     if args.profile:
-        rows = [row for row in rows if row.get("profile") == args.profile]
+        rows = [row for row in rows if row.get("profile") in (None, args.profile)]
     if args.min_grade is not None:
         rows = [row for row in rows if row.get("grade", 0) >= args.min_grade]
     return sorted(rows, key=lambda row: row.get("created_at", ""), reverse=True)
@@ -208,7 +208,7 @@ def handle_show(args: argparse.Namespace) -> None:
 def _handoff(args: argparse.Namespace) -> str:
     all_rows = current_records()
     if args.profile:
-        all_rows = [row for row in all_rows if row.get("profile") == args.profile]
+        all_rows = [row for row in all_rows if row.get("profile") in (None, args.profile)]
     eligible = [row for row in all_rows if row.get("grade", 0) >= args.min_grade]
     excluded = len(all_rows) - len(eligible)
     recurrence: dict[str, int] = {}
