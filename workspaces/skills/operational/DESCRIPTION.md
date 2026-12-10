@@ -1,5 +1,5 @@
 ---
-description: Operational cognitive skills — turn ambiguity into an inspectable surface, locate rigor on the discovery/commitment line, collapse unearned structure, and repair drift. Pipeline: scope-framing → boundary-handoff; complexity-reduction and failure-recovery as interrupts. Also includes project-dashboard (procedural).
+description: Operational cognitive skills — turn ambiguity into an inspectable surface, locate rigor on the discovery/commitment line, collapse unearned structure, and repair drift. Pipeline: scope-framing → boundary-handoff; complexity-reduction and failure-recovery as interrupts.
 ---
 
 # Operational
@@ -16,12 +16,6 @@ User-specific workmanship skills distilled from the operational human profile an
 | `failure-recovery` | Drift → stance → repair; diagnosis+verify; stricter-spec-not-try-again; stop search at sufficiency |
 
 Thin siblings in `core/` / `workflow/`: `bound-before-solving`, `diagnose-before-patching`, `verify-before-trust`, `collapse-unearned-complexity`, `decision-ready-not-impressive`.
-
-## Procedural (not a profile essay)
-
-| Skill | Owns |
-| --- | --- |
-| `project-dashboard` | Auto-refreshing git+CRM dashboard file, marker sections, weekly watchdog cron |
 
 ## Standing biases
 

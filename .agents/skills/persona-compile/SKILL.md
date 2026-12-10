@@ -16,6 +16,6 @@ Use as a subagent stage when the doctor reports compile as the current stage, or
 7. Write profile skills from `profiles/P/prompts/skills_creation_template.md` at `workspaces/skills/P/<slug>/SKILL.md`, one atomic capability each. For a skill the person should call themselves (for example emotional candor), set `invocation: human` and `disable-model-invocation: true`.
 8. For the operational profile, write tool skills from `profiles/operational/prompts/tool_specs_creation_template.md` at `workspaces/skills/tools/<tool>/SKILL.md` with `name`, `description`, and `tool: <tool>` frontmatter.
 9. Run `python -m core alignment-spec skeleton --output FILE`. Dispatch a subagent to fill each item's `check`, `satisfied`, `failed`, `fix`, and `skills` from the skill store. Then run `python -m core alignment-spec build --cues FILE`.
-10. Run `python -m core doctor --stamp`. Put the printed stamp as the last line of SOUL.md and INTERACTION_POSTURE.md, replacing any existing `<!-- ca-compiled: ... -->` line, so each file carries exactly one stamp.
+10. Run `python -m core doctor --stamp`. Put the printed stamp as the last line of SOUL.md, INTERACTION_POSTURE.md, and alignment_spec.md, replacing any existing `<!-- ca-compiled: ... -->` line, so each file carries exactly one stamp.
 11. Run `python -m core doctor --stage compile` and `python -m core doctor --stage skills`. Fix what they report and rerun until both pass.
 12. Return the artifact paths, run directory, candidate labels, and both gate results.
