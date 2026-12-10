@@ -14,7 +14,7 @@ from core.config import get_profile, list_profiles
 from core.evidence import current_records
 from core.situations import DIRECTIONS, current_records as current_situations, grade
 
-ENSEMBLE_MIN = 2
+ENSEMBLE_MIN = 3
 
 def prepare(profile_name: str) -> Path:
     profile = get_profile(profile_name)

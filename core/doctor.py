@@ -83,7 +83,7 @@ def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:  # n
                 root = paths.ca_home() / "compile" / p.name
                 runs = sorted((x for x in root.glob("*") if x.is_dir()), key=lambda x: x.stat().st_mtime, reverse=True) if root.exists() else []
                 run = runs[0] if runs else None
-                valid = bool(run and len(list(run.glob("candidate-*.md"))) >= 2 and (run / "synthesis-prompt.md").is_file() and p.human_profile_path.is_file() and p.human_profile_path.stat().st_mtime >= (run / "synthesis-prompt.md").stat().st_mtime)
+                valid = bool(run and len(list(run.glob("candidate-*.md"))) >= 3 and (run / "synthesis-prompt.md").is_file() and p.human_profile_path.is_file() and p.human_profile_path.stat().st_mtime >= (run / "synthesis-prompt.md").stat().st_mtime)
                 checks.append(f"{p.name}: {'ready' if valid else 'needs candidates, synthesis prompt, and newer human_profile.md'}")
                 healthy &= valid
             for filename in ("SOUL.md", "INTERACTION_POSTURE.md", "alignment_spec.md"):

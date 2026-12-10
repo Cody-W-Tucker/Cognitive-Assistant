@@ -75,6 +75,10 @@ def validate(record: Any) -> dict[str, Any]:
             raise ValueError(f"{key} must be a non-empty string")
     if "model" in record and not isinstance(record["model"], str):
         raise ValueError("model must be a string")
+    if "supersedes" in record and (
+        not isinstance(record["supersedes"], str) or not record["supersedes"].strip()
+    ):
+        raise ValueError("supersedes must be an id string")
     return record
 
 def add(record: Any) -> list[dict[str, Any]]:
