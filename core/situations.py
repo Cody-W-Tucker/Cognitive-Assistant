@@ -94,13 +94,23 @@ def grade(record: dict[str, Any]) -> int:
     return 2
 
 
+def _stored_record(row: dict[str, Any]) -> dict[str, Any]:
+    validate(row)
+    if not isinstance(row.get("id"), str) or not row["id"].strip():
+        raise ValueError("stored record requires string id")
+    if not isinstance(row.get("created_at"), str) or not row["created_at"].strip():
+        raise ValueError("stored record requires string created_at")
+    row["grade"] = grade(row)
+    return row
+
+
 def current_records() -> list[dict[str, Any]]:
     rows = []
     for row in read_jsonl(ledger_path()):
         if not isinstance(row, dict):
             continue
         try:
-            validate(row)
+            _stored_record(row)
         except ValueError:
             continue
         rows.append(row)
@@ -166,7 +176,7 @@ def handle_show(args: argparse.Namespace) -> None:
         if not isinstance(item, dict):
             continue
         try:
-            validate(item)
+            _stored_record(item)
         except ValueError:
             continue
         rows.append(item)
