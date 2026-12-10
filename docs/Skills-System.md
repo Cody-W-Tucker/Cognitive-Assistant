@@ -27,6 +27,8 @@ human-invoked skills must also set `disable-model-invocation: true`. Optional
   artifacts.
 - `skill-enhance`: bounded subagent proposes a validated revision to one
   shipped skill.
+- `cognitive-assistant-cli`: companion guidance for running the workflow CLI
+  (`next`, `doctor`, and the stage commands).
 
 Workflow card prompts live in `profiles/workflow/`. The `next` command fills
 their placeholders from profile, note, and ledger state. Workflow skills live
