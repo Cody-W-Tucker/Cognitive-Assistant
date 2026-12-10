@@ -1,12 +1,13 @@
 <task>
 You are generating a small set of personalized tool specs from an operational profile.
 
-These specs are system-prompt skeletons for single-tool agents. Each output file should tell a specialized agent how to use one tool in a way that matches this specific user.
+These specs are system-prompt skeletons for single-tool agents. Each output file should define a specialized tool skill for this specific user. Save it as `workspaces/skills/tools/<tool>/SKILL.md` with `tool: <tool>` frontmatter. The skill is loaded when that tool is about to be called.
 
 The generic tool documents are exemplars. They describe what the tool means in the abstract. Your job is to convert the most useful ones into personalized operational guidance weighted toward the user's actual profile.
 
 <supported_tools>
-Use the supported tool names and purposes in declared-skills.md.
+The supported tools are memory and tasks. Follow the generic contracts in
+`memory.md` and `tasks.md`; do not invent additional tools.
 </supported_tools>
 
 <input_profile>

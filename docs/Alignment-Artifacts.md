@@ -1,7 +1,6 @@
 # Alignment Artifacts
 
-`persona-compile` writes shared artifacts under
-`workspaces/alignment/artifacts/`:
+Alignment process prompts and intent live under [`profiles/alignment/`](../profiles/alignment/README.md); workflow skills live in `.agents/skills/`; compiled shared artifacts are delivered under `workspaces/alignment/artifacts/`:
 
 | Artifact | Purpose |
 | --- | --- |
@@ -9,11 +8,4 @@
 | `SOUL.md` | Persona-level decoding rubric |
 | `alignment_spec.md` | Personalized artifact verification guidance |
 
-The same compile produces declared profile skills and operational tool specs.
-Each shared artifact ends with a stamp from `python -m core doctor --stamp`.
-The stamp represents both human profiles and eligible ledger entries; doctor
-reports missing or stale outputs. Use `persona-compile` to replay them.
-
-Downstream flakes can consume these through `lib.artifacts.alignment` and
-`lib.artifacts.operational.toolSpecs`; see
-[Nix Packaging](Nix-Packaging-and-Distribution.md).
+The compile workflow produces these artifacts from the profile materials and skill store. `python -m core alignment-spec skeleton` creates the cues JSON; `python -m core alignment-spec build --cues FILE` renders the checklist and coverage table deterministically. Use `python -m core doctor` to see whether outputs are current.

@@ -1,22 +1,30 @@
 # Skills System
 
-Skills live at `workspaces/skills/<category>/<slug>/SKILL.md`. Load this
-directory in the harness, or consume the flake's `lib.artifacts.skills`.
-Hand-placed skills belong in purpose categories such as `workflow`, `operator`,
-or `core`.
+There are two skill stores with different jobs:
 
-The skill documents require valid frontmatter and `When To Use` and
-`Do Not Use` sections. The doctor validates the store.
+- `.agents/skills/<slug>/SKILL.md` contains the skills that run this repository's
+  persona loop. The harness loads these skills; `persona-workflow` orchestrates
+  the stages and delegates bounded work to stage skills.
+- `workspaces/skills/<group>/<slug>/SKILL.md` contains skills delivered for
+  downstream agent use. The flake's `lib.artifacts.skills` lists this store.
 
-## Workflow skills
+Each skill requires `name`, `description`, `## When To Use`, and
+`## Do Not Use`. Optional `invocation: agent|human` defaults to `agent`;
+human-invoked skills must also set `disable-model-invocation: true`. Optional
+`tool: <name>` identifies operational tool skills in the shipped store.
 
-- `persona-interview`: creates profile `human_profile.md` files and keeps
-  resumable notes in gitignored profile data.
-- `situation-compass`: gathers compass evidence and submits situation records.
-- `persona-compile`: reads profiles and eligible ledger items, then compiles
-  posture, SOUL, profile skills, operational tool specs and alignment spec.
+## Loop skills
 
-The declared skills in
-`workspaces/skills/workflow/persona-compile/references/declared-skills.md`
-are authoritative. Compilation creates exactly those profile skills and may
-remove undeclared skills from profile folders; do not hand-place skills there.
+- `persona-workflow`: main-agent orchestrator and stage gate owner.
+- `persona-interview`: main agent interviews the person and records resumable
+  notes; compilation writes `human_profile.md`.
+- `persona-evidence`: bounded subagent creates atomic, cited evidence.
+- `situation-compass`: bounded subagent clusters evidence IDs.
+- `persona-compile`: ensemble compile subagent creates profile and alignment
+  artifacts.
+- `skill-enhance`: bounded subagent proposes a validated revision to one
+  shipped skill.
+
+Workflow skills live only in `.agents/skills/`; shipped workflow skills remain
+in `workspaces/skills/workflow/`. Do not confuse loop instructions with
+downstream skills included in the shipped store.

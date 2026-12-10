@@ -10,7 +10,9 @@ These skills should not restate the profile. They should transfer capability.
 A good skill is not a topic bucket. It is a reusable reasoning or execution advantage derived from the user's real work logic.
 
 <input_profile_groups>
-Read the operational profile sections declared for each skill in declared-skills.md.
+Read the operational profile material supplied for this run. Skills are
+judgment calls: create only atomic, reusable capabilities supported by evidence,
+not a required menu or one skill per heading.
 </input_profile_groups>
 
 <core_principles>
@@ -184,3 +186,8 @@ Before producing the final JSON, verify:
 7. The set preserves the strongest work-stance, salience, threshold, anti-performativity, compression, and handoff gains from the removed refine step without recreating a universal baseline prompt.
 </quality_bar>
 </task>
+
+
+## Selection guidance
+
+Treat skills as judgment calls, not a required menu. Create only atomic, reusable capabilities where the profile gives enough evidence; keep overlapping guidance together only when it has the same activation condition. A skill may use `invocation: human` when it is intended for explicit human invocation rather than automatic loading.

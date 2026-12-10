@@ -6,13 +6,11 @@ Skills use this layout:
 workspaces/skills/<category>/<skill-name>/SKILL.md
 ```
 
-The three workflow skills guide interview, situation evidence and compilation.
-`persona-compile` writes exactly the profile skills declared in its
-`workflow/persona-compile/references/declared-skills.md` reference. It may
-remove undeclared skills in profile folders, so place hand-written skills in
-purpose categories such as `core`, `workflow`, `operator`, `communication` or
-`domain`.
+This is the store of shipped skills. The loop skills that operate this
+repository live in `.agents/skills/`; `workflow/` here contains shipped skills
+only. Generated skills are judgment calls, not a fixed declared menu.
 
-Skills require `name`, `description`, `source_group` and
-`compatibility: opencode` frontmatter, plus `## When To Use` and
-`## Do Not Use` sections. The doctor validates stored skills.
+Skills require `name`, `description`, `## When To Use` and `## Do Not Use`.
+Optional `invocation: agent|human` defaults to `agent`; human-invoked skills
+must disable model invocation. Optional `tool` identifies tool skills.
+The doctor validates stored skills.

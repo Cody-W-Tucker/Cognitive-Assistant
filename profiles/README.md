@@ -1,0 +1,15 @@
+# Profiles
+
+The repository separates the process from its delivered results:
+
+- `.agents/skills/` contains the skills that run the interview, evidence, compass, compile, and enhancement loop.
+- `profiles/<name>/` contains committed process material: questionnaires, ensemble draft and synthesis prompts, compile prompts, and the profile's intent.
+- `workspaces/` contains delivered artifacts and gitignored working data. See [Workspaces](../workspaces/README.md).
+
+The profile READMEs preserve the purpose and ideals behind each profile: [alignment](alignment/README.md), [existential](existential/README.md), and [operational](operational/README.md).
+
+## Ensemble compile
+
+`python -m core compile prepare --profile <name>` builds a draft prompt using the profile's `prompts/initial_template.md`; independent drafter subagents use it to produce candidate profiles. Use different providers where practical so the drafts are meaningfully independent. Then `python -m core compile synthesize --profile <name>` prepares a synthesis prompt from the candidates. A synthesis subagent compares them and produces the profile, using a 2-of-3 agreement as the default threshold when three candidates are available. The CLI prepares inputs and records runs; the harness skills conduct the model work.
+
+Use `python -m core doctor` to see the current process stage and its next gate. See [Layer Profiles](../docs/Layer-Profiles.md).

@@ -1,29 +1,60 @@
 # CLI Reference
 
-Run `python -m core <command> --help` for command help. The flake package
-provides the same interface as `ca`.
+Run `python -m core <command> --help`; the flake package exposes the same
+interface as `ca`. Runtime ledgers and compile runs live under `$CA_HOME`.
 
 ## Doctor
 
-`python -m core doctor [--profile existential|operational] [--json] [--stamp]`
+`doctor [--stage interview|evidence|situations|compile|skills] [--profile P] [--json] [--stamp]`
 
-Checks checkout and CA home, profile content and tool specs, compiled artifact
-freshness, stored skills, and ledger summary. It suggests the next skill or
-command for missing/stale items. `--json` emits structured findings;
-`--stamp` prints the current compile stamp. Doctor exits 1 when any finding
-is MISSING or STALE, and 0 otherwise.
+Stages are process gates. Overall mode reports every gate, current stage, next
+skill, corrupt evidence/situation ledger line counts, and the compile stamp.
+`--stage S` reports only that gate and exits 0 only when it passes. Next steps
+name `.agents/skills/<skill>` and remind the main agent to gate with
+`doctor --stage <stage>`. Thresholds are constants in `core/doctor.py`.
+
+## Evidence
+
+- `evidence template`
+- `evidence add [FILE|-]` accepts one JSON object or a list; stdin is default.
+- `evidence list [--profile P] [--unlinked] [--json]`
+- `evidence show ID`
+- `evidence check [ID ...]`
+
+Evidence is append-only at `$CA_HOME/ledger/evidence.jsonl`. Local file sources
+must contain the quote verbatim after whitespace normalization; line locators
+use `path:LINE` or `path:START-END`. Non-file locators are unverified. Duplicate
+current claims are rejected; revisions use `supersedes`.
 
 ## Situations
 
-- `situation template`: print a record skeleton.
-- `situation add [FILE|-]`: validate JSON and append it; stdin is the default.
+- `situation template`
+- `situation add [FILE|-]`
 - `situation list [--min-grade G] [--profile P] [--json]`
 - `situation show ID`
 - `situation handoff [--min-grade G] [--limit N] [--profile P] [--output FILE]`
 
-Grades are computed from evidence. Handoff defaults to grade 2. The ledger is
-stored at `$CA_HOME/ledger/situations.jsonl`.
+Compass directions hold evidence IDs, not copied quotes. IDs must refer to
+current evidence. Optional `skills` associates skills with a situation. Grades
+are computed from linked IDs: grade 2 needs South, three evidenced directions,
+and three total IDs; grade 3 needs all directions, two South IDs, and six total.
+Show and handoff expand IDs into their source and quote.
 
-## Profiles
+## Compile and alignment
 
-`python -m core list-profiles` prints registered profile names.
+- `compile prepare --profile P`
+- `compile synthesize --profile P [--run ID]`
+- `alignment-spec skeleton [--output FILE]`
+- `alignment-spec build --cues FILE`
+
+Prepare writes `draft-prompt.md` in a new `$CA_HOME/compile/P/<run-id>/`.
+Add at least two `candidate-<label>.md` files there before synthesis.
+Alignment skeleton creates editable cue JSON; build validates all ten cues and
+writes the stamped alignment spec.
+
+## Skills and profiles
+
+- `skill list [--json]`
+- `skill review SLUG`
+- `skill diff SLUG FILE`
+- `python -m core list-profiles`

@@ -1,8 +1,10 @@
 # Documentation
 
 The project purpose and constraints are in [STRATEGY.md](../STRATEGY.md).
-Cognitive-Assistant runs inside a harness: skills guide the agent, while the
-CLI keeps a situation ledger and diagnoses missing or stale inputs.
+Cognitive-Assistant runs inside a harness: `.agents/skills/` runs and gates the
+loop, while the CLI manages evidence and situation ledgers, ensemble compile
+preparation and synthesis, alignment-spec rendering, skill review and diff,
+and stage health. The CLI makes no model calls.
 
 Start with [Overview](Overview.md), then [Getting Started](Getting-Started.md).
 
@@ -10,7 +12,7 @@ Start with [Overview](Overview.md), then [Getting Started](Getting-Started.md).
 | --- | --- |
 | [Overview](Overview.md) | The interview, situation, compile and doctor flows |
 | [Getting Started](Getting-Started.md) | Harness setup and workflow scenarios |
-| [CLI Reference](CLI-and-Command-Reference.md) | Current `doctor`, `situation` and profile-list commands |
+| [CLI Reference](CLI-and-Command-Reference.md) | Evidence, situations, compile, alignment spec, skills, doctor and profile commands |
 | [Layer Profiles](Layer-Profiles.md) | Profile metadata and adding a profile |
 | [Skills System](Skills-System.md) | Skill store and workflow skills |
 | [Alignment Artifacts](Alignment-Artifacts.md) | Compiled artifacts and freshness stamp |

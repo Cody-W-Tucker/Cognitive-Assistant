@@ -1,6 +1,6 @@
 # Interview topic bank
 
-Use these as optional conversational probes, not a questionnaire. Pick one thread at a time and ground it in a recent example. The older profile questions are raw material; fault-seeking categories and wording have been omitted.
+Use as a conversational aid alongside the designed questions in `profiles/<profile>/questions.csv`. The CSV is the question set, including difficult topics; ask its questions as designed, one at a time. Adapt with a recent example and never ask the person to reframe real life positively. The agent finds strengths when compiling the profile.
 
 ## Translation of the person's words
 

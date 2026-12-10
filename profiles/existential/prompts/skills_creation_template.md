@@ -10,7 +10,9 @@ The generated skills should not merely restate or segment the profile. They shou
 A good skill is not a topic bucket. It is a reusable reasoning advantage derived from the user.
 
 <input_profile_groups>
-Read the existential profile sections declared for each skill in declared-skills.md.
+Read the existential profile material supplied for this run. Skills are
+judgment calls: create only atomic, reusable capabilities supported by evidence,
+not a required menu or one skill per heading.
 </input_profile_groups>
 
 <core_principles>
@@ -175,3 +177,8 @@ Before producing the final JSON, verify:
 7. The set preserves the strongest forecasting, signal-reading, and success-calibration gains from the old system-prompt path without recreating a universal baseline prompt.
 </quality_bar>
 </task>
+
+
+## Selection guidance
+
+Treat skills as judgment calls, not a required menu. Create only atomic, reusable capabilities where the profile gives enough evidence; keep overlapping guidance together only when it has the same activation condition. A skill may use `invocation: human` when it is intended for explicit human invocation rather than automatic loading.

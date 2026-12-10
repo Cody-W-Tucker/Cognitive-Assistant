@@ -6,22 +6,20 @@ Full documentation for the Cognitive-Assistant project is in `docs/` (index:
 ## Layout
 
 The repo runs inside an agent harness and never becomes one (see `STRATEGY.md`).
-The harness agent gathers and presents context and does all model work through
-the skills in `workspaces/skills/workflow/` (`persona-interview`,
-`situation-compass`, `persona-compile`). The Python CLI only keeps the
-situation ledger (storage and evidence grade) and runs `doctor`, which tells
-the agent what is missing or stale and which skill to run next. Do not add
-model calls, session or harness-store readers, external-service integrations,
-schedulers, or generation stages here; express new work as a skill, and add
-code only for deterministic bookkeeping or checks `doctor` can report.
+The harness agent runs the loop through `.agents/skills/`: `persona-workflow`
+orchestrates, delegates bounded stages to subagents, and gates each stage with
+`doctor`. The Python CLI makes no model calls. It keeps evidence and situation
+ledgers, prepares and synthesizes ensemble compile runs, renders the alignment
+spec, reviews and diffs shipped skills, and reports stage health.
 
 ```
-core/                 CLI (cli.py), situation ledger (situations.py), doctor (doctor.py),
-                      profile registry (config.py), paths (paths.py), skill validation
-                      (skill_engine.py)
-workspaces/<name>/    data/ (gitignored, interview notes) and artifacts/ per profile
-workspaces/skills/    the skill store; workflow/ holds the skills that run the project
-workspaces/alignment/ SOUL, interaction posture, alignment spec (compiled, stamped)
+core/                 CLI, evidence/situation ledgers, compile prep, alignment rendering,
+                      skill review, stage-gated doctor
+.agents/skills/       loop skills: orchestrator and bounded stage skills
+profiles/<name>/      committed prompts, questionnaires, and process material
+workspaces/<name>/    delivered artifacts and gitignored local data
+workspaces/skills/    shipped skills; workflow/ holds shipped skills only
+workspaces/alignment/ delivered SOUL, interaction posture, alignment spec
 checks/               Playbook rules, rule fixtures, and encoding check
 ```
 
@@ -54,16 +52,15 @@ UPPER_CASE for constants.
 
 **Sessions and context:** the repo reads no harness sessions. Skills tell the
 harness agent to search sessions and notes with whatever its harness provides;
-evidence enters the repo only as situation records (`python -m core situation
-add`). No harness gets special treatment: skills name capabilities, never one
-harness's tools.
+evidence is recorded with `python -m core evidence add` and linked from
+situations with `python -m core situation add`. No harness gets special
+treatment: skills name capabilities, never one harness's tools.
 
-**Profiles:** each profile is declared once in `core/config.py` as a
-`LayerProfile` (workspace paths derive from its name, plus the required
-`human_profile.md` headings `doctor` checks). Shared locations (skill store,
-alignment artifacts, CA home) are in `core/paths.py`. To add a profile, declare
-and register it there, then teach `persona-interview` and `persona-compile`
-its headings and outputs. See `docs/Layer-Profiles.md`.
+**Profiles:** each profile is declared once in `core/config.py` by name and
+paths. Shared locations (skill store, alignment artifacts, CA home) are in
+`core/paths.py`. To add a profile, declare and register it there, add its
+process material under `profiles/`, and update relevant `.agents/skills/`
+guidance. See `docs/Layer-Profiles.md`.
 
 ## Making changes
 

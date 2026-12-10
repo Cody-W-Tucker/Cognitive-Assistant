@@ -1,0 +1,3 @@
+# Alignment cues compilation
+
+Read the complete skill store and `workspaces/alignment/artifacts/SOUL.md` and `INTERACTION_POSTURE.md`. Run `python -m core alignment-spec skeleton` to obtain the cues JSON. For each checklist item, fill `satisfied` and `failed` with concrete cues, `fix` with a concise correction, and `skills` with the relevant skill slugs. Keep the JSON structure and all ten items intact. Then run `python -m core alignment-spec build --cues FILE` using the completed cues file. The CLI renders the verifier preamble, checklist, coverage table, scoring/output format, and stamp; do not reproduce those static sections in this prompt or edit the generated artifact by hand.

@@ -1,0 +1,14 @@
+# Operational Profile
+
+This profile captures work practices and operational judgment in
+`questions.csv` and its prompt material. Its questionnaire is used as designed;
+the agent finds and writes the positive guidance when compiling the profile.
+
+The operational process is run by skills in `.agents/skills/`. Delivered
+profile artifacts and tool skills live under `workspaces/operational/` and
+`workspaces/skills/tools/`. The supported operational tool skills are memory
+and tasks; their generic contracts are in `prompts/memory.md` and
+`prompts/tasks.md`.
+
+See [Layer Profiles](../../docs/Layer-Profiles.md) and
+[Workspaces and Generated Artifacts](../../docs/Workspaces-and-Generated-Artifacts.md).

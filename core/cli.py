@@ -9,6 +9,10 @@ from typing import Sequence
 
 from core.config import list_profiles
 from core.situations import add_parsers as add_situation_parsers
+from core.evidence import add_parsers as add_evidence_parsers
+from core.compile import add_parsers as add_compile_parsers
+from core.alignment_spec import add_parsers as add_alignment_parsers
+from core.skills_cli import add_parsers as add_skill_parsers
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -17,6 +21,10 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
     add_situation_parsers(subparsers)
+    add_evidence_parsers(subparsers)
+    add_compile_parsers(subparsers)
+    add_alignment_parsers(subparsers)
+    add_skill_parsers(subparsers)
     from core.doctor import add_parser
 
     add_parser(subparsers)
@@ -29,8 +37,11 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
-    if args.command == "situation":
-        args.func(args)
+    if args.command in {"situation", "evidence", "compile", "alignment-spec", "skill"}:
+        try:
+            args.func(args)
+        except (OSError, ValueError) as error:
+            raise SystemExit(f"{args.command}: {error}") from error
         return 0
     if args.command == "doctor":
         from core.doctor import handle_doctor

@@ -1,22 +1,23 @@
-# Workspaces and Artifacts
+# Workspaces and Generated Artifacts
+
+The repository keeps process, workflow, and delivered outputs separate:
+
+- [`profiles/`](../profiles/README.md) holds committed questionnaires, prompts, and profile intent. See the [existential](../profiles/existential/README.md), [operational](../profiles/operational/README.md), and [alignment](../profiles/alignment/README.md) READMEs.
+- `.agents/skills/` holds the skills that run the process.
+- `workspaces/` holds delivered artifacts and local data:
 
 ```text
 workspaces/
   <profile>/
-    artifacts/human_profile.md       interview source
-    artifacts/tool_specs/            compiled operational specs
+    artifacts/human_profile.md
     data/                             gitignored interview notes
-  skills/<category>/<slug>/SKILL.md   workflow and profile skills
+  skills/<category>/<slug>/SKILL.md   delivered skills
   alignment/artifacts/
     SOUL.md
     INTERACTION_POSTURE.md
     alignment_spec.md
 ```
 
-Profile content and compiled artifacts live in the repository. Runtime
-situation records live separately at `$CA_HOME/ledger/situations.jsonl`;
-`CA_HOME` defaults under `$XDG_DATA_HOME/cognitive-assistant`.
+Operational tool skills are delivered at `workspaces/skills/tools/<tool>/SKILL.md`. Runtime situation records live separately at `$CA_HOME/ledger/`; `CA_HOME` defaults under `$XDG_DATA_HOME/cognitive-assistant`.
 
-The profile interview notes are local data, not compiled inputs. Run
-`python -m core doctor` to see missing or stale profile, skill, tool-spec and
-alignment outputs. See [Situations and Compass](Situations-and-Compass.md).
+Use `python -m core doctor` to see missing or stale outputs and the next process gate. See [Situations and Compass](Situations-and-Compass.md).

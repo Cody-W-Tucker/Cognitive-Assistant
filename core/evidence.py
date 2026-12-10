@@ -1,0 +1,156 @@
+"""Append-only, quote-checked evidence ledger."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import uuid
+from pathlib import Path
+from typing import Any
+
+from core import paths
+from core.config import list_profiles
+
+def ledger_path() -> Path:
+    return paths.ca_home() / "ledger" / "evidence.jsonl"
+
+def template() -> dict[str, Any]:
+    return {"profile": None, "claim": "", "source": "", "quote": "", "model": ""}
+
+def current_records() -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for row in paths.read_jsonl(ledger_path()):
+        if isinstance(row, dict) and isinstance(row.get("id"), str):
+            rows.append(row)
+    removed = {row.get("supersedes") for row in rows}
+    return [row for row in rows if row["id"] not in removed]
+
+def _local_source(source: str) -> tuple[Path, int | None, int | None] | None:
+    if source.startswith(("http://", "https://")):
+        return None
+    match = re.fullmatch(r"(.+):(\d+)(?:-(\d+))?", source)
+    path_text = match.group(1) if match else source
+    path = Path(path_text).expanduser()
+    if path.is_absolute():
+        if not path.exists():
+            return (path, None, None)
+        return (path, int(match.group(2)) if match else None, int(match.group(3)) if match and match.group(3) else None)
+    candidate = paths.REPO_ROOT / path
+    if candidate.exists() or match or "/" in path_text or path_text.startswith(".") or bool(path.suffix):
+        return (candidate, int(match.group(2)) if match else None, int(match.group(3)) if match and match.group(3) else None)
+    return None
+
+def verify(source: str, quote: str) -> bool:
+    local = _local_source(source)
+    if local is None:
+        return False
+    path, start, end = local
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError as error:
+        raise ValueError(f"local source does not exist or cannot be read: {path}") from error
+    selected = lines[max(0, (start or 1) - 1):end] if start else lines
+    def normalize(value: str) -> str:
+        return " ".join(value.split())
+    if normalize(quote) not in normalize("\n".join(selected)):
+        raise ValueError(f"quote not found verbatim in {source}")
+    return True
+
+def validate(record: Any) -> dict[str, Any]:
+    if not isinstance(record, dict):
+        raise ValueError("record must be a JSON object")
+    if record.get("profile") not in (None, *list_profiles()):
+        raise ValueError("profile must be a registered profile or null")
+    claim = record.get("claim")
+    if not isinstance(claim, str) or "\n" in claim or len(claim) > 300:
+        raise ValueError("claim must be a single line of at most 300 characters")
+    for key in ("source", "quote"):
+        if not isinstance(record.get(key), str) or not record[key].strip():
+            raise ValueError(f"{key} must be a non-empty string")
+    if "model" in record and not isinstance(record["model"], str):
+        raise ValueError("model must be a string")
+    return record
+
+def add(record: Any) -> list[dict[str, Any]]:
+    inputs = record if isinstance(record, list) else [record]
+    current = current_records()
+    existing = {(r.get("claim"), r.get("source"), r.get("quote")) for r in current}
+    created = []
+    for value in inputs:
+        row = validate(value)
+        replacement = row.get("supersedes")
+        if replacement and replacement not in {r["id"] for r in current}:
+            raise ValueError(f"supersedes is not a current id: {replacement}")
+        key = (row["claim"], row["source"], row["quote"])
+        if key in existing:
+            raise ValueError("duplicate current evidence")
+        row = dict(row)
+        row["verified"] = verify(row["source"], row["quote"])
+        row["id"] = str(uuid.uuid4())
+        row["created_at"] = paths.utc_now()
+        created.append(row)
+        existing.add(key)
+    paths.append_jsonl(ledger_path(), created)
+    return created
+
+def add_parsers(subparsers: argparse._SubParsersAction[Any]) -> None:
+    parser = subparsers.add_parser("evidence")
+    commands = parser.add_subparsers(dest="evidence_command", required=True)
+    commands.add_parser("template").set_defaults(func=handle_template)
+    command = commands.add_parser("add")
+    command.add_argument("file", nargs="?", default="-")
+    command.set_defaults(func=handle_add)
+    command = commands.add_parser("list")
+    command.add_argument("--profile", choices=list_profiles())
+    command.add_argument("--unlinked", action="store_true")
+    command.add_argument("--json", action="store_true")
+    command.set_defaults(func=handle_list)
+    command = commands.add_parser("show")
+    command.add_argument("id")
+    command.set_defaults(func=handle_show)
+    command = commands.add_parser("check")
+    command.add_argument("ids", nargs="*")
+    command.set_defaults(func=handle_check)
+
+def handle_template(_args: argparse.Namespace) -> None:
+    print(json.dumps(template(), indent=2))
+
+def handle_add(args: argparse.Namespace) -> None:
+    try:
+        content = sys.stdin.read() if args.file == "-" else Path(args.file).read_text(encoding="utf-8")
+        for row in add(json.loads(content)):
+            print(f"{row['id']} verified={str(row['verified']).lower()}")
+    except (OSError, ValueError, json.JSONDecodeError) as error:
+        raise SystemExit(f"evidence add: {error}") from error
+
+def handle_list(args: argparse.Namespace) -> None:
+    rows = current_records()
+    if args.profile:
+        rows = [row for row in rows if row.get("profile") == args.profile]
+    if args.unlinked:
+        from core.situations import linked_evidence_ids
+        linked = linked_evidence_ids()
+        rows = [row for row in rows if row["id"] not in linked]
+    print(json.dumps(rows, indent=2) if args.json else "\n".join(f"{r['id']} {r.get('profile') or '-'} verified={r.get('verified')}: {r['claim']}" for r in rows))
+
+def handle_show(args: argparse.Namespace) -> None:
+    row = next((item for item in current_records() if item.get("id") == args.id), None)
+    if row is None:
+        raise SystemExit(f"evidence show: id not found: {args.id}")
+    print(json.dumps(row, indent=2))
+
+def handle_check(args: argparse.Namespace) -> None:
+    selected = [row for row in current_records() if not args.ids or row["id"] in args.ids]
+    failed = []
+    for row in selected:
+        try:
+            result = verify(row["source"], row["quote"])
+            row["verified"] = result
+            print(f"{row['id']} verified={str(result).lower()}")
+        except ValueError as error:
+            failed.append(row["id"])
+            print(f"{row['id']} FAILED: {error}")
+    if failed:
+        raise SystemExit(1)

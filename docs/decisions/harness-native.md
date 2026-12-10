@@ -34,3 +34,21 @@ workflow skills now replace those stages: persona-interview creates profile
 inputs, persona-compile creates artifacts, and doctor guides the agent through
 missing or stale work. This keeps the CLI focused on ledger storage, evidence
 grading and diagnostics, while model-dependent work stays with the harness.
+
+## 2026-12-10 review follow-up
+
+Evidence is the atomic layer under situations; a situation is a compass cluster
+of evidence IDs. The doctor gates process stages rather than mandating a fixed
+shape for final outputs. Stage subagents do bounded work, while the main agent
+owns the gates between stages.
+
+Ensemble drafting and synthesis remain in the compile process. The CLI prepares
+the draft and synthesis prompts deterministically; models do the drafting and
+synthesis in the harness. The CLI also renders the alignment spec, and skill
+enhancement and tool skills remain part of the delivered system. Skills may use
+`invocation: human` when explicit invocation is appropriate.
+
+The `profiles/` directory is restored as committed process material. Its
+questionnaires are restored as designed: shadow integration and failure modes
+are the edge the project pushes; the agent finds the positive when writing the
+profile rather than asking the person to invert real life into a positive.

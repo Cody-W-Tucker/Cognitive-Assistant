@@ -5,18 +5,15 @@ guidance survives the next model. See [STRATEGY.md](STRATEGY.md).
 
 ## Run it in a harness
 
-Load Agent Skills from `workspaces/skills/` or use the flake's
-`lib.artifacts.skills`. The harness agent uses three workflow skills:
+Load loop skills from `.agents/skills/` and shipped skills from
+`workspaces/skills/` (also available through the flake's
+`lib.artifacts.skills`). `persona-workflow` orchestrates the process, delegates
+bounded stages to subagents, and gates each stage with the CLI doctor.
 
-- `persona-interview` creates profile evidence.
-- `situation-compass` investigates and records situations.
-- `persona-compile` turns profiles and eligible situations into persona
-  artifacts.
-
-The CLI has two main functions: `python -m core doctor` reports what is missing
-or stale and suggests the next step; `python -m core situation ...` manages the
-append-only evidence ledger and downstream handoff. The same CLI is packaged as
-`ca`.
+The stdlib-only CLI makes no model calls. It manages evidence and situation
+ledgers, prepares and synthesizes ensemble compile runs, renders the alignment
+spec, reviews and diffs shipped skills, and gates process stages. Run
+`python -m core --help` (or installed `ca --help`) for all commands.
 
 ## Flake outputs
 

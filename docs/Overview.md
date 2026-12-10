@@ -6,28 +6,27 @@ them replayable across models. See [STRATEGY.md](../STRATEGY.md) for its purpose
 ## Flow
 
 ```text
-persona-interview skill -> workspaces/<profile>/artifacts/human_profile.md
-                                     |
-                          persona-compile skill
-                                     v
-       SOUL.md, INTERACTION_POSTURE.md, profile skills, tool specs,
-                              alignment_spec.md
+.agents/skills/persona-workflow -> stage subagents -> CLI stage gates
+  interview -> evidence -> situations -> ensemble compile
+  skills / alignment spec -----------------------> delivered artifacts
 
-situation-compass skill -> situation ledger -> compile / handoff
-doctor command          -> missing or stale inputs and next skill
+evidence ledger -> situation compass clusters -> handoff
 ```
 
-The harness agent gathers context and compiles artifacts; the CLI performs
-deterministic situation bookkeeping and diagnostics. Situations below grade 2
-stay out of handoff. Compile stamps let `doctor` detect when inputs have changed.
+The CLI makes no model calls. It manages evidence and situation ledgers,
+prepares and synthesizes ensemble runs, renders the alignment spec, reviews and
+diffs shipped skills, and gates stages through `doctor`. Situations below grade
+2 stay out of handoff.
 
 ## Layout
 
-- `core/`: CLI, profiles, paths, ledger and doctor.
-- `workspaces/<profile>/`: profile artifacts and gitignored interview notes.
-- `workspaces/skills/`: workflow and profile skills.
+- `.agents/skills/`: loop orchestrator and bounded stage skills.
+- `profiles/<name>/`: committed prompts, questionnaires, and process material.
+- `core/`: deterministic CLI operations, profile registry, paths, ledgers and doctor.
+- `workspaces/<profile>/`: delivered artifacts and gitignored local data.
+- `workspaces/skills/`: shipped skills.
 - `workspaces/alignment/artifacts/`: compiled shared artifacts.
-- `$CA_HOME/ledger/`: append-only situation records.
+- `$CA_HOME/ledger/`: append-only evidence and situation records; compile run inputs.
 - `checks/`: project checks.
 
 See [Getting Started](Getting-Started.md) for the agent workflow.

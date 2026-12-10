@@ -22,6 +22,8 @@ REPO_ROOT = (
     .expanduser()
     .resolve()
 )
+PROFILES_DIR = REPO_ROOT / "profiles"
+ALIGNMENT_PROMPTS_DIR = PROFILES_DIR / "alignment" / "prompts"
 SKILLS_DIR = REPO_ROOT / "workspaces" / "skills"
 ALIGNMENT_ARTIFACTS_DIR = REPO_ROOT / "workspaces" / "alignment" / "artifacts"
 BOOTSTRAP_SOUL_PATH = ALIGNMENT_ARTIFACTS_DIR / "SOUL.md"

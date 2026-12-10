@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from core.config import list_profiles
+from core.evidence import current_records as current_evidence
 from core.paths import append_jsonl, atomic_write, ca_home, read_jsonl, utc_now
 
 DIRECTIONS = ("north", "west", "east", "south")
@@ -42,7 +43,7 @@ def template() -> dict[str, Any]:
     }
 
 
-def validate(record: Any) -> dict[str, Any]:
+def validate(record: Any) -> dict[str, Any]:  # noqa: C901, PLR0912
     if not isinstance(record, dict):
         raise ValueError("record must be a JSON object")
     required = ("profile", "summary", "translation", "compass", "reason", "model")
@@ -64,17 +65,15 @@ def validate(record: Any) -> dict[str, Any]:
         evidence = value.get("evidence")
         if not isinstance(evidence, list):
             raise ValueError(f"{direction}.evidence must be a list")
-        for item in evidence:
-            if (
-                not isinstance(item, dict)
-                or not isinstance(item.get("source"), str)
-                or not isinstance(item.get("quote"), str)
-                or not item["source"].strip()
-                or not item["quote"].strip()
-            ):
-                raise ValueError(
-                    f"{direction} evidence items require string source and quote"
-                )
+        if any(not isinstance(item, str) for item in evidence):
+            raise ValueError(f"{direction}.evidence must contain evidence ids")
+    if "skills" in record and (not isinstance(record["skills"], list) or any(not isinstance(s, str) for s in record["skills"])):
+        raise ValueError("skills must be a list of skill slugs")
+    known = {row["id"] for row in current_evidence()}
+    for direction in DIRECTIONS:
+        for evidence_id in compass[direction]["evidence"]:
+            if evidence_id not in known:
+                raise ValueError(f"unknown current evidence id: {evidence_id}")
     if "supersedes" in record and (
         not isinstance(record["supersedes"], str) or not record["supersedes"].strip()
     ):
@@ -94,6 +93,23 @@ def grade(record: dict[str, Any]) -> int:
     if covered == 4 and south >= 2 and total >= 6:
         return 3
     return 2
+
+
+def linked_evidence_ids() -> set[str]:
+    return {item for row in current_records() for direction in DIRECTIONS
+            for item in row["compass"][direction]["evidence"]}
+
+
+def _expanded(row: dict[str, Any]) -> dict[str, Any]:
+    records = {item["id"]: item for item in current_evidence()}
+    result = dict(row)
+    result["compass"] = {
+        direction: {
+            **row["compass"][direction],
+            "evidence": [records[item] for item in row["compass"][direction]["evidence"] if item in records],
+        } for direction in DIRECTIONS
+    }
+    return result
 
 
 def _stored_record(row: dict[str, Any]) -> dict[str, Any]:
@@ -186,7 +202,7 @@ def handle_show(args: argparse.Namespace) -> None:
     row = next((item for item in rows if item.get("id") == args.id), None)
     if row is None:
         raise SystemExit(f"situation show: id not found: {args.id}")
-    print(json.dumps(row, indent=2))
+    print(json.dumps(_expanded(row), indent=2))
 
 
 def _handoff(args: argparse.Namespace) -> str:
@@ -242,7 +258,7 @@ def _handoff(args: argparse.Namespace) -> str:
             section = row["compass"][direction]
             lines.extend(["", f"### {direction.title()}", section["findings"]])
             lines.extend(
-                f"- {item['source']}: {item['quote']}" for item in section["evidence"]
+                f"- {item['source']}: {item['quote']}" for item in _expanded(row)["compass"][direction]["evidence"]
             )
     return "\n".join(lines) + "\n"
 

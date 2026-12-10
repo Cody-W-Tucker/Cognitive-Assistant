@@ -72,13 +72,13 @@ def validate_skill_document(
         raise ValueError(f"{label} {skill_name} is unexpectedly short")
     if extract_frontmatter_value(content, "name") != skill_name:
         raise ValueError(f"{label} {skill_name} is missing matching frontmatter name")
-    for key in ("description", "source_group"):
-        if extract_frontmatter_value(content, key) is None:
-            raise ValueError(
-                f"{label} {skill_name} is missing required {key} frontmatter"
-            )
-    if extract_frontmatter_value(content, "compatibility") != "opencode":
-        raise ValueError(f"{label} {skill_name} is missing opencode compatibility")
+    if extract_frontmatter_value(content, "description") is None:
+        raise ValueError(f"{label} {skill_name} is missing required description frontmatter")
+    invocation = extract_frontmatter_value(content, "invocation") or "agent"
+    if invocation not in {"agent", "human"}:
+        raise ValueError(f"{label} {skill_name} invocation must be agent or human")
+    if invocation == "human" and extract_frontmatter_value(content, "disable-model-invocation") != "true":
+        raise ValueError(f"{label} {skill_name} human invocation requires disable-model-invocation: true")
     for section in REQUIRED_SECTIONS:
         if section not in content:
             raise ValueError(f"{label} {skill_name} is missing '{section}' section")

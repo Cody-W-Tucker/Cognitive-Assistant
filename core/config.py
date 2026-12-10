@@ -13,9 +13,21 @@ class LayerProfile:
     """Paths and requirements that differ by persona profile."""
 
     name: str
-    required_headings: tuple[str, ...]
-    supported_tools: tuple[str, ...] = ()
-    skill_slugs: tuple[str, ...] = ()
+
+    @property
+    def profile_dir(self) -> Path:
+        return paths.PROFILES_DIR / self.name
+
+    @property
+    def prompts_dir(self) -> Path:
+        return self.profile_dir / "prompts"
+
+    @property
+    def questions_csv(self) -> Path:
+        return self.profile_dir / "questions.csv"
+
+    def prompt(self, name: str) -> str:
+        return (self.prompts_dir / name).read_text(encoding="utf-8")
 
     @property
     def workspace_dir(self) -> Path:
@@ -34,44 +46,8 @@ class LayerProfile:
         return self.artifacts_dir / "human_profile.md"
 
 
-EXISTENTIAL_PROFILE = LayerProfile(
-    name="existential",
-    required_headings=(
-        "Core Frame",
-        "High-Leverage Signals",
-        "Interpretation Rules",
-        "Success Conditions",
-        "Constraint Map",
-        "Growth / Trajectory",
-        "Counterpart Implications",
-        "Open Questions",
-    ),
-    skill_slugs=("mode-detection", "decision-calibration", "relational-orientation"),
-)
-OPERATIONAL_PROFILE = LayerProfile(
-    name="operational",
-    required_headings=(
-        "Core Frame",
-        "High-Leverage Signals",
-        "Salience Structure",
-        "Lived Thresholds",
-        "Breakdown and Repair",
-        "Quality Detection",
-        "Artifact Relation",
-        "Mode Shifts",
-        "Success Conditions",
-        "Tensions and Tradeoffs",
-        "Boundary Conditions",
-        "Counterpart Implications",
-    ),
-    supported_tools=("memory", "tasks"),
-    skill_slugs=(
-        "scope-framing",
-        "failure-recovery",
-        "complexity-reduction",
-        "boundary-handoff",
-    ),
-)
+EXISTENTIAL_PROFILE = LayerProfile(name="existential")
+OPERATIONAL_PROFILE = LayerProfile(name="operational")
 _PROFILES = {
     profile.name: profile for profile in (EXISTENTIAL_PROFILE, OPERATIONAL_PROFILE)
 }
