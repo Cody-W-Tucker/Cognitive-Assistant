@@ -33,16 +33,15 @@ python -m core --profile operational build-tool-specs
 python -m core --profile <name> health-check
 
 # Everything after ask-questions, for every profile
-python -m core update
+python -m core update [--skip-prompts --skip-tool-specs]
 
-# Improvement loop and living SOUL (state under CA home)
-python -m core improve-run [--headless [--auto]]
-python -m core improve-outcome [--since 70d --dry-run]   # score outcomes; dry run is the backtest
-python -m core improve-apply [--proposal <id> --decisions "e1=accepted e2=rejected:too-narrow"]
-python -m core improve-synthesize
-python -m core journal-compact
+# Situation ledger and review queue (state under CA home)
+python -m core situation template
+python -m core situation add [<file> | -]
+python -m core situation list [--min-grade 0|1|2|3 --profile <name> --json]
+python -m core situation show <id>
+python -m core situation handoff [--min-grade 0|1|2|3 --limit <n> --profile <name> --output <file>]
 python -m core review-queue [--dry-run]                  # refill the Langfuse review queue
-python -m core soul compile|status|rollback <n>|link <hermes-home>
 ```
 
 Full flag reference: `docs/CLI-and-Command-Reference.md`.
@@ -55,8 +54,7 @@ fail with a clear error rather than silently no-op.
 profile folder the profile no longer declares. Manual imports live under
 purpose categories like `workspaces/skills/workflow/<skill>/SKILL.md`.
 `build-translation-layer` reads from both profiles and writes the orchestrator
-translation layer (`INTERACTION_POSTURE.md` and `SOUL.md`, plus
-`absorbed.json` naming the lineage records it took in) to
+translation layer (`INTERACTION_POSTURE.md` and `SOUL.md`) to
 `workspaces/alignment/artifacts/`.
 `build-alignment-spec` reads unified skills and writes the alignment spec.
 `update` runs `build-prompts`, `build-skills` and (where supported)
