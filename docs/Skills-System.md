@@ -12,7 +12,7 @@ Each shipped skill in `workspaces/skills/` requires `name` and a `description`
 that starts with "Use " and states when to load the skill (enforced by
 `core/skill_engine.py`). The description is what a harness reads to decide
 whether to load a skill, so it carries the trigger; the body says what to do.
-Loop skills in `.agents/skills/` follow the same rule.
+Persona loop skills in `.agents/skills/` follow the same rule.
 
 Optional `invocation: agent|human` defaults to `agent`;
 human-invoked skills must also set `disable-model-invocation: true`. Optional
