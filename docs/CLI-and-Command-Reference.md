@@ -48,7 +48,7 @@ Show and handoff expand IDs into their source and quote.
 - `alignment-spec build --cues FILE`
 
 Prepare writes `draft-prompt.md` in a new `$CA_HOME/compile/P/<run-id>/`.
-Add at least two `candidate-<label>.md` files there before synthesis.
+Add at least three `candidate-<label>.md` files there before synthesis.
 Alignment skeleton creates editable cue JSON; build validates all ten cues and
 writes the stamped alignment spec.
 

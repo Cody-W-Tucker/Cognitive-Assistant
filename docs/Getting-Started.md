@@ -35,7 +35,7 @@ Drive the observable workflows with disposable state:
   `situation template/add/list/show/handoff`; malformed or unverified local
   quotes are handled as specified in the [CLI reference](CLI-and-Command-Reference.md).
 - Compile ensemble: `compile prepare --profile P` writes a draft prompt;
-  provide at least two candidates and run `compile synthesize`.
+  provide at least three candidates and run `compile synthesize`.
 - Alignment spec: create cues with `alignment-spec skeleton`, then validate and
   render with `alignment-spec build --cues FILE`.
 - Skills: `skill list`, `skill review SLUG`, and `skill diff SLUG FILE` report

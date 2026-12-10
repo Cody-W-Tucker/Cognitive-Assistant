@@ -19,11 +19,24 @@ def ledger_path() -> Path:
 def template() -> dict[str, Any]:
     return {"profile": None, "claim": "", "source": "", "quote": "", "model": ""}
 
+def _stored_record(row: dict[str, Any]) -> dict[str, Any]:
+    validate(row)
+    if not isinstance(row.get("id"), str) or not row["id"].strip():
+        raise ValueError("stored record requires string id")
+    if not isinstance(row.get("created_at"), str) or not row["created_at"].strip():
+        raise ValueError("stored record requires string created_at")
+    return row
+
 def all_records() -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for row in paths.read_jsonl(ledger_path()):
-        if isinstance(row, dict) and isinstance(row.get("id"), str):
-            rows.append(row)
+        if not isinstance(row, dict):
+            continue
+        try:
+            _stored_record(row)
+        except ValueError:
+            continue
+        rows.append(row)
     return rows
 
 def current_records() -> list[dict[str, Any]]:

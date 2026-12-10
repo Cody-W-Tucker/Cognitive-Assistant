@@ -10,7 +10,9 @@ from typing import Any
 from core import paths, skill_engine
 from core.config import all_profiles, list_profiles
 from core.evidence import current_records as evidence_records, ledger_path as evidence_path, verify
+from core.evidence import _stored_record as _stored_evidence
 from core.situations import DIRECTIONS, current_records as situation_records, grade, ledger_path as situation_path
+from core.situations import _stored_record as _stored_situation
 
 STAGES = ("interview", "evidence", "situations", "compile", "skills")
 MIN_EVIDENCE_PER_PROFILE = 3
@@ -32,7 +34,7 @@ def current_stamp() -> str:
     values = dict(profile_hashes)
     return f"<!-- ca-compiled: existential={values.get('existential', 'none')} operational={values.get('operational', 'none')} ledger={ledger_hash} -->"
 
-def _corrupt(path: Any) -> int:
+def _corrupt(path: Any, is_valid: Any = None) -> int:
     try:
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
@@ -41,9 +43,15 @@ def _corrupt(path: Any) -> int:
     for line in lines:
         try:
             row = json.loads(line)
-            if not isinstance(row, dict) or not row.get("id"):
-                count += 1
         except ValueError:
+            count += 1
+            continue
+        if is_valid is not None:
+            try:
+                is_valid(row)
+            except ValueError:
+                count += 1
+        elif not isinstance(row, dict) or not row.get("id"):
             count += 1
     return count
 
@@ -61,7 +69,7 @@ def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:  # n
             details.append("interview notes present for all selected profiles" if healthy else "missing/non-empty notes: " + ", ".join(missing))
         elif stage == "evidence":
             for p in profiles:
-                rows = [r for r in evidence if r.get("profile") == p.name]
+                rows = [r for r in evidence if r.get("profile") in (None, p.name)]
                 failed = 0
                 for row in rows:
                     try:
@@ -128,7 +136,7 @@ def handle_doctor(args: argparse.Namespace) -> int:
             elif not row["healthy"]:
                 blocked = True
     selected = [r for r in rows if args.stage is None or r["stage"] == args.stage]
-    corrupt = {"evidence": _corrupt(evidence_path()), "situations": _corrupt(situation_path())}
+    corrupt = {"evidence": _corrupt(evidence_path(), _stored_evidence), "situations": _corrupt(situation_path(), _stored_situation)}
     if args.json:
         print(json.dumps({"current_stage": current, "stages": selected, "corrupt_lines": corrupt, "stamp": stamp}, indent=2))
     else:

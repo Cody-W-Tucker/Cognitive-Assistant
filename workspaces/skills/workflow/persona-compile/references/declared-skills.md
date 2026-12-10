@@ -15,7 +15,7 @@ Compile each listed skill under `workspaces/skills/<profile>/<slug>/SKILL.md` fr
 - `complexity-reduction` (`group-3`): Quality Detection; Artifact Relation; Success Conditions.
 - `boundary-handoff` (`group-4`): Tensions and Tradeoffs; Boundary Conditions; Counterpart Implications.
 
-See `skills-existential.md` and `skills-operational.md` for synthesis guidance. Create exactly the declared skills, at least one per declared group. Skills are conditional capabilities, not profile summaries.
+See `profiles/existential/prompts/skills_creation_template.md` and `profiles/operational/prompts/skills_creation_template.md` for synthesis guidance. Create exactly the declared skills, at least one per declared group. Skills are conditional capabilities, not profile summaries.
 
 ## Operational tools
 
@@ -24,7 +24,7 @@ Create exactly one spec for each supported tool:
 - `memory.md`: Memory agent for durable continuity and retrieval.
 - `tasks.md`: Task agent for capturing, shaping, and retrieving commitments.
 
-Use `tool-specs.md` for output requirements and `memory.md` / `tasks.md` for generic tool contracts.
+Use `profiles/operational/prompts/tool_specs_creation_template.md` for output requirements and `profiles/operational/prompts/memory.md` / `profiles/operational/prompts/tasks.md` for generic tool contracts.
 
 ## Profile section contracts
 

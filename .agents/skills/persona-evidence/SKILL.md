@@ -14,5 +14,5 @@ Do not infer unsupported claims, turn paraphrase into a quotation, collect unspe
 2. For each record assert exactly one claim you are fully certain of. Keep the claim a single line of at most 300 characters.
 3. Preserve a verbatim quote and precise locator. Prefer `path:START-END`; use a session identifier or URL when no local file locator exists. Never fabricate a locator or quote.
 4. Create records from `python -m core evidence template`, then add with `python -m core evidence add FILE` (or `-` for JSON on stdin). Include the profile when known and the model label when available.
-5. Run `python -m core evidence check` and correct or remove invalid candidates. Run `python -m core doctor --stage evidence --profile <profile>`; iterate until it passes. Do not invent records to meet the threshold.
+5. Run `python -m core evidence check` and supersede invalid candidates via a new `evidence add`. Run `python -m core doctor --stage evidence --profile <profile>`; iterate until it passes. Do not invent records to meet the threshold.
 6. Return only evidence IDs and counts, including verified/unverified totals and whether the doctor gate passed. Do not relay raw transcripts.
