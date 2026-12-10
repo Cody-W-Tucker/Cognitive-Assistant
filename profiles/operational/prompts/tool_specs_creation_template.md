@@ -15,7 +15,7 @@ Read workspaces/operational/artifacts/human_profile.md.
 </input_profile>
 
 <generic_tool_examples>
-Read the matching generic contract in references/memory.md or references/tasks.md.
+Read the matching generic contract in profiles/operational/prompts/memory.md or profiles/operational/prompts/tasks.md.
 </generic_tool_examples>
 
 <goal>

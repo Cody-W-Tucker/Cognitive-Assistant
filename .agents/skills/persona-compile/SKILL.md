@@ -17,6 +17,6 @@ Do not interview the person, collect evidence, invent profile claims, skip indep
 5. Create profile skills using `profiles/P/prompts/skills_creation_template.md`. Skills are atomic judgment calls. For a skill best invoked by the person (for example, emotional candor), set `invocation: human` and `disable-model-invocation: true` so it is not auto-loaded and does not impose an unsuitable approach.
 6. For operational profile tool skills, use `profiles/operational/prompts/tool_specs_creation_template.md`; write each at `workspaces/skills/tools/<tool>/SKILL.md` with `tool: <tool>` frontmatter.
 7. Generate alignment checklist cues only with `python -m core alignment-spec skeleton [--output FILE]`. Dispatch a bounded subagent to fill the cues from the whole skill store. Build only with `python -m core alignment-spec build --cues FILE`.
-8. Run `python -m core doctor --stamp`, then gate with `python -m core doctor --stage compile` and `python -m core doctor --stage skills`. Repair any reported issues and rerun gates.
+8. Run `python -m core doctor --stamp` and replace any existing `<!-- ca-compiled: ... -->` stamp in SOUL.md, INTERACTION_POSTURE.md, and alignment_spec.md with the printed stamp so each file carries exactly one stamp as its last line, then gate with `python -m core doctor --stage compile` and `python -m core doctor --stage skills`. Repair any reported issues and rerun gates.
 
 Return artifact paths, candidate labels, and both gate results. Keep raw source material and draft deliberations in the run directory, not the main agent handoff.
