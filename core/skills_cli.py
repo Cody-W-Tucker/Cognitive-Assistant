@@ -44,9 +44,13 @@ def handle_review(args: argparse.Namespace) -> None:
     content = path.read_text(encoding="utf-8")
     try:
         skill_engine.validate_skill_document(args.slug, content)
-        print("Validation: PASS")
+        validation_error = None
     except ValueError as error:
-        print(f"Validation: FAIL: {error}")
+        validation_error = error
+    if validation_error is None:
+        print("Validation: PASS")
+    else:
+        print(f"Validation: FAIL: {validation_error}")
     print(content)
     linked: set[str] = set()
     for row in situations():
@@ -61,6 +65,8 @@ def handle_review(args: argparse.Namespace) -> None:
     for row in current_records():
         if row["id"] in linked:
             print(f"Evidence: {row['id']} {row['claim']} [{row['source']}]")
+    if validation_error is not None:
+        raise SystemExit(f"Validation: FAIL: {validation_error}")
 
 def handle_diff(args: argparse.Namespace) -> None:
     path = skill_engine.find_skill(args.slug)

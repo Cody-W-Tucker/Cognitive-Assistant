@@ -55,7 +55,24 @@ def _corrupt(path: Any, is_valid: Any = None) -> int:
             count += 1
     return count
 
-def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:  # noqa: C901, PLR0912, PLR0915
+def _interview_gate(profiles: list[Any]) -> tuple[bool, str]:
+    missing = [p.name for p in profiles if not (p.data_dir / "persona-interview-notes.md").is_file() or not (p.data_dir / "persona-interview-notes.md").stat().st_size]
+    if missing:
+        return False, "missing/non-empty notes: " + ", ".join(missing)
+    return True, "interview notes present for all selected profiles"
+
+
+def _invalid_skills() -> list[str]:
+    invalid = []
+    for file in skill_engine.iter_skills():
+        try:
+            skill_engine.validate_skill_document(file.parent.name, file.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            invalid.append(f"{file}: {error}")
+    return invalid
+
+
+def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:
     profiles = [p for p in all_profiles() if profile_name is None or p.name == profile_name]
     evidence = evidence_records()
     situations = situation_records()
@@ -64,9 +81,8 @@ def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:  # n
         details: list[str] = []
         healthy = True
         if stage == "interview":
-            missing = [p.name for p in profiles if not (p.data_dir / "persona-interview-notes.md").is_file() or not (p.data_dir / "persona-interview-notes.md").stat().st_size]
-            healthy = not missing
-            details.append("interview notes present for all selected profiles" if healthy else "missing/non-empty notes: " + ", ".join(missing))
+            healthy, detail = _interview_gate(profiles)
+            details.append(detail)
         elif stage == "evidence":
             for p in profiles:
                 rows = [r for r in evidence if r.get("profile") in (None, p.name)]
@@ -101,12 +117,7 @@ def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:  # n
                 healthy &= stamped
             details.extend(checks)
         else:
-            invalid = []
-            for file in skill_engine.iter_skills():
-                try:
-                    skill_engine.validate_skill_document(file.parent.name, file.read_text(encoding="utf-8"))
-                except (OSError, ValueError) as error:
-                    invalid.append(f"{file}: {error}")
+            invalid = _invalid_skills()
             healthy = not invalid
             details.append("all skills validate" if healthy else "; ".join(invalid))
         results.append({"stage": stage, "status": "PASS" if healthy else "FAIL", "details": details, "healthy": healthy})

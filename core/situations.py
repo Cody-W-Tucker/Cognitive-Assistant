@@ -43,7 +43,28 @@ def template() -> dict[str, Any]:
     }
 
 
-def validate(record: Any, *, allow_superseded: bool = False) -> dict[str, Any]:  # noqa: C901, PLR0912
+def _validate_compass(compass: Any) -> None:
+    if not isinstance(compass, dict) or set(compass) != set(DIRECTIONS):
+        raise ValueError("compass must contain exactly north, west, east, south")
+    for direction in DIRECTIONS:
+        value = compass[direction]
+        if not isinstance(value, dict) or not isinstance(value.get("findings"), str):
+            raise ValueError(f"{direction} must contain string findings and evidence")
+        evidence = value.get("evidence")
+        if not isinstance(evidence, list):
+            raise ValueError(f"{direction}.evidence must be a list")
+        if any(not isinstance(item, str) for item in evidence):
+            raise ValueError(f"{direction}.evidence must contain evidence ids")
+
+
+def _validate_evidence_links(compass: dict[str, Any], known: set[str]) -> None:
+    for direction in DIRECTIONS:
+        for evidence_id in compass[direction]["evidence"]:
+            if evidence_id not in known:
+                raise ValueError(f"unknown current evidence id: {evidence_id}")
+
+
+def validate(record: Any, *, allow_superseded: bool = False) -> dict[str, Any]:
     if not isinstance(record, dict):
         raise ValueError("record must be a JSON object")
     required = ("profile", "summary", "translation", "compass", "reason", "model")
@@ -56,24 +77,11 @@ def validate(record: Any, *, allow_superseded: bool = False) -> dict[str, Any]: 
         if not isinstance(record[field], str):
             raise ValueError(f"{field} must be a string")
     compass = record["compass"]
-    if not isinstance(compass, dict) or set(compass) != set(DIRECTIONS):
-        raise ValueError("compass must contain exactly north, west, east, south")
-    for direction in DIRECTIONS:
-        value = compass[direction]
-        if not isinstance(value, dict) or not isinstance(value.get("findings"), str):
-            raise ValueError(f"{direction} must contain string findings and evidence")
-        evidence = value.get("evidence")
-        if not isinstance(evidence, list):
-            raise ValueError(f"{direction}.evidence must be a list")
-        if any(not isinstance(item, str) for item in evidence):
-            raise ValueError(f"{direction}.evidence must contain evidence ids")
+    _validate_compass(compass)
     if "skills" in record and (not isinstance(record["skills"], list) or any(not isinstance(s, str) for s in record["skills"])):
         raise ValueError("skills must be a list of skill slugs")
     known = {row["id"] for row in all_evidence()} if allow_superseded else {row["id"] for row in current_evidence()}
-    for direction in DIRECTIONS:
-        for evidence_id in compass[direction]["evidence"]:
-            if evidence_id not in known:
-                raise ValueError(f"unknown current evidence id: {evidence_id}")
+    _validate_evidence_links(compass, known)
     if "supersedes" in record and (
         not isinstance(record["supersedes"], str) or not record["supersedes"].strip()
     ):
