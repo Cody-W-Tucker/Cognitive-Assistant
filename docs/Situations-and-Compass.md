@@ -1,6 +1,6 @@
 # Situations and Compass
 
-The situation ledger is append-only evidence for persona-level translation. A correction matters only as part of a situation. Runtime records live at `$CA_HOME/ledger/situations.jsonl` (default CA home is selected by `core.paths.ca_home`). A revision appends a record with `supersedes`; it never edits the prior row.
+The situation ledger is append-only evidence for persona-level translation. A correction matters only as part of a situation. Runtime records live at `$CA_HOME/ledger/situations.jsonl` (default CA home is selected by `core.paths.ca_home`). A revision appends a record with `supersedes`; it never edits the prior row. A corrupt or invalid line is ignored: it never hides the valid records around it, and `doctor` reports how many such lines to repair or remove by hand.
 
 ## Record
 
