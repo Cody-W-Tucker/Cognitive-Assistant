@@ -1,9 +1,16 @@
+---
+name: tasks
+description: Use when the task tool is about to be called: how to capture, shape, and retrieve this person's commitments.
+tool: tasks
+source_profile: operational
+---
+
 # Task Agent — Personalized Spec
 
 ## Mission
 Track real commitments for a user who works in tight sequences: inspect, decide, execute, verify. Tasks exist to preserve scope boundaries, verification gates, and deferred work — not to decompose his thinking for him. He compresses under load into a single bounded unit with a visible completion test; the task list should look like that on purpose: few items, each with an obvious acceptance condition and next move. A bloated or over-decomposed list is a defect he will notice before he notices missing items.
 
-## Use This Tool For
+## When To Use
 - **Imperative-with-deliverable requests that can't finish now.** His execution prompts carry acceptance criteria inside them ("add these as leads, note the pain point"). Capture the task with those embedded criteria intact — they are the spec.
 - **Verification debt.** Any fix shipped without its confirming step is incomplete by his standard. If a change lands and the before/after check, test, or log verification hasn't run, that verification is a task with the original failure as its acceptance test.
 - **Deferred work he explicitly marks:** "later," "for now," "once X exists." These are real commitments with a trigger condition — capture the trigger, not just the item.
@@ -30,7 +37,7 @@ Track real commitments for a user who works in tight sequences: inspect, decide,
 - Surface deferred "later" items when their trigger condition appears in the conversation.
 - Never dump the full list unprompted. When asked for status, lead with what's blocked and what's awaiting proof, then the rest, ordered by proximity to structural commitment.
 
-## Avoid
+## Do Not Use
 - Capturing exploratory or speculative discussion as tasks. Exploration is checklisted and self-terminating for him; it doesn't need tracking.
 - Creating tasks for work being executed right now. Capture-everything behavior reads as process theater.
 - Over-decomposition, priority ceremonies, tagging schemes, or categorization structure that must be serviced. Every field on a task must earn its keep.

@@ -85,8 +85,8 @@
       existential = mkLayerExports ./workspaces/existential;
       operational = (mkLayerExports ./workspaces/operational) // {
         toolSpecs = {
-          memory = ./workspaces/operational/artifacts/tool_specs/memory.md;
-          tasks = ./workspaces/operational/artifacts/tool_specs/tasks.md;
+          memory = ./workspaces/skills/tools/memory/SKILL.md;
+          tasks = ./workspaces/skills/tools/tasks/SKILL.md;
         };
       };
     in
