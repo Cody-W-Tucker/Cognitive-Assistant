@@ -88,7 +88,11 @@ def _writable_parent(path: Path) -> Path:
 
 def _profile_checks(profile: LayerProfile, findings: list[dict[str, str]]) -> None:
     path = profile.human_profile_path
-    if not path.is_file() or not path.read_bytes().strip():
+    try:
+        content = path.read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        content = ""
+    if not content.strip():
         _finding(
             findings,
             profile.name,
@@ -98,7 +102,6 @@ def _profile_checks(profile: LayerProfile, findings: list[dict[str, str]]) -> No
         )
         bodies: dict[str, str] = {}
     else:
-        content = path.read_text(encoding="utf-8")
         bodies = _heading_bodies(content)
         missing = [
             heading for heading in profile.required_headings if heading not in bodies
@@ -232,7 +235,10 @@ def run_doctor(profile_name: str | None = None) -> tuple[list[dict[str, str]], s
                 "Run persona-compile.",
             )
             continue
-        text = target.read_text(encoding="utf-8")
+        try:
+            text = target.read_text(encoding="utf-8")
+        except (OSError, ValueError):
+            text = ""
         matches = list(STAMP_RE.finditer(text))
         match = matches[-1] if matches else None
         status = "OK" if match and match.group(0) == stamp else "STALE"
@@ -272,11 +278,15 @@ def run_doctor(profile_name: str | None = None) -> tuple[list[dict[str, str]], s
     )
     _ledger_checks(findings)
     eligible_count = sum(grade(row) >= HANDOFF_GRADE for row in current_records())
-    compiled_contents = [
-        paths.ALIGNMENT_ARTIFACTS_DIR.joinpath(name).read_text(encoding="utf-8")
-        for name in ("SOUL.md", "INTERACTION_POSTURE.md", "alignment_spec.md")
-        if paths.ALIGNMENT_ARTIFACTS_DIR.joinpath(name).is_file()
-    ]
+    compiled_contents = []
+    for name in ("SOUL.md", "INTERACTION_POSTURE.md", "alignment_spec.md"):
+        target = paths.ALIGNMENT_ARTIFACTS_DIR.joinpath(name)
+        if not target.is_file():
+            continue
+        try:
+            compiled_contents.append(target.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
     is_replayed = any(
         match.group(0) == stamp
         for content in compiled_contents
