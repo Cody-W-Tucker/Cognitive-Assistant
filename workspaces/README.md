@@ -6,7 +6,6 @@ Repository inputs and compiled persona artifacts live here.
 - `alignment/artifacts/` contains compiled shared artifacts.
 - `skills/` is the single skill store.
 
-`persona-compile` writes declared profile skills and may remove skills from a
-profile folder that are no longer declared. Place hand-maintained skills under
+`persona-compile` writes profile skills as judgment calls, not a fixed declared menu. Place hand-maintained skills under
 purpose categories, not profile folders. Runtime situation records live under
 CA home, not here. See [artifact details](../docs/Workspaces-and-Generated-Artifacts.md).
