@@ -128,13 +128,7 @@
           default = self.packages.${pkgs.stdenv.hostPlatform.system}.langfuse-review-queue;
         }
         // nixpkgs.lib.optionalAttrs (playbookPackages pkgs != { }) {
-          turn-check = playbook.lib.turnCheck {
-            inherit pkgs;
-            steps = [
-              (asciiCheck pkgs)
-              (nativeLint pkgs)
-            ];
-          };
+          turn-check = (playbookPackages pkgs).playbook-turn-check;
         }
       );
 
