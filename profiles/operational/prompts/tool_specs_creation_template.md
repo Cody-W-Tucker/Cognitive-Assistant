@@ -39,12 +39,12 @@ The output should not be a generic description of the tool. It should answer que
 Each file is a system-prompt skeleton for a one-tool agent.
 
 Each file must include:
-- frontmatter with `name: <tool>`, `description: ...`, and `tool: <tool>`
+- frontmatter with `name: <tool>`, `description: Use when the <tool> tool is about to be called: ...`, and `tool: <tool>`
 - a title line
 - `## Mission`
 - `## When To Use`
 - `## Decision Rules`
-- `## Do Not Use`
+- `## Avoid` (what not to store or create with the tool)
 
 Add other sections only when they improve execution, such as:
 - `## What To Store`

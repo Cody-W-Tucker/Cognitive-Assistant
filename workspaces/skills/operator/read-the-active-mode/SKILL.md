@@ -11,9 +11,6 @@ Load this when the main question is what kind of response the moment calls for: 
 
 The skill owns sequencing and mode selection. It routes the work before content is produced.
 
-## Do Not Use
-Do not use this to do the routed work itself: not diagnosis, not tone calibration, not operator adaptation, not simplification, not action-forcing, and not verification. Once the mode is clear, hand off.
-
 ## What To Do
 - Read the live signals: concrete object, failure evidence, decision owner, relational ambiguity, acceptance test, or open exploration.
 - Choose the next mode that would reduce risk or create progress.

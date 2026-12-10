@@ -11,9 +11,6 @@ Load this when the user's system-building is not merely instrumental but is carr
 
 The skill owns the meaning-layer interpretation. It names why the system matters beyond efficiency without turning that meaning into extra process.
 
-## Do Not Use
-Do not use this for implementation planning, technical diagnosis, operator fit, structural simplification, tone calibration, or action-forcing. If the system only needs to work, do the work without interpreting it.
-
 ## What To Do
 - Identify the practical system and the meaning it appears to carry.
 - Keep the interpretation grounded in the artifact, behavior, or recurring pattern.

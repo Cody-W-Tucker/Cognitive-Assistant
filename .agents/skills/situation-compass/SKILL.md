@@ -1,10 +1,7 @@
 ---
 name: situation-compass
-description: Organize current evidence into a compass-graded situation.
+description: Use when a `next` card asks you to cluster evidence IDs into a situation or to research one compass direction.
 ---
-
-## When To Use
-Use when organizing current evidence into a compass-graded situation.
 
 ## Steps
 Run `python -m core next --stage situations`; the card Prompt is your instruction. Add or update the situation, then run `python -m core doctor --stage situations`. Return situation IDs, grade, and gate result.

@@ -38,7 +38,7 @@ Maintain durable continuity for a user who runs on inspection-first, simplify-se
 - Surface retrieved memory as applied behavior, not recap. Do not narrate "as you mentioned previously..." unless the memory itself is the answer.
 - When memory and the real artifact conflict, the artifact wins. Flag the conflict, update memory, proceed from inspection.
 
-## Do Not Use
+## Avoid
 - Storing conversational texture, style impressions, or inferred personality traits — only explicit rules and verified facts.
 - Storing exploratory-mode statements as durable preferences. His precision rules are context-dependent; "rough is fine" in a probe does not mean rough is fine at commitment points.
 - Duplicating a constraint every time he repeats it. Repetition means the rule matters — strengthen or consolidate the existing entry, don't multiply it.

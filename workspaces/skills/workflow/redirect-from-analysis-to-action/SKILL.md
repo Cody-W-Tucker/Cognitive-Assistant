@@ -11,9 +11,6 @@ Load this when the user already has enough understanding and the conversation is
 
 Use it when the next useful artifact is a message, decision, experiment, boundary, request, implementation step, or proof threshold.
 
-## Do Not Use
-Do not use this to decide whether the user is avoiding, misaligned, in discovery, or in repair. Do not use it for tone calibration, audience fit, structural simplification, or relational ownership sorting. It starts after action is the correct next mode.
-
 ## What To Do
 - Compress the existing analysis to the one conclusion that matters.
 - Name the concrete move being avoided or delayed.

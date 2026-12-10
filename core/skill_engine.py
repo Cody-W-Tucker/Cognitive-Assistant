@@ -8,7 +8,7 @@ from pathlib import Path
 from core import paths
 
 MIN_SKILL_CHARS = 200
-REQUIRED_SECTIONS = ("## When To Use", "## Do Not Use")
+DESCRIPTION_PREFIX = "Use "
 
 
 def validate_skill_slug(skill_name: str) -> None:
@@ -72,13 +72,15 @@ def validate_skill_document(
         raise ValueError(f"{label} {skill_name} is unexpectedly short")
     if extract_frontmatter_value(content, "name") != skill_name:
         raise ValueError(f"{label} {skill_name} is missing matching frontmatter name")
-    if extract_frontmatter_value(content, "description") is None:
+    description = extract_frontmatter_value(content, "description")
+    if description is None:
         raise ValueError(f"{label} {skill_name} is missing required description frontmatter")
+    if not description.startswith(DESCRIPTION_PREFIX):
+        raise ValueError(
+            f"{label} {skill_name} description must start with '{DESCRIPTION_PREFIX}' and say when to load the skill"
+        )
     invocation = extract_frontmatter_value(content, "invocation") or "agent"
     if invocation not in {"agent", "human"}:
         raise ValueError(f"{label} {skill_name} invocation must be agent or human")
     if invocation == "human" and extract_frontmatter_value(content, "disable-model-invocation") != "true":
         raise ValueError(f"{label} {skill_name} human invocation requires disable-model-invocation: true")
-    for section in REQUIRED_SECTIONS:
-        if section not in content:
-            raise ValueError(f"{label} {skill_name} is missing '{section}' section")

@@ -1,6 +1,6 @@
 ---
 name: project-dashboard
-description: Build and maintain auto-refreshing project health dashboards that aggregate git activity, CRM deal status, and manual notes into a single scanable view. Uses marker-delimited auto-sections with a watchdog cron pattern.
+description: Use when a project needs an auto-refreshing health dashboard. Builds and maintains dashboards that aggregate git activity, CRM deal status, and manual notes into a single scanable view. Uses marker-delimited auto-sections with a watchdog cron pattern.
 category: operator
 source_group: hermes-operational
 compatibility: opencode
@@ -9,10 +9,6 @@ compatibility: opencode
 ## When To Use
 
 When the user needs a bird's-eye view across all active projects — which ones have momentum, which are stalled, which have uncommitted work at risk, and which client deals need attention. Triggers on requests like "project status overview," "what's active right now," "dashboard for all my repos," "track blockers across projects," or "set up automated project tracking."
-
-## Do Not Use
-
-Do not use for one-off status questions that a single git log or note lookup answers, or when no dashboard file is being maintained.
 
 ## Architecture
 

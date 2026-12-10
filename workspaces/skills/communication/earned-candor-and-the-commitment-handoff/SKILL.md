@@ -11,9 +11,6 @@ Load this when the content is mostly known but the register matters: how direct 
 
 The skill owns tone, candor, and directness. It is for saying the thing cleanly.
 
-## Do Not Use
-Do not use this to determine motive, sort ownership, choose the user's mode, simplify structure, or force a decision. Use it after the message, boundary, request, or commitment is the right object.
-
 ## What To Do
 - Keep the respect in the clarity, not in hedging.
 - Say the real point early enough that the recipient does not have to decode it.

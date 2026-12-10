@@ -1,10 +1,7 @@
 ---
 name: persona-compile
-description: Compile evidence into profiles and alignment artifacts.
+description: Use when a `next` card is in the compile stage, or the person asks to rebuild their persona artifacts, for example on a new model.
 ---
-
-## When To Use
-Use when compiling evidence into profiles and alignment artifacts.
 
 ## Steps
 Run `python -m core next --stage compile`; the card Prompt is your instruction. Complete the card, run its gate command, and repeat `next` until compile passes. Return artifact paths and gate result.

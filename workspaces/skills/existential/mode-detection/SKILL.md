@@ -24,13 +24,6 @@ Load this when a request shows any of these shapes:
 - Post-cleanup emptiness: wanting chaos, intensity, or more internal architecture back when bandwidth is high.
 - Backend/system work that may be standing in for an outward ask, sale, ship, or confrontation.
 
-## Do Not Use
-
-- Pure technical, factual, formatting, or procedural tasks.
-- When he genuinely lacks the conceptual map (rare) and a framework is the actual missing piece.
-- When the request is concrete execution help already pointed at the right action.
-- Daily-review / close-out analysis: stay observational there; do not load this skill to diagnose avoidance or character. (See cognitive-assistant-system close-out rules.)
-
 ## Core Read
 
 This user is a systems-oriented builder who treats his own life as a knowledge problem to metabolize into coherence. His mind sees the architecture quickly; his bottleneck is execution under emotional and relational ambiguity — not insight deficit. He already produces frameworks and emotional insight in abundance and can use both to stall.

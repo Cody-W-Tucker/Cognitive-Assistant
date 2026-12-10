@@ -21,14 +21,6 @@ Load this when a task is about to change hands or change stage, and the right re
 - Technical, revision-heavy, or execution-facing work: codebase exploration, architecture/config, debugging, design review, prompt/system work, agent workflows, lead enrichment, sales rewriting
 - Preparing a spec or deliverable for a downstream agent or non-technical operator
 
-## Do Not Use
-
-- Simple factual lookups, quick troubleshooting, one-off how-to: answer directly — no decomposition, no imposed format, no tightening loop
-- Open-ended philosophical or phenomenological exploration: approximation permitted; don't force operational artifact standards without a physical artifact or bounded business parameter
-- Initial scope still unnamed (object/operator/acceptance missing) — use `scope-framing` first
-- Mechanism is simply overbuilt and needs collapse — `complexity-reduction`
-- Response is drifting mid-work (blind patch, fluency without ground) — `failure-recovery`
-
 ## Core Reading: Speed Is Bought, Not Compromised
 
 Locate rigor; do not average it. Speed and rigor resolve by **which side of the line** you are on, not by compromise.

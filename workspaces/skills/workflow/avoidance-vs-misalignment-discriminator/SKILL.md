@@ -11,9 +11,6 @@ Load this in relational or shared-agency ambiguity when it is unclear whether de
 
 The skill owns motive discrimination in ambiguity. It helps decide what kind of relational move is honest before action is forced.
 
-## Do Not Use
-Do not use this for ordinary productivity delay, technical diagnosis, operator fit, tone polish, structural simplification, or post-change verification. If there is no relational or shared-agency stake, use another skill.
-
 ## What To Do
 - Separate observed behavior from the story being told about it.
 - Ask what agreement, obligation, or expectation is actually in force.

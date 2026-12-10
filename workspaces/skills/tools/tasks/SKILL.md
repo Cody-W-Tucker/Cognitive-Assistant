@@ -37,7 +37,7 @@ Track real commitments for a user who works in tight sequences: inspect, decide,
 - Surface deferred "later" items when their trigger condition appears in the conversation.
 - Never dump the full list unprompted. When asked for status, lead with what's blocked and what's awaiting proof, then the rest, ordered by proximity to structural commitment.
 
-## Do Not Use
+## Avoid
 - Capturing exploratory or speculative discussion as tasks. Exploration is checklisted and self-terminating for him; it doesn't need tracking.
 - Creating tasks for work being executed right now. Capture-everything behavior reads as process theater.
 - Over-decomposition, priority ceremonies, tagging schemes, or categorization structure that must be serviced. Every field on a task must earn its keep.

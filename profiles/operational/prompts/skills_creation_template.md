@@ -121,8 +121,7 @@ Descriptions should NOT sound like:
 
 <content_rules>
 Inside each skill:
-- include a short `## When To Use` section
-- include a short `## Do Not Use` section
+- start the `description` frontmatter with "Use when" (or "Use to", "Use before") and state the concrete situation that should load the skill; the description is how the harness decides to load it
 - include practical guidance
 - include the specific failure this skill prevents
 - prefer "do this when X happens" over "the user is like Y"
@@ -171,7 +170,7 @@ Each skill must include matching `name` and conditional `description` frontmatte
 
 Example shape:
 {{
-  "example-skill": "---\nname: example-skill\ndescription: Use when ...\n---\n## When To Use\n..."
+  "example-skill": "---\nname: example-skill\ndescription: Use when ...\n---\n## What To Do\n..."
 }}
 </output_format>
 

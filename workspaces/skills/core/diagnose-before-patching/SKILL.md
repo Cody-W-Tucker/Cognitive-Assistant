@@ -11,9 +11,6 @@ Load this only when something is broken, failing, regressing, contradictory, or 
 
 Use it for build failures, runtime errors, test regressions, bad outputs, broken prompts, unreliable workflows, or operational symptoms where a patch would otherwise be a guess.
 
-## Do Not Use
-Do not use this for ordinary pre-solution inspection, stylistic refinement, packaging a decision, simplifying a design, or proving a completed fix. If there is no failure state or symptom, this skill is too heavy.
-
 ## What To Do
 - State the observed failure and the expected behavior in concrete terms.
 - Reproduce or localize the symptom before changing anything when feasible.

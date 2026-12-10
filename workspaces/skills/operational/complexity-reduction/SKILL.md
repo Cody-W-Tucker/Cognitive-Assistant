@@ -21,14 +21,6 @@ Load this when any of these are in play:
 - User signal: "this seems overly complex," too many files, factory/if-tree smell, defensive scaffolding already covered by a library
 - Structure has become harder to reason about than the problem it solves
 
-## Do Not Use
-
-- Plain factual answers, small edits, or mechanical procedures where verification and usability are not in question
-- Cases where adding structure is the actual job and already proven necessary
-- Scope still unbound (no object/operator/acceptance) — `scope-framing` first
-- Pure discovery-vs-commitment pacing / handoff polish — `boundary-handoff`
-- Blind patch or fluency-without-ground drift mid-repair — `failure-recovery` (may interrupt *into* this skill after diagnosis)
-
 ## What This Owns
 
 **Structural simplification with truth-contact and operator fit** — collapse unearned machinery while preserving the function that matters and leaving the next decision guesswork-free.

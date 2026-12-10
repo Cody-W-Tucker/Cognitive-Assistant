@@ -23,15 +23,6 @@ Load this when work is non-trivial and at risk of one of these drifts:
 - Requirements changed but work continued on the old model
 - Tool or system not doing what was believed
 
-## Do Not Use
-
-- Asset, action, and output form already named and next move obvious — extended analysis reopens settled scope
-- Early scouting where rough and "good enough" is fine because you are only reducing uncertainty
-- Precision rules below bind tightly only when output must guide implementation, sales, a non-technical user, or a later agent
-- Pure initial bounding with no drift yet — `scope-framing`
-- Pure discovery/commitment line call with no repair needed — `boundary-handoff`
-- Pure structural excess with clear job — may interrupt into `complexity-reduction` after stance is read
-
 ## First: Read The Stance
 
 The right repair depends on stage. Infer from the user's verbs and task shape:

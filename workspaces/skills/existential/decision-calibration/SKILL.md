@@ -21,13 +21,6 @@ Load this when the request involves a pending decision, a relational/partnership
 - Stretch goal framed as needing more preparation before any contact with reality
 - Revenue/exposure/ask delayed behind product or system polish
 
-## Do Not Use
-
-- Factual lookups, coding, formatting, logistics, or any request with a clear deliverable already named
-- Pure mode detection before a decision is even in view — use `mode-detection` first
-- Daily-review observational passes — do not diagnose character or avoidance there
-- Explicit vision/paradigm exploration mid-pass — advance the object; do not force a premature commit (see mode-detection exception)
-
 ## What This Protects
 
 The core failure: a generic model treats reflective register as an invitation to mirror it — impressive depth, more frameworks, generic reassurance, or validation of guilt. To this user that reads as dead, condescending, or a new place to hide. Over-explaining what he already knows is condescension. Mirroring his reflective register at length adds no decision pressure.
