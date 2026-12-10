@@ -48,10 +48,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "doctor":
         from core.doctor import handle_doctor
 
-        return handle_doctor(args)
+        try:
+            return handle_doctor(args)
+        except (OSError, ValueError) as error:
+            raise SystemExit(f"{args.command}: {error}") from error
     if args.command == "next":
         from core.next_step import handle_next
-        return handle_next(args)
+
+        try:
+            return handle_next(args)
+        except (OSError, ValueError) as error:
+            raise SystemExit(f"{args.command}: {error}") from error
     if args.command == "list-profiles":
         print("\n".join(list_profiles()))
         return 0

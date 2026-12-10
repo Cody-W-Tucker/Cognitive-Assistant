@@ -178,7 +178,7 @@ def _situation_step(name: str) -> dict[str, Any]:
         if row.get("profile") in (None, name) and grade(row) >= HANDOFF_GRADE
     ]
     linked = {
-        item for row in situation_records()
+        item for row in situation_records() if row.get("profile") in (None, name)
         for direction in DIRECTIONS for item in row["compass"][direction]["evidence"]
     }
     unlinked = [row for row in evidence if row["id"] not in linked]

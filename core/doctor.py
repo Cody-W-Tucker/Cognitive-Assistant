@@ -94,7 +94,7 @@ def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:
                         verify(row["source"], row["quote"])
                     except (ValueError, KeyError):
                         failed += 1
-                linked = {i for s in situations for d in DIRECTIONS for i in s["compass"][d]["evidence"]}
+                linked = {i for s in situations if s.get("profile") in (None, p.name) for d in DIRECTIONS for i in s["compass"][d]["evidence"]}
                 details.append(f"{p.name}: {len(rows)}/{MIN_EVIDENCE_PER_PROFILE}, unlinked={sum(r['id'] not in linked for r in rows)}, unverified={sum(not r.get('verified') for r in rows)}, failed re-check={failed}")
                 healthy &= len(rows) >= MIN_EVIDENCE_PER_PROFILE and failed == 0
         elif stage == "situations":
@@ -106,7 +106,7 @@ def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:
             details.append(f"{len(good)} current situation(s) at grade >= {HANDOFF_GRADE}")
             if stale:
                 details.append("stale (superseded evidence, supersede the situation): " + ", ".join(stale))
-            thin = [r["id"] for r in situations if any(not r["compass"][d]["evidence"] for d in DIRECTIONS)]
+            thin = [r["id"] for r in fresh if any(not r["compass"][d]["evidence"] for d in DIRECTIONS)]
             details.append("thin directions: " + (", ".join(thin) if thin else "none"))
         elif stage == "compile":
             checks = []
