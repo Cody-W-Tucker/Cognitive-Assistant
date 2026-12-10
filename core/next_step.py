@@ -19,7 +19,7 @@ from core.situations import DIRECTIONS, current_records as situation_records, gr
 MIN_CANDIDATES = 3
 MIN_LINES_PER_EVIDENCE_DISPATCH = 1
 THIN_DIRECTIONS = ("north", "west", "east", "south")
-SOURCE_RANGE = re.compile(r"^(.*):(\d+)-(\d+)$")
+SOURCE_RANGE = re.compile(r"^(.*):(\d+)(?:-(\d+))?$")
 
 
 def _prompt(name: str, **values: str) -> str:
@@ -65,7 +65,8 @@ def _uncovered_ranges(name: str) -> list[tuple[int, int]]:
                 continue
         except OSError:
             continue
-        first, last = int(match.group(2)), int(match.group(3))
+        first = int(match.group(2))
+        last = int(match.group(3)) if match.group(3) else first
         covered.update(range(max(1, first), min(line_count, last) + 1))
     uncovered = [number for number in range(1, line_count + 1) if number not in covered]
     result: list[tuple[int, int]] = []
@@ -342,15 +343,15 @@ def _compile_profile_skills(name: str, human_profile: Path) -> dict[str, Any] | 
 def _compile_tool_skills(name: str, human_profile: Path) -> dict[str, Any] | None:
     if name != "operational":
         return None
-    root = paths.REPO_ROOT / "workspaces" / "operational" / "artifacts" / "tool_specs"
-    files = list(root.glob("*.md")) if root.is_dir() else []
+    root = paths.SKILLS_DIR / "tools"
+    files = list(root.glob("*/SKILL.md")) if root.is_dir() else []
     if not files or any(path.stat().st_mtime < human_profile.stat().st_mtime for path in files):
         template_path = get_profile(name).prompts_dir / "tool_specs_creation_template.md"
         template = template_path.read_text(encoding="utf-8")
         prompt = (
             template
             + "\n\nRead `workspaces/operational/artifacts/human_profile.md` and save each "
-            + "tool spec at `workspaces/operational/artifacts/tool_specs/<tool>.md`."
+            + "tool skill at `workspaces/skills/tools/<tool>/SKILL.md`."
         )
         return _card(
             "compile", "create operational tool skills",
@@ -507,8 +508,8 @@ def _compile_tool_profile() -> str | None:
     if name not in list_profiles():
         return None
     profile_path = get_profile(name).human_profile_path
-    root = paths.REPO_ROOT / "workspaces" / name / "artifacts" / "tool_specs"
-    skills = list(root.glob("*.md")) if root.is_dir() else []
+    root = paths.SKILLS_DIR / "tools"
+    skills = list(root.glob("*/SKILL.md")) if root.is_dir() else []
     if not skills or any(item.stat().st_mtime < profile_path.stat().st_mtime for item in skills):
         return name
     return None

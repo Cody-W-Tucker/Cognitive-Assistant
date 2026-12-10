@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import uuid
 from pathlib import Path
@@ -78,8 +79,17 @@ def validate(record: Any, *, allow_superseded: bool = False) -> dict[str, Any]:
             raise ValueError(f"{field} must be a non-empty string")
     compass = record["compass"]
     _validate_compass(compass)
-    if "skills" in record and (not isinstance(record["skills"], list) or any(not isinstance(s, str) or not s.strip() for s in record["skills"])):
-        raise ValueError("skills must be a list of non-empty skill slugs")
+    if "skills" in record:
+        skills = record["skills"]
+        if (
+            not isinstance(skills, list)
+            or any(
+                not isinstance(item, str)
+                or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", item)
+                for item in skills
+            )
+        ):
+            raise ValueError("skills must be a list of lowercase hyphenated skill slugs")
     known = {row["id"] for row in all_evidence()} if allow_superseded else {row["id"] for row in current_evidence()}
     _validate_evidence_links(compass, known)
     if "supersedes" in record and (

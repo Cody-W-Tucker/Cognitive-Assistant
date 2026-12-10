@@ -93,9 +93,9 @@ Examples:
 </capability_synthesis_method>
 
 <selection_rules>
-- Produce at least one skill for every provided `<skill_group>`.
-- A group may produce multiple skills only when the activation conditions are clearly different and merging them would create a blurry or over-broad skill.
-- Each skill should synthesize across the sections inside its group, not paraphrase them one by one.
+- Create only atomic, reusable capabilities supported by the profile material; do not require one skill per heading and do not invent group names.
+- Produce multiple skills from the same material only when the activation conditions are clearly different and merging them would create a blurry or over-broad skill.
+- Each skill should synthesize across related profile sections, not paraphrase them one by one.
 - Preserve the strongest capability advantage in the group even if some source material stays implicit.
 - Keep overlap low across the final set by choosing the most distinctive activation condition for each group.
 - If a group supports an unusual but important skill shape, prefer that over familiar categories.
@@ -165,13 +165,13 @@ Return a JSON object and nothing else.
 
 Each key must be a skill directory name. Each value must be the full markdown content for that skill's `SKILL.md` file.
 
-Return at least one skill for each provided `<skill_group>`.
+Return only skills supported by the profile material.
 
-Every skill must include `source_group: group-name` in frontmatter, where `group-name` exactly matches the `<skill_group name="...">` it came from.
+Each skill must include matching `name` and conditional `description` frontmatter.
 
 Example shape:
 {{
-  "example-skill": "---\nname: example-skill\ndescription: Use when ...\nsource_group: group-1\ncompatibility: opencode\n---\n## When To Use\n..."
+  "example-skill": "---\nname: example-skill\ndescription: Use when ...\ncompatibility: opencode\n---\n## When To Use\n..."
 }}
 </output_format>
 
@@ -179,7 +179,7 @@ Example shape:
 Before producing the final JSON, verify:
 1. Each skill exists because it creates a real capability advantage, not because it matches a familiar category.
 2. Each description is conditional, not mandatory.
-3. The final set covers every input group, stays high-leverage, and only uses multiple skills from the same group when that prevents a blurry merged skill.
+3. The final set stays high-leverage, and only uses multiple skills from the same material when that prevents a blurry merged skill.
 4. Straightforward requests should not require loading any of these skills.
 5. After reading a skill, a downstream agent should know what it can do better, not just know more about the user.
 6. The set reflects what is most relevant in this specific profile, even if that produces an unusual mix of skills.

@@ -41,6 +41,8 @@ def _corrupt(path: Any, is_valid: Any = None) -> int:
         return 0
     count = 0
     for line in lines:
+        if not line.strip():
+            continue
         try:
             row = json.loads(line)
         except ValueError:
