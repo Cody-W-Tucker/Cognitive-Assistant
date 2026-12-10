@@ -69,6 +69,8 @@ def validate(record: Any) -> dict[str, Any]:
                 not isinstance(item, dict)
                 or not isinstance(item.get("source"), str)
                 or not isinstance(item.get("quote"), str)
+                or not item["source"].strip()
+                or not item["quote"].strip()
             ):
                 raise ValueError(
                     f"{direction} evidence items require string source and quote"
@@ -93,7 +95,15 @@ def grade(record: dict[str, Any]) -> int:
 
 
 def current_records() -> list[dict[str, Any]]:
-    rows = [row for row in read_jsonl(ledger_path()) if isinstance(row, dict)]
+    rows = []
+    for row in read_jsonl(ledger_path()):
+        if not isinstance(row, dict):
+            continue
+        try:
+            validate(row)
+        except ValueError:
+            continue
+        rows.append(row)
     superseded = {row["supersedes"] for row in rows if row.get("supersedes")}
     return [row for row in rows if row.get("id") not in superseded]
 
@@ -151,7 +161,15 @@ def handle_list(args: argparse.Namespace) -> None:
 
 
 def handle_show(args: argparse.Namespace) -> None:
-    rows = [item for item in read_jsonl(ledger_path()) if isinstance(item, dict)]
+    rows = []
+    for item in read_jsonl(ledger_path()):
+        if not isinstance(item, dict):
+            continue
+        try:
+            validate(item)
+        except ValueError:
+            continue
+        rows.append(item)
     row = next((item for item in rows if item.get("id") == args.id), None)
     if row is None:
         raise SystemExit(f"situation show: id not found: {args.id}")
@@ -223,6 +241,20 @@ def handle_handoff(args: argparse.Namespace) -> None:
     print(content, end="")
 
 
+def _grade_value(text: str) -> int:
+    value = int(text)
+    if value < 0 or value > 3:
+        raise argparse.ArgumentTypeError("--min-grade must be 0, 1, 2, or 3")
+    return value
+
+
+def _positive_int(text: str) -> int:
+    value = int(text)
+    if value <= 0:
+        raise argparse.ArgumentTypeError("--limit must be a positive integer")
+    return value
+
+
 def add_parsers(subparsers: argparse._SubParsersAction) -> None:
     """Register `situation` and dispatch through argparse's `func` attribute."""
     parser = subparsers.add_parser(
@@ -235,7 +267,7 @@ def add_parsers(subparsers: argparse._SubParsersAction) -> None:
     command.add_argument("file", nargs="?", default="-")
     command.set_defaults(func=handle_add)
     command = commands.add_parser("list")
-    command.add_argument("--min-grade", type=int)
+    command.add_argument("--min-grade", type=_grade_value)
     command.add_argument("--profile", choices=PROFILES)
     command.add_argument("--json", action="store_true")
     command.set_defaults(func=handle_list)
@@ -243,8 +275,8 @@ def add_parsers(subparsers: argparse._SubParsersAction) -> None:
     command.add_argument("id")
     command.set_defaults(func=handle_show)
     command = commands.add_parser("handoff")
-    command.add_argument("--min-grade", type=int, default=2)
-    command.add_argument("--limit", type=int, default=20)
+    command.add_argument("--min-grade", type=_grade_value, default=2)
+    command.add_argument("--limit", type=_positive_int, default=20)
     command.add_argument("--profile", choices=PROFILES)
     command.add_argument("--output")
     command.set_defaults(func=handle_handoff)
