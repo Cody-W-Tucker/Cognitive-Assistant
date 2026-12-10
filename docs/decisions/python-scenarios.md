@@ -129,12 +129,3 @@ PY
 
 Expect `Dry-run candidates: 1 observation(s)` and `Queue write attempts: 0`.
 Real queue writes are not part of offline verification.
-
-## Improvement, apply, SOUL, journal, and outcomes
-
-The [improvement replay](node-scenarios.md) runs these Python CLI commands
-against the same loopback fixture and disposable CA home. It reviews a mock
-proposal, applies one edit, inspects the resulting SOUL generation and
-journal, and previews outcome scores without changing evidence. To inspect
-Hermes linking and rollback independently of the improvement pass, use
-[SOUL recovery](soul-recovery-scenario.md).

@@ -27,11 +27,9 @@ The pipeline is ordered and deterministic:
 
 1. The translation layer is generated first: the existential and operational
    `human_profile.md` files feed `interaction_posture_seed.md` to produce
-   `INTERACTION_POSTURE.md`, then both profile sources plus the posture and
-   the runtime lineage (accepted and withdrawn experience records under CA
-   home) feed `soul_seed.md` to produce `SOUL.md` - the bootstrap
-   orchestrator constitution. The adopted record ids it took in are written
-   to `absorbed.json` so the living SOUL does not add them again.
+   `INTERACTION_POSTURE.md`, then both profile sources plus the posture
+   feed `soul_seed.md` to produce `SOUL.md` - the bootstrap orchestrator
+   constitution.
 2. `build-alignment-spec` then reads unified skills and produces the
    personalized verification spec.
 
@@ -47,13 +45,12 @@ The pipeline is ordered and deterministic:
 | `workspaces/alignment/artifacts/alignment_spec.md` | The generated, committed verification spec.                                                                                                     |
 | `workspaces/alignment/artifacts/INTERACTION_POSTURE.md` | The generated orchestrator counterpart posture intermediate artifact.                                                                                     |
 | `workspaces/alignment/artifacts/SOUL.md`           | The generated orchestrator translation-layer soul (the bootstrap SOUL).                                                                         |
-| `workspaces/alignment/artifacts/absorbed.json`     | Lineage record ids the bootstrap SOUL already took into account.                                                                               |
 | `workspaces/skills/<group>/<skill>/SKILL.md`       | The skill store read by `build-alignment-spec` (generated and imported skills).                                                                 |
 
 ## Build the translation layer
 
-Requires `build-prompts` to have been run for both profiles so the
-`human_profile.md` source files exist.
+Requires both profiles' `human_profile.md` source files, written by the
+`persona-interview` skill or by `build-prompts`.
 
 ```bash
 python -m core build-translation-layer
@@ -62,7 +59,6 @@ python -m core build-translation-layer
 Output:
 - `workspaces/alignment/artifacts/INTERACTION_POSTURE.md` - inferred orchestrator counterpart posture
 - `workspaces/alignment/artifacts/SOUL.md` - orchestrator translation-layer soul
-- `workspaces/alignment/artifacts/absorbed.json` - lineage records the SOUL absorbed
 
 ## Build the spec
 

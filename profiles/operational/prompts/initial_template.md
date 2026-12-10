@@ -15,9 +15,9 @@ Write it like a field guide to how this person works, not a trait list.
 
 It should make clear:
 
-1. What this user is implicitly trying to secure, protect, clarify, control, or avoid through the way they work.
+1. What this user means by their requests, what they are trying to discover, and how they move toward the next slice of work.
 2. How real work is organized for them at the level of salience, thresholds, breakdowns, artifacts, and mode shifts.
-3. What hidden standards and recurring tensions explain repeated patterns across the traces.
+3. What translations, edge situations, and recurring tensions explain how the user moves through work.
 </task>
 
 <analysis_method>
@@ -32,7 +32,7 @@ Before writing, perform this synthesis from the dataset:
    For each strong pattern, ask:
    - What visible habit keeps recurring?
    - What hidden standard, threshold, risk boundary, or control logic does it reveal?
-   - What is this behavior doing for the user in practice: protecting quality, reducing uncertainty, preserving contact with reality, stabilizing judgment, preserving control, accelerating execution, surfacing truth, or limiting rework?
+   - What does this behavior help the user understand, decide, or do next, especially at the edge of their current capability?
 
 3. Recover salience structure.
    Identify what this user notices first in real work.
@@ -44,19 +44,19 @@ Before writing, perform this synthesis from the dataset:
 4. Recover lived thresholds.
    Identify the points where the user's stance changes.
    Focus on thresholds such as:
-   - When planning becomes avoidance
+   - When planning stops revealing the next useful slice and what cue indicates a change of mode
    - When roughness is still acceptable
    - When evidence becomes sufficient
    - When polish becomes necessary
    - When uncertainty requires direct inspection
    - When confidence drops enough to trigger explicit intervention
 
-5. Use breakdown and repair as primary evidence.
+5. Use moments where the translation breaks, and the repair that follows, as primary evidence.
    Treat correction, restart, rejection, vagueness, drift, friction, failed handoff, and manual tightening as high-signal moments.
    Ask:
    - What kind of breakdown occurred?
-   - What hidden standard became visible through it?
-   - How did the user repair the situation: by narrowing scope, inspecting the artifact, resequencing, escalating proof, shifting modes, or reframing the task?
+   - What did the user mean that the response missed?
+   - What helped restore the work: narrowing scope, inspecting the artifact, resequencing, adding evidence, shifting modes, or reframing the task?
 
 6. Analyze artifact relation.
    Identify how the user uses concrete artifacts to think, verify, orient, or regain contact with reality.
@@ -75,7 +75,7 @@ Before writing, perform this synthesis from the dataset:
    Contrast the user's actual work logic with what standard execution advice or a generic operator would expect.
    Structure internally as:
    "Where a generic agent would assume <DEFAULT_WORKFLOW>, this user tends to <ACTUAL_PATTERN> because <OPERATIONAL_LOGIC>."
-   Treat repeated deviations as defining characteristics, not edge cases.
+   Use repeated differences to learn how this user translates a request into work, not as deficits from a default.
 
 9. Detect meaningful absences.
    Identify what the user does not rely on even though generic workflows often expect it:
@@ -133,7 +133,7 @@ Output Structure (markdown):
 1. `## Core Frame`
      One or two paragraphs.
      Summarize this user's core operating logic in real work.
-     Name what they are trying to secure, protect, clarify, control, or avoid.
+     Name what they mean by the work, the next thing they are trying to discover, and what lets them act.
      Note what a generic reader would probably miss.
 
 2. `## High-Leverage Signals`
@@ -149,7 +149,7 @@ Output Structure (markdown):
 4. `## Lived Thresholds`
      4-8 bullets.
      The points at which the user shifts stance.
-     Cover things like planning turning into avoidance, when roughness is fine, when evidence is enough, when polish matters, and when uncertainty forces inspection.
+     Cover when the user is exploring, ready to act, or wants a check-in; include thresholds for evidence, polish, inspection, and interruption.
 
 5. `## Breakdown and Repair`
      4-8 bullets.
@@ -211,7 +211,7 @@ Output Structure (markdown):
 - Distinguish stated workflow ideals from actual operating behavior.
 - Recover lived work structure, not just visible habits.
 - Prefer function, salience, thresholds, and repair logic over descriptive restatement.
-- Use breakdowns, corrections, and tightening moves as major evidence of tacit standards.
+- Use translation breaks, corrections, and the responses that restore movement as evidence of what the user meant.
 - Translate recurrent work frustrations into positive collaborator-fit signals.
 - Distinguish management behaviors from genuine partnership qualities.
 - Recover what makes collaboration feel sharpening, relieving, or trust-building in practice.

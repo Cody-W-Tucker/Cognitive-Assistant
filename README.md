@@ -6,15 +6,24 @@ prompt change, so what a person taught their agents survives the next model.
 What the project is for, and how to judge a change against it, is in
 [STRATEGY.md](STRATEGY.md).
 
-## Current implementation
+## How it runs
 
-The code here is the first implementation and predates that vision. It builds
-a bootstrap persona from two questionnaire-driven layer profiles
-(`existential` and `operational`) and runs an improvement loop over agent
-sessions inside this repo. The vision replaces the questionnaire with an
-agent-led interview built as skills, and hands the learning loop to whatever
-harness runs the agent. Until that lands, the sections below document what
-runs today.
+Cognitive-Assistant runs inside your agent harness; it is not one. Point any
+harness that loads Agent Skills at `workspaces/skills/` (or the flake's
+`lib.artifacts.skills`) and ask your agent to:
+
+- **interview you** (`persona-interview` skill): an agent-led, resumable
+  interview that writes `workspaces/<profile>/artifacts/human_profile.md` as a
+  positive decoding rubric;
+- **record a situation** (`situation-compass` skill): the agent gathers North,
+  West, East and South evidence with its own search tools and subagents, then
+  appends a graded record with `python -m core situation add`;
+- **hand off the loop**: `python -m core situation handoff` prints the
+  above-the-bar situations as a prompt for whatever agent runs the learning
+  loop downstream.
+
+The bootstrap stages below turn the profiles into the SOUL, interaction
+posture, skills, tool specs and alignment spec.
 
 ## Nix Flake Outputs
 
@@ -44,9 +53,6 @@ let
   alignment = artifacts.alignment;
 in
 {
-  # Categorized Hermes-style skill tree: <category>/<skill>/SKILL.md.
-  environment.etc."hermes/skills".source = artifacts.skills.categorized;
-
   # Operational profile tool specs.
   programs.opencode.tools = {
     memory = builtins.readFile operational.toolSpecs.memory;
@@ -99,14 +105,13 @@ should read skills only from `workspaces/skills` or `lib.artifacts.skills.*`,
 not from profile artifact directories. Imported skills live under purpose
 categories such as `workspaces/skills/workflow/<skill-name>/SKILL.md`.
 
-`build-translation-layer` reads both profile artifacts plus the runtime
-lineage and produces the interaction posture and the bootstrap SOUL:
+`build-translation-layer` reads both profile artifacts and produces the
+interaction posture and SOUL:
 
 ```text
 workspaces/skills/<profile>/<skill-name>/SKILL.md
 workspaces/alignment/artifacts/INTERACTION_POSTURE.md
 workspaces/alignment/artifacts/SOUL.md
-workspaces/alignment/artifacts/absorbed.json
 ```
 
 ## Alignment Spec
@@ -122,25 +127,6 @@ python -m core build-alignment-spec
 Regenerate the spec whenever skills change. See
 [docs/Alignment-Artifacts.md](docs/Alignment-Artifacts.md) and
 [`profiles/alignment/README.md`](profiles/alignment/README.md).
-
-## Living SOUL and Improvement Loop
-
-This in-repo loop is the part the vision moves downstream (see
-[STRATEGY.md](STRATEGY.md)); it is documented here because it still runs.
-
-The repo builds the bootstrap SOUL. What Hermes runs is the living SOUL under
-CA home (`$CA_HOME`, default `$XDG_DATA_HOME/cognitive-assistant`): the
-bootstrap plus experience records learned from real sessions.
-
-```bash
-python -m core improve-run                   # analyze sessions, propose records (TTY)
-python -m core improve-apply                 # review; accepted records rebuild the living SOUL
-python -m core soul status                   # generations and verdicts
-```
-
-See [docs/Improvement-Loop.md](docs/Improvement-Loop.md) and
-[docs/Living-SOUL.md](docs/Living-SOUL.md). The full docs index is
-[docs/README.md](docs/README.md).
 
 ## Verification
 

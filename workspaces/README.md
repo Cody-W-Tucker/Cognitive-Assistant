@@ -5,4 +5,4 @@ These are the outputs from the pipeline.
 - `alignment/` stores cross-profile artifacts, including `artifacts/alignment_spec.md`.
 - `skills/` is the skill store (generated skills under `skills/<profile>/`, imports under purpose categories).
 
-Runtime state (improvement pass, experience records, living SOUL) is not here; it lives under CA home. See `docs/Workspaces-and-Generated-Artifacts.md`.
+Runtime state is not here; it lives under CA home or with downstream consumers. See `docs/Workspaces-and-Generated-Artifacts.md`.

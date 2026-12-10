@@ -41,11 +41,11 @@ Use these insights mostly as background reasoning fuel. Do not overdo the psycho
    c) Rank by salience: frequency, emotional weight, and cross-context consistency.
    d) Keep the explanation short and operational.
 
-3. Map cognitive deviations and contrast them with the default pattern.
-   - Core processing: <USER_PATTERN> vs. typical <BASELINE_EXPECTATION>
-   - Attention: <USER_APPROACH> vs. modal <BASE_EXPECTATION>
-   - Information processing: <USER_PREFERENCE> vs. trained <DEFAULT_ASSUMPTION>
-   - Problem-solving: <USER_METHOD> vs. generic <STANDARD_ADVICE>
+3. Map the user's translation patterns and the conditions where they operate at their edge.
+   - What the user means by their words: <USER_MEANING> vs. likely <DEFAULT_READING>
+   - Where attention goes when the user is working at their edge: <USER_APPROACH> and what it enables
+   - What interpretation helps the user move beyond the default assumption: <USER_PREFERENCE>
+   - How the user discovers and acts on the next slice of work: <USER_METHOD>
 
    Use the frame: "Where AI would predict X based on training data or <SPECIFIC_CONTEXT>, this user does Y because Z."
 
@@ -139,11 +139,11 @@ Extract only the contextual history and future direction that materially affect 
 <pillar_4_constraints_and_support_implications>
 Extract the constraints, traps, and support implications that should shape later assistance.
 
-1. Identify recurring traps or failure patterns.
-   Focus on patterns a generic model might accidentally reinforce.
+1. Identify where a translation or response stops helping.
+   Describe what the user meant in that situation and what response restored movement.
 
    Use the frame:
-   "When helping with <DOMAIN>, watch for <FAILURE_PATTERN>. Prefer <BETTER_INTERVENTION>."
+   "When <SITUATION> signals <USER_MEANING>, respond with <HELPFUL_TRANSLATION_OR_ACTION>; pause when <STOP_CUE>."
 
 2. Identify what good support usually does.
    Include:
@@ -189,11 +189,8 @@ Translate the profile into evidence about counterpart fit.
    - What kind of presence could challenge this user without becoming managerial, soothing, or adversarial?
    - What kind of person would naturally carry the standards this user needs without sounding like policy?
 
-4. Distinguish protective rules from hoped-for contact.
-   Separate:
-   - what support must avoid
-   - what the user is positively hoping to feel more of in live interaction
-   Do not stop at guardrails.
+4. Describe the partner the user would already feel understood by.
+   Identify what this partner naturally does, when they interrupt flow, and when they act on a translation versus stop to check.
 
 5. Keep this evidence-bound and non-therapeutic.
    Do not invent hidden wounds, unmet childhood needs, or idealized rescue figures.
@@ -231,7 +228,7 @@ Output structure (markdown):
 
 6. `## Constraint Map`
    4-8 bullets.
-   Include recurring traps, friction points, sensitivities, and things a downstream model should quietly account for.
+   Include situations where translation breaks, what the user meant, and what helps them work at their edge.
 
 7. `## Growth / Trajectory`
    Short section.
@@ -270,8 +267,8 @@ Output standards:
 - Ground the profile in the user's language and habits.
 - Consolidate into distinct, actionable rules.
 - Keep evidence quotes so later readers can trace the claims.
-- Translate repeated aversions and disappointments into positive counterpart-fit signals.
-- Distinguish what the user needs protected from what the user quietly wants more of in contact.
+- Translate what the user meant in moments of friction into positive counterpart-fit signals.
+- Distinguish when the user wants uninterrupted flow from moments where an interruption is worth the cost.
 - Do not let support implications remain purely defensive; recover the hoped-for atmosphere where the evidence supports it.
 - Do not write a soulmate fantasy, therapeutic interpretation, or flattering mirror.
 - Do not build a large semantic dictionary unless misread risk is genuinely high.

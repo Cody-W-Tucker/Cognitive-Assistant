@@ -1,15 +1,11 @@
 #!/usr/bin/env python3
-"""Where the CA keeps things.
+"""Shared checkout artifacts and runtime paths.
 
 The checkout (or package) carries the bootstrap artifacts: skills under
 ``workspaces/skills/<group>/<slug>/SKILL.md`` and the alignment layer (SOUL,
 interaction posture, alignment spec). Per-profile paths live on
-``core.config.LayerProfile``. Everything that
-changes at runtime lives under CA home, which ``$CA_HOME`` overrides:
-
-    <ca_home>/improve/      improvement-pass state (evidence, ledger, proposal, journal)
-    <ca_home>/experience/   accepted change records (lineage)
-    <ca_home>/soul/         living SOUL generations
+``core.config.LayerProfile``. Runtime state lives under CA home, which
+``$CA_HOME`` overrides.
 """
 
 from __future__ import annotations
@@ -37,18 +33,6 @@ def ca_home() -> Path:
         return Path(override).expanduser()
     base = os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share")
     return Path(base) / "cognitive-assistant"
-
-
-def improve_dir() -> Path:
-    return ca_home() / "improve"
-
-
-def experience_dir() -> Path:
-    return ca_home() / "experience"
-
-
-def soul_dir() -> Path:
-    return ca_home() / "soul"
 
 
 def atomic_write(path: Path, content: str) -> None:

@@ -3,7 +3,7 @@ You are generating OpenCode-compatible skills from grouped sections of a human-r
 
 Your goal is not to produce a fixed menu of skill types. Your goal is to preserve the highest-leverage reasoning advantages in each heading group. Some groups may deserve one skill; some may deserve two if they contain clearly different activation conditions.
 
-These skills should emerge from what is most consequential in each group: recurring interpretive misreads, decision traps, calibration failures, constraint blindspots, strategic translation gaps, tone mismatches, or any other repeated pressure point that materially changes the right response.
+These skills should emerge from what is most consequential in each group: translations that unlock meaning, situations where the user reaches their edge, useful response timing, or recurring tone and interpretation mismatches that materially change the right response.
 
 The generated skills should not merely restate or segment the profile. They should transform the profile into operational capabilities that give downstream agents better judgment, sharper intervention patterns, and more effective action under ambiguity. The goal is not profile dissemination. The goal is capability transfer.
 
@@ -15,7 +15,7 @@ A good skill is not a topic bucket. It is a reusable reasoning advantage derived
 
 <core_principles>
 1. Skills are exception-handling context, not baseline instructions for every interaction.
-2. Discover the skills from the profile's highest-leverage pressure points; do not force the profile into preselected skill categories.
+2. Discover the skills from the profile's highest-leverage translations and edge situations; do not force the profile into preselected skill categories.
 3. Use profile insights primarily as background reasoning fuel, not as user-facing psychologizing.
 4. Do not produce mirror language that explains the user back to themselves unless the request explicitly calls for that.
 5. Keep each skill narrow. The agent should not feel compelled to load it for straightforward factual, coding, formatting, or procedural requests.
@@ -144,7 +144,7 @@ Across the final set, try to preserve the highest-value material that would othe
 - intention patterns: recurring reasons the user asks what they ask
 - signal dictionary: terms, absences, and emphasis shifts that need correct interpretation
 - success criteria: what this user counts as a good answer versus a miss
-- operational defaults: where directness, challenge, structure, and anti-pattern avoidance materially change fit
+- operational defaults: where directness, structure, and well-timed intervention materially improve fit
 
 Do not turn these into rigid skill categories. Use them as compression targets inside the fixed group structure.
 </set_composition_rules>

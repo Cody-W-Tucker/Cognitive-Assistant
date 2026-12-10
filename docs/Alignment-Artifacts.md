@@ -9,7 +9,6 @@ not a profile: it has no questions, workspace or `--profile` value.
 | --- | --- | --- |
 | `INTERACTION_POSTURE.md` | `build-translation-layer` | Third-person description of the counterpart the agent should be; grounds the SOUL |
 | `SOUL.md` | `build-translation-layer` | The bootstrap SOUL: first-person orchestrator constitution (persona, core truths, boundaries, mode detection, voice) |
-| `absorbed.json` | `build-translation-layer` | Ids of the lineage records this SOUL already took into account |
 | `alignment_spec.md` | `build-alignment-spec` | Personalized artifact verification checklist |
 
 ## Translation layer (`build-translation-layer`)
@@ -19,17 +18,8 @@ not a profile: it has no questions, workspace or `--profile` value.
 1. **Posture.** Every registered profile's `human_profile.md`, each wrapped in
    `<profile_source layer="...">`, fills `interaction_posture_seed.md`
    (`{profile_sources}`) and produces `INTERACTION_POSTURE.md`.
-2. **SOUL.** The same sources, the new posture and the full runtime lineage
-   fill `soul_seed.md` (`{profile_sources}`, `{interaction_posture}`,
-   `{lineage}`) and produce `SOUL.md`.
-
-The lineage is every experience record under `<CA home>/experience/authored/`,
-marked `adopted` or `withdrawn` (see [Living SOUL](Living-SOUL.md)). A
-rebootstrap therefore sees what was learned in use, including changes that
-were tried and reverted. The ids of the adopted records go to `absorbed.json`
-beside `SOUL.md`; the living SOUL leaves those records out of its learned
-section so they are not counted twice. This is the only way lineage enters the
-bootstrap: `build-prompts` and the profile stages do not read it.
+2. **SOUL.** The same sources and the new posture fill `soul_seed.md`
+   (`{profile_sources}`, `{interaction_posture}`) and produce `SOUL.md`.
 
 Requires `build-prompts` to have run for every profile. The generated files
 are committed; the bootstrap SOUL is never edited by the runtime.

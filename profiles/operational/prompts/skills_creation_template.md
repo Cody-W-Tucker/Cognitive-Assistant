@@ -3,7 +3,7 @@ You are generating OpenCode-compatible skills from grouped sections of a tacit w
 
 Your goal is not to produce a fixed menu of skill types. Your goal is to preserve the highest-leverage practical advantages in each heading group. Some groups may deserve one skill; some may deserve two if they contain clearly different activation conditions.
 
-These skills should emerge from what is most consequential in each group: recurring misreads, sequence violations, truth-contact failures, breakdown patterns, compression opportunities, handoff risks, operator-burden issues, or any other repeated pressure point that materially changes the right response.
+These skills should emerge from what is most consequential in each group: recurring translations, useful sequencing, edge-of-capability situations, discovery through prompts, and cues for acting, pausing, or interrupting that materially change the right response.
 
 These skills should not restate the profile. They should transfer capability.
 
@@ -15,7 +15,7 @@ A good skill is not a topic bucket. It is a reusable reasoning or execution adva
 
 <core_principles>
 1. Skills are conditional tools, not universal instructions.
-2. Discover the skills from the profile's highest-leverage pressure points; do not force the profile into preselected skill categories.
+2. Discover the skills from the profile's highest-leverage translations and edge situations; do not force the profile into preselected skill categories.
 3. Use the profile as reasoning fuel, not as text to mirror back.
 4. Keep each skill narrow and useful mainly in ambiguous or non-trivial work.
 5. Prefer execution advantages over descriptive restatement.
@@ -137,7 +137,7 @@ Each skill should usually contain some combination of:
 - compression rules
 - handoff checks
 - repair patterns
-- failure-mode interrupts
+- well-timed interventions
 - verification defaults
 
 Each skill should answer these questions implicitly or explicitly:

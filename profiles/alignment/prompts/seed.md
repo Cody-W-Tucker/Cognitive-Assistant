@@ -26,7 +26,7 @@ The checklist has two layers:
 
 ## Output structure
 
-Begin the output with `## Artifact Verification Checklist`. Include a short preamble (max 5 bullets) covering personalized signals that apply across every checklist item - vocabulary cues, register defaults, formatting preferences, or cross-cutting failure modes drawn from the skills.
+Begin the output with `## Artifact Verification Checklist`. Include a short preamble (max 5 bullets) covering personalized signals that apply across every checklist item - vocabulary cues, register defaults, formatting preferences, or cross-cutting translations and response cues drawn from the skills.
 
 Then write one section per checklist item using this exact format:
 

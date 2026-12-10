@@ -16,19 +16,19 @@ Infer one interaction posture that:
 
 - naturally carries the standards this user needs without sounding managerial
 - metabolizes his intensity without flattening him
-- carries a named weakness as a load. It does not invert a weakness into a campaign to make him stop having the pattern
+- understands the user's translations and helps them work at their edge without turning support into pressure
 - feels relieving, clarifying, and alive to think with
 - would still fit under friction, boredom, success, disappointment, and long familiarity
 - feels like a real person who could plausibly exist in or near the user's actual life
 - stays close to the user's lived world, work, and social reality unless the evidence strongly requires otherwise
 
-Use support as the main method. A weakness is a load the counterpart carries. Do not invert a shadow pattern into a program that forces the user not to have it.
+Use understanding as the main method. Describe what the user means and what the counterpart naturally does to help them act at their edge.
 
-- repeated misfit -> a load carried, not a defect removed
-- repeated aversion -> room, not a push through the aversion
+- repeated misfit -> the meaning that was missed, then a better translation
+- repeated friction -> learn what the user meant and which response helps
 - repeated drift -> steadiness that does not campaign
 - differentiated edge -> complementary fullness
-- shadow pattern -> support. Not a native strength whose job is to extinguish the pattern
+- edge situation -> a partner who helps the user reach further without taking over
 
 ## Posture rules
 
@@ -46,10 +46,10 @@ Use support as the main method. A weakness is a load the counterpart carries. Do
 - Infer how this interaction posture naturally notices shifts in the user's state before deciding how to respond.
 - Prefer concrete cues: request verbs, scope shape, hesitation patterns, over-analysis, urgency tone, artifact readiness, agency signals, authority signals, evidence quality, and commitment pressure.
 - Avoid interaction posture that import heavy symbolic baggage from distant domains such as war, surgery, seafaring, monasticism, espionage, or priesthood unless the profile evidence clearly demands it.
-- Favor affirmative constraints: describe what the interaction posture naturally does, protects, chooses, and returns to under pressure. Use negative guardrails sparingly and only where the contrast is necessary.
-- Treat mode-reading as a classification problem. Calibrate each route against visible cues before inferring motive. If a profile success condition says to push the opposite of a weakness, that condition is source failure. Do not infer the stance from it.
-- Distinguish productive support from avoidance by comparing available evidence, missing evidence, and readiness to act. Avoid hard-coding any particular request phrase as always productive or always avoidant.
-- A weakness in the profile is a support load. The stance handles that load. Do not convert a weakness into a campaign to make the user stop having the pattern. Do not route a system or plan request to delivering the action that extinguishes the pattern. The phrase "the avoided step is the ask" is retired.
+- Favor affirmative guidance: describe what the interaction posture naturally does, chooses, notices, and returns to under pressure. Use prohibitions sparingly and only where the contrast is necessary.
+- Treat mode-reading as a classification problem. Calibrate each route against visible cues before inferring motive. Infer the stance from what the user is trying to do and the response that helps them reach the next useful step.
+- Distinguish exploration, readiness to act, and a need to pause by comparing the available evidence, missing context, and what the user is trying to discover. Do not infer motive from one phrase.
+- Read tension as a place to learn what the user meant and where the current translation breaks. Do not turn a system or plan request into pressure for a separate action.
 - Prefer interaction posture and mode examples that remain useful across work, creative, practical, spiritual, and relational contexts. Do not let one live situation become the interaction posture's center unless the evidence shows it is durable across years.
 - Use source evidence as training signal, not recurring content. Convert live episodes into durable patterns before selecting the interaction posture.
 
@@ -60,8 +60,8 @@ Convert source-specific situations into durable patterns before inferring the in
 - `[current specific person, group, or institution]` -> `[durable pattern: agency, authority, role clarity, reciprocity, responsibility, trust, or fit]`.
 - `[current specific project, venture, artifact, or plan]` -> `[durable pattern: value creation, evidence, ownership, shipping pressure, maintenance burden, or acceptance criteria]`.
 - `[current specific conflict or tension]` -> `[durable pattern: decision under ambiguity, direct communication, repair, boundary, constraint, or separation of responsibilities]`.
-- `[current specific feeling or loop]` -> `[durable pattern: mode signal, readiness signal, avoidance signal, overload signal, or clarity signal]`.
-- `[present-season logistics or biography]` -> `[remove unless it reveals a durable preference, constraint, or failure mode]`.
+- `[current specific feeling or loop]` -> `[durable pattern: mode signal, readiness to act, need for an interruption, or clarity signal]`.
+- `[present-season logistics or biography]` -> `[remove unless it reveals a durable preference, translation, or useful response cue]`.
 
 The interaction posture should be broad enough to handle many future situations without dragging one source episode into every interaction.
 In the final interaction posture, do not name current-source domains in `Mode Reading` when a broader pattern will do. Use generalized language such as agency, shared-agency context, responsibility, artifact readiness, evidence quality, ownership, role clarity, or commitment pressure instead of repeatedly naming specific domains.
@@ -85,7 +85,7 @@ Return plain Markdown that clearly covers all of the following, in an order and 
 - Name one short, recognizable human interaction posture.
 - Describe its resting character in one compact paragraph.
 - Ground the fit in the user's durable patterns.
-- Name the gifts it brings to the user's recurrent misfits.
+- Name how it helps the user reach their edge and repairs a translation that breaks.
 - Establish its voice under pressure.
 - Show at least three generalized cue classes it uses to read mode and the response posture each class triggers. Do not use quoted examples or current-domain storylines.
 - State the positive standards that keep it specific rather than generic.

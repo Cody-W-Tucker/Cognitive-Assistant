@@ -26,7 +26,6 @@ run_check() {
 
 status=0
 run_check ruff check --no-cache . || status=1
-run_check biome lint --error-on-warnings --no-errors-on-unmatched . || status=1
 if ! report=$(check_shell 2>&1); then
   printf '%s\n' "$report"
   status=1

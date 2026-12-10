@@ -25,11 +25,24 @@ file found by searching from the working directory upward is loaded automaticall
 provider for every stage. `build-prompts` additionally drafts with xAI and
 OpenAI, so it needs all three keys; so does `health-check`.
 
-The improvement runtime does not use these variables. It talks to one
-OpenAI-compatible endpoint configured with `CA_LLM_*` variables; see
-[Improvement Loop](Improvement-Loop.md).
+## First persona
 
-## First build
+In your agent harness, with `workspaces/skills/` loaded, ask the agent to run
+the `persona-interview` skill. It writes
+`workspaces/<profile>/artifacts/human_profile.md` and keeps resumable notes in
+the gitignored `workspaces/<profile>/data/`. Then build the shared artifacts:
+
+```bash
+python -m core update --skip-prompts
+```
+
+`--skip-prompts` keeps the interview-written profiles instead of regenerating
+them from questionnaire answers. Corrections and edge-of-capability moments go to the ledger through the
+`situation-compass` skill; see [Situations and Compass](Situations-and-Compass.md).
+
+## First build from the questionnaire
+
+The questionnaire path stays available and needs QMD plus provider keys:
 
 ```bash
 python -m core list-profiles
@@ -68,9 +81,7 @@ nix develop --command nix flake check
 
 Then drive the workflow that changed and record what users would observe:
 
-- [Bootstrap, SOUL, journal and operator workflows](decisions/python-scenarios.md)
-- [SOUL activation and recovery](decisions/soul-recovery-scenario.md)
-- [Improvement runtime and replay](decisions/node-scenarios.md)
+- [Bootstrap and operator workflows](decisions/python-scenarios.md)
 
 Use a disposable `CA_HOME` and sample inputs. Do not load or approve `.envrc`;
 live provider calls and real session data require separate authorization.

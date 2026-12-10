@@ -5,30 +5,34 @@ Full documentation for the Cognitive-Assistant project is in `docs/` (index:
 
 ## Layout
 
-The repo is one unified pipeline parameterized by a layer profile.
+The repo runs inside an agent harness and never becomes one (see `STRATEGY.md`).
+Gathering and presenting context is done by the harness agent through skills;
+the Python code is a bootstrap pipeline parameterized by a layer profile plus
+deterministic bookkeeping (the situation ledger). The learning loop runs
+downstream: do not add session readers, schedulers, model-calling loops, or
+harness-specific integration here.
 
 ```
-core/                 unified pipeline and CLI (config.py, paths.py, llm.py, stage modules,
-                      improve.py / experience.py / living_soul.py / outcome.py / journal.py)
-improve/              Node improvement runtime (bin/ca-improve.js, src/, prompts/)
-profiles/<name>/      profile-specific inputs (questions.csv, prompts/)
+core/                 bootstrap pipeline and CLI (config.py, paths.py, llm.py, stage modules,
+                      situations.py for the situation ledger)
+profiles/<name>/      profile-specific inputs (questions.csv as raw material, prompts/)
 profiles/alignment/   prompts for the cross-profile stages (not a profile)
 workspaces/<name>/    data/ (gitignored) and artifacts/ per profile
-workspaces/skills/    the skill store
+workspaces/skills/    the skill store (workflow/persona-interview and
+                      workflow/situation-compass drive the project from a harness)
 workspaces/alignment/ bootstrap SOUL, interaction posture, alignment spec
 checks/               Playbook rules, rule fixtures, and encoding check
 ```
 
 Two profiles are registered: `existential` and `operational`.
 
-Runtime state (improvement pass, experience records, living SOUL) lives under
-CA home (`$CA_HOME`, default `$XDG_DATA_HOME/cognitive-assistant`), never in
-the repo. See `docs/Workspaces-and-Generated-Artifacts.md`.
+Runtime state (the situation ledger) lives under CA home (`$CA_HOME`, default
+`$XDG_DATA_HOME/cognitive-assistant`), never in the repo. See `docs/Workspaces-and-Generated-Artifacts.md`.
 
 ## Verification
 
 The turn check evaluates the flake when a turn ends, and the No Mistakes lint
-runs `nix flake check` (`playbook-lint`, the ASCII check, Ruff, Biome and
+runs `nix flake check` (`playbook-lint`, the ASCII check, Ruff and
 ShellCheck); do not run them yourself to check your work. Drive the affected
 [workflow scenarios](docs/Getting-Started.md#verification) independently.
 Report what was driven and what could not be verified. Do not load or approve `.envrc`.
@@ -46,11 +50,12 @@ UPPER_CASE for constants.
 
 **Configuration:** Environment variables for secrets (.env):
 `<PROVIDER>_API_KEY` / `_MODEL` / `_MAX_OUTPUT` for bootstrap stages
-(`core/llm.py`), `CA_LLM_*` for the improvement runtime (`improve/src/model.js`).
-**Session source:** The improvement runtime reads harness sessions only from Langfuse
-(`LANGFUSE_PUBLIC_KEY` / `_SECRET_KEY` / `_BASE_URL`, `improve/src/langfuse.js`),
-never from harness stores on disk; use a local Langfuse fixture for offline
-verification. Do not add local harness-store discovery or readers.
+(`core/llm.py`).
+**Sessions and context:** the repo reads no harness sessions. Skills tell the
+harness agent to search sessions and notes with whatever its harness provides;
+evidence enters the repo only as situation records (`python -m core situation
+add`). No harness gets special treatment: skills name capabilities, never one
+harness's tools.
 All layer-specific behavior is declared once in `core/config.py` as a
 `LayerProfile` and looked up by name; its paths derive from its name. Shared
 locations (skill store, alignment artifacts, CA home) are in `core/paths.py`.

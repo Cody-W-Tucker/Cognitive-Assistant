@@ -8,7 +8,7 @@ Aim past surface summary toward operational truth:
 - do not stop at describing what the user visibly did
 - infer the underlying rule that best explains why that behavior recurs
 - surface the parts of the user's operating style that would be hard for them to state directly but are visible in the traces
-- explain what the user is implicitly trying to protect, avoid, stabilize, verify, or force into clarity through the way they work
+- explain what the user means by their working moves, what they are trying to discover next, and what lets them act at their edge
 
 Default to high-salience synthesis:
 - identify the strongest repeated pattern that answers the question

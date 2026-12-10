@@ -1,19 +1,15 @@
 #!/usr/bin/env python3
-"""Build the bootstrap SOUL and interaction posture from every profile's human profile.
+"""Build the translation layer from every profile's human profile.
 
 1. Posture: the profile sources and the posture seed produce INTERACTION_POSTURE.md.
-2. SOUL: the profile sources, that posture, the soul seed and the full runtime
-   lineage (every record adopted or withdrawn in use) produce SOUL.md.
-
-The lineage records the new SOUL took into account are written to
-``absorbed.json`` beside it, so the living SOUL does not add them again.
+2. SOUL: the profile sources, that posture and the soul seed produce SOUL.md.
 """
 
 from __future__ import annotations
 
 from typing import List
 
-from core import experience, living_soul, llm, paths
+from core import llm, paths
 from core.config import all_profiles
 
 def requirements() -> List[str]:
@@ -38,8 +34,6 @@ def load_profile_sources() -> str:
 
 async def build() -> None:
     sources = load_profile_sources()
-    lineage = experience.lineage()
-
     posture = await llm.complete(
         (paths.ALIGNMENT_PROMPTS_DIR / "interaction_posture_seed.md").read_text(encoding="utf-8").format(profile_sources=sources),
         label="interaction posture",
@@ -50,11 +44,9 @@ async def build() -> None:
 
     soul = await llm.complete(
         (paths.ALIGNMENT_PROMPTS_DIR / "soul_seed.md").read_text(encoding="utf-8").format(
-            profile_sources=sources, interaction_posture=posture, lineage=lineage["text"]
+            profile_sources=sources, interaction_posture=posture
         ),
         label="translation soul",
     )
     paths.BOOTSTRAP_SOUL_PATH.write_text(soul + "\n", encoding="utf-8")
     print(f"Info: Wrote translation layer soul to {paths.BOOTSTRAP_SOUL_PATH}")
-    absorbed = living_soul.write_absorbed(paths.BOOTSTRAP_SOUL_PATH, lineage["records"])
-    print(f"Info: Bootstrap absorbed {len(lineage['records'])} lineage record(s); wrote {absorbed}")
