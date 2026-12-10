@@ -16,5 +16,4 @@ outputs include tool specs. Loop skills are stored separately in
 `.agents/skills/` and are not part of the shipped skill store.
 
 Enter the development environment with `nix develop`. Downstream flakes can
-read artifacts with `builtins.readFile` or reference their store paths. See
-[the root README](../README.md) for an example.
+read artifacts with `builtins.readFile` or reference their store paths.

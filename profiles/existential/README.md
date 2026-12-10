@@ -6,15 +6,19 @@ Eventually, the Existential Layer for LLMs will be implicit through the interpla
 
 ## How it Works
 
-*Historical overview: the commands and retrieval services described below have been replaced by the current skill and CLI workflow.*
+The existential process runs inside the harness: the interview records notes,
+evidence and situations capture cited context, and the ensemble compile writes
+the profile and skills.
 
-1. Run the Question Asker.
-   It retrieves bounded evidence from the `Journal` and `Personal` QMD collections.
-2. Run the profile and skills generators.
-   They create a human-readable profile plus lazily loaded skills that downstream AI systems can use when generic behavior is not enough.
+1. Run the interview through `.agents/skills/persona-interview`; notes land under
+   `workspaces/existential/data/`.
+2. Record atomic evidence and compass situations with the evidence and situation
+   commands, then compile the profile and skills with
+   `python -m core compile prepare|synthesize` and the `persona-compile` skill.
    Output locations are documented in [Workspaces and Generated Artifacts](../../docs/Workspaces-and-Generated-Artifacts.md).
 
-For the current workflow, use the relevant `.agents/skills/` skill and `python -m core doctor` to identify the next stage. Profile compilation uses `python -m core compile prepare|synthesize`.
+The earlier Question Asker and QMD retrieval services have been replaced by this
+skill and CLI workflow.
 
 ## What it is
 
