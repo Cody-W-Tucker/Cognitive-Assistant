@@ -20,4 +20,6 @@ workspaces/
 
 Operational tool skills are delivered at `workspaces/skills/tools/<tool>/SKILL.md`. Runtime situation records live separately at `$CA_HOME/ledger/`; `CA_HOME` defaults under `$XDG_DATA_HOME/cognitive-assistant`.
 
+Interview notes at `workspaces/<profile>/data/persona-interview-notes.md` are a sequence of entries, each beginning with a `## ` heading. Optional `### Follow-up` subsections belong to the surrounding entry. Evidence coverage is per entry: a source range overlapping any line in an entry covers that whole entry.
+
 Use `python -m core doctor` to see missing or stale outputs and the next process gate. See [Situations and Compass](Situations-and-Compass.md).

@@ -17,9 +17,9 @@ from core.evidence import current_records as evidence_records
 from core.situations import DIRECTIONS, current_records as situation_records, grade
 
 MIN_CANDIDATES = 3
-MIN_LINES_PER_EVIDENCE_DISPATCH = 1
 THIN_DIRECTIONS = ("north", "west", "east", "south")
 SOURCE_RANGE = re.compile(r"^(.*):(\d+)(?:-(\d+))?$")
+INTERVIEW_ENTRY_HEADING = re.compile(r"^## ")
 
 
 def _prompt(name: str, **values: str) -> str:
@@ -48,11 +48,24 @@ def _questions(name: str) -> list[dict[str, str]]:
 def _uncovered_ranges(name: str) -> list[tuple[int, int]]:
     note_path = _notes_path(name)
     try:
-        line_count = len(note_path.read_text(encoding="utf-8", errors="replace").splitlines())
+        lines = note_path.read_text(encoding="utf-8", errors="replace").splitlines()
         resolved_notes = note_path.resolve()
     except OSError:
         return []
-    covered: set[int] = set()
+    if not lines:
+        return []
+    entry_starts = [index for index, line in enumerate(lines) if INTERVIEW_ENTRY_HEADING.match(line)]
+    boundaries = ([0] if entry_starts and entry_starts[0] > 0 else []) + entry_starts
+    if not boundaries:
+        boundaries = [0]
+    entries: list[tuple[int, int]] = []
+    for index, start in enumerate(boundaries):
+        end = (boundaries[index + 1] - 1) if index + 1 < len(boundaries) else len(lines) - 1
+        while end >= start and not lines[end].strip():
+            end -= 1
+        if end >= start:
+            entries.append((start + 1, end + 1))
+    covered: list[tuple[int, int]] = []
     for row in evidence_records():
         match = SOURCE_RANGE.fullmatch(row.get("source", ""))
         if not match:
@@ -67,19 +80,11 @@ def _uncovered_ranges(name: str) -> list[tuple[int, int]]:
             continue
         first = int(match.group(2))
         last = int(match.group(3)) if match.group(3) else first
-        covered.update(range(max(1, first), min(line_count, last) + 1))
-    uncovered = [number for number in range(1, line_count + 1) if number not in covered]
-    result: list[tuple[int, int]] = []
-    if not uncovered:
-        return result
-    first = previous = uncovered[0]
-    for number in uncovered[1:]:
-        if number != previous + 1:
-            result.append((first, previous))
-            first = number
-        previous = number
-    result.append((first, previous))
-    return [item for item in result if item[1] - item[0] + 1 >= MIN_LINES_PER_EVIDENCE_DISPATCH]
+        covered.append((first, last))
+    return [
+        entry for entry in entries
+        if not any(first <= entry[1] and last >= entry[0] for first, last in covered)
+    ]
 
 
 def _card(
