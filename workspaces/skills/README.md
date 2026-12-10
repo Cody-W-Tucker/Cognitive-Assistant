@@ -13,6 +13,6 @@ remove undeclared skills in profile folders, so place hand-written skills in
 purpose categories such as `core`, `workflow`, `operator`, `communication` or
 `domain`.
 
-Skills require `name`, `description`, `category`, `source_group` and
+Skills require `name`, `description`, `source_group` and
 `compatibility: opencode` frontmatter, plus `## When To Use` and
 `## Do Not Use` sections. The doctor validates stored skills.

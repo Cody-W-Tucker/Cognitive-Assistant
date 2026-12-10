@@ -10,7 +10,8 @@ provides the same interface as `ca`.
 Checks checkout and CA home, profile content and tool specs, compiled artifact
 freshness, stored skills, and ledger summary. It suggests the next skill or
 command for missing/stale items. `--json` emits structured findings;
-`--stamp` prints the current compile stamp.
+`--stamp` prints the current compile stamp. Doctor exits 1 when any finding
+is MISSING or STALE, and 0 otherwise.
 
 ## Situations
 
@@ -18,7 +19,7 @@ command for missing/stale items. `--json` emits structured findings;
 - `situation add [FILE|-]`: validate JSON and append it; stdin is the default.
 - `situation list [--min-grade G] [--profile P] [--json]`
 - `situation show ID`
-- `situation handoff [--min-grade G] [--limit N] [--profile P]`
+- `situation handoff [--min-grade G] [--limit N] [--profile P] [--output FILE]`
 
 Grades are computed from evidence. Handoff defaults to grade 2. The ledger is
 stored at `$CA_HOME/ledger/situations.jsonl`.
