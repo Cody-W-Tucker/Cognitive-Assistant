@@ -261,8 +261,7 @@ ended:
   judge counts one only when its subject is about the same aim.
 - **Journal.** A keyword `qmd` search of the `Journal` collection, limited to
   notes dated inside the window. If QMD is unavailable or returns invalid
-  JSON, the runtime continues with the other evidence. This rarely matches; see
-  `plans/feature-2.md`.
+  JSON, the runtime continues with the other evidence. This rarely matches.
 
 The trace is a snapshot taken when the session was analyzed, used only while
 the session's transcript is unchanged since. The revision is a hash of the

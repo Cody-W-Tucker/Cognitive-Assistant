@@ -1,11 +1,18 @@
 # Overview
 
-The Cognitive Assistant (CA) turns a person's own notes and work history into
-the guidance an AI agent (Hermes) runs with: a SOUL, an interaction posture,
-skills, tool specs and an alignment spec. It then keeps improving that SOUL
-from the agent's real sessions.
+The Cognitive Assistant (CA) is a persona-level translation layer between a
+person and whatever model they work with; [STRATEGY.md](../STRATEGY.md) states
+what it is for and how to judge a change against it.
 
-The project has two halves.
+This page describes the current implementation, which predates that vision.
+Today CA turns a person's own notes and work history into the guidance an AI
+agent (Hermes) runs with: a SOUL, an interaction posture, skills, tool specs and
+an alignment spec. It then keeps improving that SOUL from the agent's real
+sessions. The vision replaces the questionnaire profiles with an agent-led
+interview built as skills, and moves the improvement loop out of this repo to
+the harness that runs the agent.
+
+The current implementation has two halves.
 
 1. **Bootstrap pipeline (this repo).** Profile stages answer a question set
    from QMD retrieval, synthesize a human profile per layer, derive skills and

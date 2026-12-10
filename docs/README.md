@@ -1,5 +1,10 @@
 # Cognitive Assistant documentation
 
+What the project is for is in [STRATEGY.md](../STRATEGY.md). These pages
+document the current implementation, which predates that vision: the
+questionnaire profiles and the in-repo improvement loop are what the vision
+replaces, and their pages stay until the code does.
+
 Start with the Overview, then Getting Started. Each topic has one page.
 
 | Page | What it covers |
