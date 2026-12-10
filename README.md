@@ -91,7 +91,8 @@ python -m core build-alignment-spec
 python -m core review-queue [--dry-run]   # refill the Langfuse review queue
 
 # Everything after ask-questions, for every profile
-python -m core update
+# (add --skip-prompts when human_profile.md is interview-written; see docs/Getting-Started.md#first-persona)
+python -m core update [--skip-prompts]
 ```
 
 Question answering retrieves from configured QMD collections. Existential uses
