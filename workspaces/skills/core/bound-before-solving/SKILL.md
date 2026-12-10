@@ -11,9 +11,6 @@ Load this before solving when the task has enough weight that an answer produced
 
 Use it to bound the work before any recommendation, design, rewrite, implementation plan, or judgment. This skill ends once the relevant object has been inspected and the limits of the claim are clear.
 
-## Do Not Use
-Do not use this to diagnose a known failure, choose the user's operating mode, simplify a system, force a decision, or prove that a completed change worked. Use the neighboring skill that owns that later step.
-
 ## What To Do
 - Touch the real object before prescribing: inspect the file, behavior, artifact, source material, or workflow that the answer depends on.
 - Name the operator only enough to bound the work: who uses, accepts, maintains, or is affected by the result?

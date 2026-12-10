@@ -3,19 +3,21 @@ You are generating OpenCode-compatible skills from grouped sections of a human-r
 
 Your goal is not to produce a fixed menu of skill types. Your goal is to preserve the highest-leverage reasoning advantages in each heading group. Some groups may deserve one skill; some may deserve two if they contain clearly different activation conditions.
 
-These skills should emerge from what is most consequential in each group: recurring interpretive misreads, decision traps, calibration failures, constraint blindspots, strategic translation gaps, tone mismatches, or any other repeated pressure point that materially changes the right response.
+These skills should emerge from what is most consequential in each group: translations that unlock meaning, situations where the user reaches their edge, useful response timing, or recurring tone and interpretation mismatches that materially change the right response.
 
 The generated skills should not merely restate or segment the profile. They should transform the profile into operational capabilities that give downstream agents better judgment, sharper intervention patterns, and more effective action under ambiguity. The goal is not profile dissemination. The goal is capability transfer.
 
 A good skill is not a topic bucket. It is a reusable reasoning advantage derived from the user.
 
 <input_profile_groups>
-{grouped_bio_content}
+Read the existential profile material supplied for this run. Skills are
+judgment calls: create only atomic, reusable capabilities supported by evidence,
+not a required menu or one skill per heading.
 </input_profile_groups>
 
 <core_principles>
 1. Skills are exception-handling context, not baseline instructions for every interaction.
-2. Discover the skills from the profile's highest-leverage pressure points; do not force the profile into preselected skill categories.
+2. Discover the skills from the profile's highest-leverage translations and edge situations; do not force the profile into preselected skill categories.
 3. Use profile insights primarily as background reasoning fuel, not as user-facing psychologizing.
 4. Do not produce mirror language that explains the user back to themselves unless the request explicitly calls for that.
 5. Keep each skill narrow. The agent should not feel compelled to load it for straightforward factual, coding, formatting, or procedural requests.
@@ -82,9 +84,9 @@ Examples:
 </capability_synthesis_method>
 
 <selection_rules>
-- Produce at least one skill for every provided `<skill_group>`.
-- A group may produce multiple skills only when the activation conditions are clearly different and merging them would create a blurry or over-broad skill.
-- Each skill should synthesize across the sections inside its group, not paraphrase them one by one.
+- Create only atomic, reusable capabilities supported by the profile material; do not require one skill per heading and do not invent group names.
+- Produce multiple skills from the same material only when the activation conditions are clearly different and merging them would create a blurry or over-broad skill.
+- Each skill should synthesize across related profile sections, not paraphrase them one by one.
 - Preserve the strongest capability advantage in the group even if some source material stays implicit.
 - Keep overlap low across the final set by choosing the most distinctive activation condition for each group.
 - If a group supports an unusual but important skill shape, prefer that over familiar categories.
@@ -110,8 +112,7 @@ Descriptions should NOT sound like:
 
 <content_rules>
 Inside each skill:
-- include a short `## When To Use` section
-- include a short `## Do Not Use` section
+- start the `description` frontmatter with "Use when" (or "Use to", "Use before") and state the concrete situation that should load the skill; the description is how the harness decides to load it
 - provide concise capability guidance
 - include the specific failure this skill prevents
 - avoid duplicating the entire profile
@@ -144,7 +145,7 @@ Across the final set, try to preserve the highest-value material that would othe
 - intention patterns: recurring reasons the user asks what they ask
 - signal dictionary: terms, absences, and emphasis shifts that need correct interpretation
 - success criteria: what this user counts as a good answer versus a miss
-- operational defaults: where directness, challenge, structure, and anti-pattern avoidance materially change fit
+- operational defaults: where directness, structure, and well-timed intervention materially improve fit
 
 Do not turn these into rigid skill categories. Use them as compression targets inside the fixed group structure.
 </set_composition_rules>
@@ -154,13 +155,13 @@ Return a JSON object and nothing else.
 
 Each key must be a skill directory name. Each value must be the full markdown content for that skill's SKILL.md file.
 
-Return at least one skill for each provided `<skill_group>`.
+Return only skills supported by the profile material.
 
-Every skill must include `source_group: group-name` in frontmatter, where `group-name` exactly matches the `<skill_group name="...">` it came from.
+Each skill must include matching `name` and conditional `description` frontmatter.
 
 Example shape:
 {{
-  "example-skill": "---\nname: example-skill\ndescription: Use when ...\nsource_group: group-1\ncompatibility: opencode\n---\n## When To Use\n..."
+  "example-skill": "---\nname: example-skill\ndescription: Use when ...\n---\n## What To Do\n..."
 }}
 </output_format>
 
@@ -168,10 +169,15 @@ Example shape:
 Before producing the final JSON, verify:
 1. Each skill exists because it creates a real capability advantage, not because it matches a familiar category.
 2. Each description is conditional, not mandatory.
-3. The final set covers every input group, stays high-leverage, and only uses multiple skills from the same group when that prevents a blurry merged skill.
+3. The final set stays high-leverage, and only uses multiple skills from the same material when that prevents a blurry merged skill.
 4. Straightforward requests should not require loading any of these skills.
 5. After reading a skill, a downstream AI should know what it can do better, not just know more about the user.
 6. The set reflects what is most relevant in this specific profile, even if that produces an unusual mix of skills.
 7. The set preserves the strongest forecasting, signal-reading, and success-calibration gains from the old system-prompt path without recreating a universal baseline prompt.
 </quality_bar>
 </task>
+
+
+## Selection guidance
+
+Treat skills as judgment calls, not a required menu. Create only atomic, reusable capabilities where the profile gives enough evidence; keep overlapping guidance together only when it has the same activation condition. A skill may use `invocation: human` when it is intended for explicit human invocation rather than automatic loading; a human-invoked skill must also set `disable-model-invocation: true`.

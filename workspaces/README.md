@@ -1,8 +1,11 @@
-These are the outputs from the pipeline.
+Repository inputs and compiled persona artifacts live here.
 
-- `existential/` stores runtime data and artifacts for the existential profile.
-- `operational/` stores runtime data and artifacts for the operational profile.
-- `alignment/` stores cross-profile artifacts, including `artifacts/alignment_spec.md`.
-- `skills/` is the skill store (generated skills under `skills/<profile>/`, imports under purpose categories).
+- `<profile>/artifacts/` contains the interview-written human profile and
+  compiled profile outputs.
+- `<profile>/data/` holds local, gitignored interview notes.
+- `alignment/artifacts/` contains compiled shared artifacts.
+- `skills/` is the single skill store.
 
-Runtime state (improvement pass, experience records, living SOUL) is not here; it lives under CA home. See `docs/Workspaces-and-Generated-Artifacts.md`.
+`persona-compile` writes profile skills as judgment calls, not a fixed declared menu. Place hand-maintained skills under
+purpose categories, not profile folders. Runtime situation records live under
+CA home, not here. See [artifact details](../docs/Workspaces-and-Generated-Artifacts.md).

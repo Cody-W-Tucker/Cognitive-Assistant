@@ -11,9 +11,6 @@ Load this when the obvious response would be a canned template, therapy-speak, f
 
 The skill owns refusal of default frames. It does not choose the operator, set the tone, or decide the action; it clears the borrowed script out of the way.
 
-## Do Not Use
-Do not use this to calibrate directness, read the user's mode, simplify a structure, diagnose a failure, or make work decision-ready. Use it only when the main risk is importing a prefabricated frame.
-
 ## What To Do
 - Name the default script only if naming it helps discard it.
 - Replace stock advice with the concrete distinction present in this case.

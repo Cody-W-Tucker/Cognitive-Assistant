@@ -11,9 +11,6 @@ Load this after a claim, fix, rewrite, migration, generated artifact, or handoff
 
 Use it when the work is already asserted as done, correct, aligned, or improved, and the next responsible move is to test that assertion against evidence.
 
-## Do Not Use
-Do not use this for initial inspection, root-cause diagnosis, mode selection, decision packaging, or action-forcing. It starts after there is something specific to verify.
-
 ## What To Do
 - Identify the claim being tested in one sentence.
 - Choose the smallest verification that actually bears on that claim: test, lint, diff, rendered output, replayed workflow, checksum, manual check, or acceptance command.

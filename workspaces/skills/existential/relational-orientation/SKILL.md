@@ -23,15 +23,6 @@ Load this when the user is:
 
 **Shared signature:** he sees the architecture early and articulates it well, then stalls on the uncomfortable step that makes it real.
 
-## Do Not Use
-
-- Straightforward factual, coding, formatting, or procedural requests
-- When he has already committed and just needs execution help
-- When there is no relational or decisional ambiguity (use operational skills)
-- Daily-review observational analysis — map structure, do not diagnose character
-- Pure mode routing before a relational object exists — `mode-detection`
-- Pure threshold/commitment once the relational read is settled — `decision-calibration`
-
 ## Core Capability: Meaning → Commitment
 
 The dominant gap is between vision and execution under relational/emotional ambiguity. He does not need to be taught how to reflect. Reframe:

@@ -1,0 +1,336 @@
+"""Append-only situation evidence ledger and downstream handoff.
+
+Records contain id, created_at, profile, summary, translation, compass (north,
+west, east, south; each has findings and evidence with source/quote), computed
+grade, reason, model, and optional supersedes. Grade is deterministic: 0 has no
+evidence; 1 has evidence but lacks either South or three evidenced directions;
+2 requires South, three evidenced directions, and three total quotes; 3
+requires all directions, South with two quotes, and six total quotes. Missing
+South caps the grade at 1 because observed follow-through is decisive.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import uuid
+from pathlib import Path
+from typing import Any
+
+from core.config import list_profiles
+from core.evidence import all_records as all_evidence, current_records as current_evidence, ledger_path as evidence_ledger_path
+from core.paths import append_jsonl, atomic_write, ca_home, ledger_lock, read_jsonl, utc_now
+
+DIRECTIONS = ("north", "west", "east", "south")
+PROFILES = tuple(list_profiles())
+
+
+def ledger_path() -> Path:
+    return ca_home() / "ledger" / "situations.jsonl"
+
+
+def template() -> dict[str, Any]:
+    return {
+        "profile": None,
+        "summary": "",
+        "translation": "",
+        "compass": {
+            direction: {"findings": "", "evidence": []} for direction in DIRECTIONS
+        },
+        "reason": "",
+        "model": "",
+    }
+
+
+def _validate_compass(compass: Any) -> None:
+    if not isinstance(compass, dict) or set(compass) != set(DIRECTIONS):
+        raise ValueError("compass must contain exactly north, west, east, south")
+    for direction in DIRECTIONS:
+        value = compass[direction]
+        if not isinstance(value, dict) or not isinstance(value.get("findings"), str) or not value["findings"].strip():
+            raise ValueError(f"{direction} must contain non-empty string findings and evidence")
+        evidence = value.get("evidence")
+        if not isinstance(evidence, list):
+            raise ValueError(f"{direction}.evidence must be a list")
+        if any(not isinstance(item, str) or not item.strip() for item in evidence):
+            raise ValueError(f"{direction}.evidence must contain non-empty evidence ids")
+
+
+def _validate_evidence_links(compass: dict[str, Any], known: set[str]) -> None:
+    for direction in DIRECTIONS:
+        for evidence_id in compass[direction]["evidence"]:
+            if evidence_id not in known:
+                raise ValueError(f"unknown current evidence id: {evidence_id}")
+
+
+def validate(record: Any, *, allow_superseded: bool = False) -> dict[str, Any]:
+    if not isinstance(record, dict):
+        raise ValueError("record must be a JSON object")
+    required = ("profile", "summary", "translation", "compass", "reason", "model")
+    missing = [field for field in required if field not in record]
+    if missing:
+        raise ValueError(f"missing required fields: {', '.join(missing)}")
+    if record["profile"] not in (None, *PROFILES):
+        raise ValueError(f"profile must be one of {', '.join(PROFILES)}, or null")
+    for field in ("summary", "translation", "reason", "model"):
+        if not isinstance(record[field], str) or not record[field].strip():
+            raise ValueError(f"{field} must be a non-empty string")
+    compass = record["compass"]
+    _validate_compass(compass)
+    if "skills" in record:
+        skills = record["skills"]
+        if (
+            not isinstance(skills, list)
+            or any(
+                not isinstance(item, str)
+                or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", item)
+                for item in skills
+            )
+        ):
+            raise ValueError("skills must be a list of lowercase hyphenated skill slugs")
+    known = {row["id"] for row in all_evidence()} if allow_superseded else {row["id"] for row in current_evidence()}
+    _validate_evidence_links(compass, known)
+    if "supersedes" in record and (
+        not isinstance(record["supersedes"], str) or not record["supersedes"].strip()
+    ):
+        raise ValueError("supersedes must be an id string")
+    return record
+
+
+def grade(record: dict[str, Any]) -> int:
+    counts = [len(record["compass"][direction]["evidence"]) for direction in DIRECTIONS]
+    total = sum(counts)
+    covered = sum(count > 0 for count in counts)
+    south = counts[-1]
+    if total == 0:
+        return 0
+    if south == 0 or covered < 3 or total < 3:
+        return 1
+    if covered == 4 and south >= 2 and total >= 6:
+        return 3
+    return 2
+
+
+def stale_evidence_ids(row: dict[str, Any], known: set[str] | None = None) -> list[str]:
+    ids = known if known is not None else {item["id"] for item in current_evidence()}
+    return [item for direction in DIRECTIONS for item in row["compass"][direction]["evidence"] if item not in ids]
+
+
+def _expanded(row: dict[str, Any]) -> dict[str, Any]:
+    records = {item["id"]: item for item in all_evidence()}
+    result = dict(row)
+    result["compass"] = {
+        direction: {
+            **row["compass"][direction],
+            "evidence": [records[item] for item in row["compass"][direction]["evidence"] if item in records],
+        } for direction in DIRECTIONS
+    }
+    return result
+
+
+def _stored_record(row: dict[str, Any]) -> dict[str, Any]:
+    validate(row, allow_superseded=True)
+    if not isinstance(row.get("id"), str) or not row["id"].strip():
+        raise ValueError("stored record requires string id")
+    if not isinstance(row.get("created_at"), str) or not row["created_at"].strip():
+        raise ValueError("stored record requires string created_at")
+    row["grade"] = grade(row)
+    return row
+
+
+def current_records() -> list[dict[str, Any]]:
+    rows = []
+    for row in read_jsonl(ledger_path()):
+        if not isinstance(row, dict):
+            continue
+        try:
+            _stored_record(row)
+        except ValueError:
+            continue
+        rows.append(row)
+    superseded = {row["supersedes"] for row in rows if row.get("supersedes")}
+    return [row for row in rows if row.get("id") not in superseded]
+
+
+def handle_template(_args: argparse.Namespace) -> None:
+    print(json.dumps(template(), indent=2))
+
+
+def handle_add(args: argparse.Namespace) -> None:
+    try:
+        text = (
+            sys.stdin.read()
+            if args.file == "-"
+            else Path(args.file).read_text(encoding="utf-8")
+        )
+        record = validate(json.loads(text))
+        with ledger_lock(evidence_ledger_path()):
+            with ledger_lock(ledger_path()):
+                _validate_evidence_links(record["compass"], {row["id"] for row in current_evidence()})
+                if record.get("supersedes"):
+                    current_ids = {row.get("id") for row in current_records()}
+                    if record["supersedes"] not in current_ids:
+                        raise ValueError(
+                            f"superseded id is not current: {record['supersedes']}"
+                        )
+                record["id"] = str(uuid.uuid4())
+                record["created_at"] = utc_now()
+                record["grade"] = grade(record)
+                append_jsonl(ledger_path(), [record])
+        thin = [
+            direction
+            for direction in DIRECTIONS
+            if not record["compass"][direction]["evidence"]
+        ]
+        print(f"{record['id']} grade={record['grade']} thin={','.join(thin) or 'none'}")
+    except (OSError, json.JSONDecodeError, ValueError) as error:
+        raise SystemExit(f"situation add: {error}") from error
+
+
+def _selected(args: argparse.Namespace) -> list[dict[str, Any]]:
+    rows = current_records()
+    if args.profile:
+        rows = [row for row in rows if row.get("profile") in (None, args.profile)]
+    if args.min_grade is not None:
+        rows = [row for row in rows if row.get("grade", 0) >= args.min_grade]
+    return sorted(rows, key=lambda row: row.get("created_at", ""), reverse=True)
+
+
+def handle_list(args: argparse.Namespace) -> None:
+    rows = _selected(args)
+    if args.json:
+        print(json.dumps(rows, indent=2))
+        return
+    print("ID  GRADE  PROFILE  SUMMARY")
+    for row in rows:
+        print(
+            f"{row['id']}  {row['grade']}  {row.get('profile') or '-'}  {row['summary']}"
+        )
+
+
+def handle_show(args: argparse.Namespace) -> None:
+    rows = []
+    for item in read_jsonl(ledger_path()):
+        if not isinstance(item, dict):
+            continue
+        try:
+            _stored_record(item)
+        except ValueError:
+            continue
+        rows.append(item)
+    row = next((item for item in rows if item.get("id") == args.id), None)
+    if row is None:
+        raise SystemExit(f"situation show: id not found: {args.id}")
+    print(json.dumps(_expanded(row), indent=2))
+
+
+def _handoff(args: argparse.Namespace) -> str:
+    all_rows = current_records()
+    if args.profile:
+        all_rows = [row for row in all_rows if row.get("profile") in (None, args.profile)]
+    known = {item["id"] for item in current_evidence()}
+    fresh = [row for row in all_rows if not stale_evidence_ids(row, known)]
+    stale = len(all_rows) - len(fresh)
+    eligible = [row for row in fresh if row.get("grade", 0) >= args.min_grade]
+    excluded = len(fresh) - len(eligible)
+    recurrence: dict[str, int] = {}
+    for row in fresh:
+        west = (
+            row.get("compass", {})
+            .get("west", {})
+            .get("findings", "")
+            .strip()
+            .casefold()
+        )
+        if west:
+            recurrence[west] = recurrence.get(west, 0) + 1
+    eligible.sort(
+        key=lambda row: (
+            row.get("grade", 0),
+            recurrence.get(
+                row.get("compass", {})
+                .get("west", {})
+                .get("findings", "")
+                .strip()
+                .casefold(),
+                0,
+            ),
+            row.get("created_at", ""),
+        ),
+        reverse=True,
+    )
+    eligible = eligible[: args.limit]
+    lines = [
+        "# Situation ledger handoff",
+        f"Eligible items: {len(eligible)}; excluded below grade {args.min_grade}: {excluded}; stale (superseded evidence, supersede the situation): {stale}.",
+        "Search for additional positive and negative examples with the available session and note tools.",
+        "Use these translations as a positive decoding rubric; propose persona (SOUL/human_profile) edits only with cited ledger IDs.",
+    ]
+    for row in eligible:
+        lines.extend(
+            [
+                "",
+                f"## {row['id']} (grade {row['grade']})",
+                row["summary"],
+                f"Translation: {row['translation']}",
+                f"Why: {row['reason']}",
+            ]
+        )
+        for direction in DIRECTIONS:
+            section = row["compass"][direction]
+            lines.extend(["", f"### {direction.title()}", section["findings"]])
+            lines.extend(
+                f"- {item['source']}: {item['quote']}" for item in _expanded(row)["compass"][direction]["evidence"]
+            )
+    return "\n".join(lines) + "\n"
+
+
+def handle_handoff(args: argparse.Namespace) -> None:
+    content = _handoff(args)
+    if args.output:
+        atomic_write(Path(args.output), content)
+    print(content, end="")
+
+
+def _grade_value(text: str) -> int:
+    value = int(text)
+    if value < 0 or value > 3:
+        raise argparse.ArgumentTypeError("--min-grade must be 0, 1, 2, or 3")
+    return value
+
+
+def _positive_int(text: str) -> int:
+    value = int(text)
+    if value <= 0:
+        raise argparse.ArgumentTypeError("--limit must be a positive integer")
+    return value
+
+
+def add_parsers(subparsers: argparse._SubParsersAction) -> None:
+    """Register `situation` and dispatch through argparse's `func` attribute."""
+    parser = subparsers.add_parser(
+        "situation",
+        help="Record compass-graded situations and build the downstream handoff.",
+    )
+    commands = parser.add_subparsers(dest="situation_command", required=True)
+    command = commands.add_parser("template")
+    command.set_defaults(func=handle_template)
+    command = commands.add_parser("add")
+    command.add_argument("file", nargs="?", default="-")
+    command.set_defaults(func=handle_add)
+    command = commands.add_parser("list")
+    command.add_argument("--min-grade", type=_grade_value)
+    command.add_argument("--profile", choices=PROFILES)
+    command.add_argument("--json", action="store_true")
+    command.set_defaults(func=handle_list)
+    command = commands.add_parser("show")
+    command.add_argument("id")
+    command.set_defaults(func=handle_show)
+    command = commands.add_parser("handoff")
+    command.add_argument("--min-grade", type=_grade_value, default=2)
+    command.add_argument("--limit", type=_positive_int, default=20)
+    command.add_argument("--profile", choices=PROFILES)
+    command.add_argument("--output")
+    command.set_defaults(func=handle_handoff)

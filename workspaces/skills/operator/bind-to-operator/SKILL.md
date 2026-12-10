@@ -11,9 +11,6 @@ Load this when the same artifact, recommendation, workflow, or explanation would
 
 The skill owns operator and audience fit. It adapts the work to the person or role that actually has to use it.
 
-## Do Not Use
-Do not use this for initial inspection, active-mode routing, tone calibration by itself, structural simplification, or decision packaging. If the operator is already obvious and irrelevant to the output, skip it.
-
 ## What To Do
 - Identify the operator, audience, maintainer, approver, or buyer with enough specificity to shape the output.
 - Ask what they need to do next and what would make the artifact usable for them.

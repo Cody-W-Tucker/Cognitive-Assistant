@@ -6,13 +6,19 @@ Eventually, the Existential Layer for LLMs will be implicit through the interpla
 
 ## How it Works
 
-1. Run the Question Asker.
-   It retrieves bounded evidence from the `Journal` and `Personal` QMD collections.
-2. Run the profile and skills generators.
-   They create a human-readable profile plus lazily loaded skills that downstream AI systems can use when generic behavior is not enough.
+The existential process runs inside the harness: the interview records notes,
+evidence and situations capture cited context, and the ensemble compile writes
+the profile and skills.
+
+1. Run the interview through `.agents/skills/persona-interview`; notes land under
+   `workspaces/existential/data/`.
+2. Record atomic evidence and compass situations with the evidence and situation
+   commands, then compile the profile and skills with
+   `python -m core compile prepare|synthesize` and the `persona-compile` skill.
    Output locations are documented in [Workspaces and Generated Artifacts](../../docs/Workspaces-and-Generated-Artifacts.md).
 
-For the supported CLI workflow, see [Getting Started](../../docs/Getting-Started.md#first-build).
+The earlier Question Asker and QMD retrieval services have been replaced by this
+skill and CLI workflow.
 
 ## What it is
 
@@ -22,7 +28,7 @@ These ideas laid the groundwork for integrating an existential layer into LLMs, 
 
 We ask these questions against the user's retrieved notes and create a profile plus focused skills that allow AI systems to understand the user better in novel or high-context situations.
 
-The existential pipeline now generates skills directly from `human_profile.md`.
+The compile skill uses the profile artifact to draft skills. Shadow and limiting-belief questions are deliberate and asked as designed; the agent translates the answers into positive strengths when writing the profile.
 
 | Category                        | Goal                              | Element                                                                                                                                    | Question                                                                                                                                                                                                                     |
 | ------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -284,11 +290,11 @@ Additionally, it dramatically compresses the timeline for learning. Where tradit
 
 This framework offers opportunities for advancing knowledge management across multiple domains:
 
--   **In Education**  
+-   **In Education**
      It enables new methods of teaching, emphasizing mastery over memorization. By personalizing learning and abstracting wisdom from practical knowledge into frameworks, students could progress more efficiently and meaningfully through their education.
 
--   **In Workplaces**  
+-   **In Workplaces**
      Professional development could shift from a reactive, years-long experience-building process to proactive, guided growth, drawing on lessons codified from others’ experiences.
 
--   **In Society**  
+-   **In Society**
      On a broader scale, this framework could ensure that cultural or generational wisdom is preserved for future use. Its capacity for scaling insights ensures that valuable knowledge can be shared widely, democratizing access to personal and professional growth pathways.

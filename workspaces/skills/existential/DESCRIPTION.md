@@ -4,7 +4,7 @@ description: Existential cognitive skills — route reflective/relational/strate
 
 # Existential
 
-User-specific judgment skills distilled from the existential human profile (`/var/lib/hermes/workspace/human-profiles/EXISTENTIAL-HUMAN-PROFILE.md`) plus lived counterpart patterns (SOUL Detect Mode, load-with-stakes, vision exception, outward-commit bias).
+User-specific judgment skills distilled from the existential human profile and lived counterpart patterns (SOUL Detect Mode, load-with-stakes, vision exception, outward-commit bias).
 
 ## Pipeline (load in this spirit)
 

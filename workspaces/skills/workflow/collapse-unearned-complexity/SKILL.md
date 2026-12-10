@@ -11,9 +11,6 @@ Load this when a structure has more moving parts than the job earns: extra layer
 
 The skill owns structural simplification. It removes unnecessary machinery while preserving the function that matters.
 
-## Do Not Use
-Do not use this to force a decision, diagnose a broken system, calibrate tone, choose the user's mode, or package a recommendation. If the problem is not structural excess, do not collapse it.
-
 ## What To Do
 - Identify the job the structure must actually perform.
 - Separate load-bearing parts from decorative or defensive parts.

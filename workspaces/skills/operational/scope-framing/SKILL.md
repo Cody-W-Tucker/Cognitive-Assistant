@@ -20,15 +20,6 @@ Load this when the request could be answered immediately but answering early wou
 - A messy, expert-dependent domain needs to become runnable machinery — structured workflow, simpler config, guided interface — rather than knowledge stuck in heads or chat
 - Prompt mode is ambiguous: plan-first verbs mixed with act-now pressure
 
-## Do Not Use
-
-- Object, target operator, and acceptance criteria are already clear — more framing is drag; execute
-- Small, bounded, factual or mechanical tasks — short question, direct answer, no discovery pass
-- Planning would be ritual rather than reducing real ambiguity or architectural risk
-- Known failure mid-fix — use `failure-recovery` / diagnose path
-- Work already at handoff of a finished artifact — use `boundary-handoff`
-- Mechanism already overbuilt and the job is collapse — use `complexity-reduction`
-
 ## What Is Being Protected
 
 Not correctness in the abstract — **decision-quality under real operating conditions**: usability, legibility, and fit for the person or system that will actually run the output.

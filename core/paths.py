@@ -1,29 +1,32 @@
 #!/usr/bin/env python3
-"""Where the CA keeps things.
+"""Shared checkout artifacts and runtime paths.
 
 The checkout (or package) carries the bootstrap artifacts: skills under
 ``workspaces/skills/<group>/<slug>/SKILL.md`` and the alignment layer (SOUL,
 interaction posture, alignment spec). Per-profile paths live on
-``core.config.LayerProfile``. Everything that
-changes at runtime lives under CA home, which ``$CA_HOME`` overrides:
-
-    <ca_home>/improve/      improvement-pass state (evidence, ledger, proposal, journal)
-    <ca_home>/experience/   accepted change records (lineage)
-    <ca_home>/soul/         living SOUL generations
+``core.config.LayerProfile``. Runtime state lives under CA home, which
+``$CA_HOME`` overrides.
 """
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import tempfile
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterable, List
+from typing import Any, Dict, Iterable, Iterator, List
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = (
+    Path(os.environ.get("CA_REPO", Path(__file__).resolve().parents[1]))
+    .expanduser()
+    .resolve()
+)
+PROFILES_DIR = REPO_ROOT / "profiles"
+ALIGNMENT_PROMPTS_DIR = PROFILES_DIR / "alignment" / "prompts"
 SKILLS_DIR = REPO_ROOT / "workspaces" / "skills"
-ALIGNMENT_PROMPTS_DIR = REPO_ROOT / "profiles" / "alignment" / "prompts"
 ALIGNMENT_ARTIFACTS_DIR = REPO_ROOT / "workspaces" / "alignment" / "artifacts"
 BOOTSTRAP_SOUL_PATH = ALIGNMENT_ARTIFACTS_DIR / "SOUL.md"
 INTERACTION_POSTURE_PATH = ALIGNMENT_ARTIFACTS_DIR / "INTERACTION_POSTURE.md"
@@ -37,18 +40,6 @@ def ca_home() -> Path:
         return Path(override).expanduser()
     base = os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share")
     return Path(base) / "cognitive-assistant"
-
-
-def improve_dir() -> Path:
-    return ca_home() / "improve"
-
-
-def experience_dir() -> Path:
-    return ca_home() / "experience"
-
-
-def soul_dir() -> Path:
-    return ca_home() / "soul"
 
 
 def atomic_write(path: Path, content: str) -> None:
@@ -69,6 +60,15 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+@contextmanager
+def ledger_lock(path: Path) -> Iterator[None]:
+    """Hold an exclusive lock on ``path`` so a check against it and the append it allows are one step."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path.with_name(f".{path.name}.lock"), "w", encoding="utf-8") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        yield
+
+
 def append_jsonl(path: Path, rows: Iterable[Dict], *, sort_keys: bool = True) -> None:
     """Append one JSON line per row to ``path``, creating its directory."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -78,11 +78,19 @@ def append_jsonl(path: Path, rows: Iterable[Dict], *, sort_keys: bool = True) ->
 
 
 def read_jsonl(path: Path) -> List[Any]:
-    """Parsed lines of ``path``, skipping unparseable ones; [] when it is missing."""
+    """Parsed lines of ``path``, skipping unparseable ones; [] when it is missing or unreadable.
+
+    Undecodable bytes only spoil their own line, so one corrupt line never hides
+    the rest of an append-only ledger (``doctor`` reports the corrupt lines).
+    """
     if not path.exists():
         return []
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
     rows = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in text.splitlines():
         try:
             rows.append(json.loads(line))
         except ValueError:

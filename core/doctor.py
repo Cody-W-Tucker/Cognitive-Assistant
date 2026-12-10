@@ -1,0 +1,172 @@
+"""Process gates for the persona workflow."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from typing import Any
+
+from core import paths, skill_engine
+from core.config import all_profiles, list_profiles
+from core.evidence import current_records as evidence_records, ledger_path as evidence_path, verify
+from core.evidence import _stored_record as _stored_evidence
+from core.situations import DIRECTIONS, current_records as situation_records, grade, ledger_path as situation_path, stale_evidence_ids
+from core.situations import _stored_record as _stored_situation
+
+STAGES = ("interview", "evidence", "situations", "compile", "skills")
+MIN_EVIDENCE_PER_PROFILE = 3
+HANDOFF_GRADE = 2
+
+def _digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()[:12]
+
+def current_stamp() -> str:
+    profile_hashes = []
+    for profile in all_profiles():
+        try:
+            digest = _digest(profile.human_profile_path.read_bytes())
+        except OSError:
+            digest = "none"
+        profile_hashes.append((profile.name, digest))
+    ids = sorted(row["id"] for row in situation_records() if grade(row) >= HANDOFF_GRADE)
+    ledger_hash = _digest("\n".join(ids).encode()) if ids else "none"
+    values = dict(profile_hashes)
+    return f"<!-- ca-compiled: existential={values.get('existential', 'none')} operational={values.get('operational', 'none')} ledger={ledger_hash} -->"
+
+def _corrupt(path: Any, is_valid: Any = None) -> int:
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return 0
+    count = 0
+    for line in lines:
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError:
+            count += 1
+            continue
+        if is_valid is not None:
+            try:
+                is_valid(row)
+            except ValueError:
+                count += 1
+        elif not isinstance(row, dict) or not row.get("id"):
+            count += 1
+    return count
+
+def _interview_gate(profiles: list[Any]) -> tuple[bool, str]:
+    missing = [p.name for p in profiles if not (p.data_dir / "persona-interview-notes.md").is_file() or not (p.data_dir / "persona-interview-notes.md").stat().st_size]
+    if missing:
+        return False, "missing/non-empty notes: " + ", ".join(missing)
+    return True, "interview notes present for all selected profiles"
+
+
+def _invalid_skills() -> list[str]:
+    invalid = []
+    for file in skill_engine.iter_skills():
+        try:
+            skill_engine.validate_skill_document(file.parent.name, file.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            invalid.append(f"{file}: {error}")
+    return invalid
+
+
+def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:
+    profiles = [p for p in all_profiles() if profile_name is None or p.name == profile_name]
+    evidence = evidence_records()
+    situations = situation_records()
+    results = []
+    for stage in STAGES:
+        details: list[str] = []
+        healthy = True
+        if stage == "interview":
+            healthy, detail = _interview_gate(profiles)
+            details.append(detail)
+        elif stage == "evidence":
+            for p in profiles:
+                rows = [r for r in evidence if r.get("profile") in (None, p.name)]
+                failed = 0
+                for row in rows:
+                    try:
+                        verify(row["source"], row["quote"])
+                    except (ValueError, KeyError):
+                        failed += 1
+                linked = {i for s in situations if s.get("profile") in (None, p.name) for d in DIRECTIONS for i in s["compass"][d]["evidence"]}
+                details.append(f"{p.name}: {len(rows)}/{MIN_EVIDENCE_PER_PROFILE}, unlinked={sum(r['id'] not in linked for r in rows)}, unverified={sum(not r.get('verified') for r in rows)}, failed re-check={failed}")
+                healthy &= len(rows) >= MIN_EVIDENCE_PER_PROFILE and failed == 0
+        elif stage == "situations":
+            known = {r["id"] for r in evidence}
+            fresh = [r for r in situations if r.get("profile") in (None, *(p.name for p in profiles))]
+            stale = [r["id"] for r in fresh if stale_evidence_ids(r, known)]
+            good = [r for r in fresh if not stale_evidence_ids(r, known) and grade(r) >= HANDOFF_GRADE]
+            healthy = bool(good)
+            details.append(f"{len(good)} current situation(s) at grade >= {HANDOFF_GRADE}")
+            if stale:
+                details.append("stale (superseded evidence, supersede the situation): " + ", ".join(stale))
+            thin = [r["id"] for r in fresh if any(not r["compass"][d]["evidence"] for d in DIRECTIONS)]
+            details.append("thin directions: " + (", ".join(thin) if thin else "none"))
+        elif stage == "compile":
+            checks = []
+            for p in profiles:
+                root = paths.ca_home() / "compile" / p.name
+                runs = sorted((x for x in root.glob("*") if x.is_dir()), key=lambda x: x.stat().st_mtime, reverse=True) if root.exists() else []
+                run = runs[0] if runs else None
+                valid = bool(run and len(list(run.glob("candidate-*.md"))) >= 3 and (run / "synthesis-prompt.md").is_file() and p.human_profile_path.is_file() and p.human_profile_path.stat().st_mtime >= (run / "synthesis-prompt.md").stat().st_mtime)
+                checks.append(f"{p.name}: {'ready' if valid else 'needs candidates, synthesis prompt, and newer human_profile.md'}")
+                healthy &= valid
+            for filename in ("SOUL.md", "INTERACTION_POSTURE.md", "alignment_spec.md"):
+                file = paths.ALIGNMENT_ARTIFACTS_DIR / filename
+                stamped = file.is_file() and current_stamp() in file.read_text(encoding="utf-8", errors="replace")
+                checks.append(f"{filename}: {'current' if stamped else 'missing/stale'}")
+                healthy &= stamped
+            details.extend(checks)
+        else:
+            invalid = _invalid_skills()
+            healthy = not invalid
+            details.append("all skills validate" if healthy else "; ".join(invalid))
+        results.append({"stage": stage, "status": "PASS" if healthy else "FAIL", "details": details, "healthy": healthy})
+    return results
+
+def add_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
+    parser = subparsers.add_parser("doctor")
+    parser.add_argument("--stage", choices=STAGES)
+    parser.add_argument("--profile", choices=list_profiles())
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--stamp", action="store_true")
+
+def handle_doctor(args: argparse.Namespace) -> int:
+    stamp = current_stamp()
+    if args.stamp:
+        print(stamp)
+        return 0
+    rows = stage_results(args.profile)
+    current = next((r["stage"] for r in rows if not r["healthy"]), "complete")
+    if args.stage is None:
+        blocked = False
+        for row in rows:
+            if blocked:
+                row["status"] = "PENDING"
+                row["healthy"] = False
+                row["details"].insert(0, "waiting for the preceding stage gate")
+            elif not row["healthy"]:
+                blocked = True
+    selected = [r for r in rows if args.stage is None or r["stage"] == args.stage]
+    corrupt = {"evidence": _corrupt(evidence_path(), _stored_evidence), "situations": _corrupt(situation_path(), _stored_situation)}
+    if args.json:
+        print(json.dumps({"current_stage": current, "stages": selected, "corrupt_lines": corrupt, "stamp": stamp}, indent=2))
+    else:
+        print(f"Current stage: {current}")
+        for row in selected:
+            print(f"{row['stage']}: {row['status']} - {'; '.join(row['details'])}")
+        print("Corrupt ledger lines: " + ", ".join(f"{k}={v}" for k, v in corrupt.items()))
+        gate_passed = args.stage is not None and all(row["healthy"] for row in selected)
+        next_stage = current if args.stage is None or gate_passed else args.stage
+        instructions = {"interview":"Run `python -m core next`.", "evidence":"Run `python -m core next`.", "situations":"Run `python -m core next`.", "compile":"Run `python -m core next`.", "skills":"Run `python -m core next`."}
+        if gate_passed:
+            print(f"Gate passed: {args.stage}. Rerun `python -m core next` for the next step.")
+        else:
+            print("Next: " + (instructions[next_stage] + " The main agent gates with `python -m core doctor --stage " + next_stage + "`." if next_stage in instructions else "Workflow complete."))
+    return 0 if all(row["healthy"] for row in selected) else 1

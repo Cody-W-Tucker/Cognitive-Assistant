@@ -11,9 +11,6 @@ Load this when the user already has a live idea, thesis, design direction, or st
 
 Use it to sharpen a concept, surface a missing implication, offer a productive distinction, or connect adjacent material without forcing a decision.
 
-## Do Not Use
-Do not use this to detect avoidance, choose the active mode, push the concrete next action, package for handoff, or adapt to an operator. If the conversation needs commitment, sequencing, or audience fit, use the more specific skill.
-
 ## What To Do
 - Start from the user's actual idea, not a generic framework.
 - Add the missing angle, constraint, analogy, consequence, or question that makes the idea more usable.

@@ -1,71 +1,19 @@
 # Profiles
 
-`profiles/` holds the profile-owned inputs for the pipeline.
+The repository separates the process from its delivered results:
 
-The repo is split into two kinds of state:
+- `.agents/skills/` contains the skills that run the interview, evidence, compass, compile, and enhancement loop.
+- `profiles/<name>/` contains committed process material: questionnaires, ensemble draft and synthesis prompts, compile prompts, and the profile's intent.
+- `workspaces/` contains delivered artifacts and gitignored working data. See [Workspaces](../workspaces/README.md).
 
-1. `profiles/<name>/`: committed source material that defines how a profile behaves.
-2. `workspaces/<name>/`: generated runtime data and artifacts produced when that profile runs.
+The profile READMEs preserve the purpose and ideals behind each profile: [alignment](alignment/README.md), [existential](existential/README.md), and [operational](operational/README.md).
 
-`core/config.py` registers each profile as a `LayerProfile` and points the pipeline at the files in this directory. That is how one shared codepath in `core/` can run different workflows for `existential` and `operational` without separate implementations.
+## Ensemble compile
 
-## What lives here
+`python -m core compile prepare --profile <name>` builds a draft prompt using the profile's `prompts/initial_template.md`; independent drafter subagents use it to produce candidate profiles. Use different providers where practical so the drafts are meaningfully independent. Then `python -m core compile synthesize --profile <name>` prepares a synthesis prompt from the candidates. A synthesis subagent compares them and produces the profile, using a 2-of-3 agreement as the default threshold when three candidates are available. The CLI prepares inputs and records runs; the harness skills conduct the model work.
 
-Current directories:
+Use `python -m core next` to return the current workflow step and its filled
+prompt. Run `python -m core doctor --stage <stage>` to report the gate result.
+See [Layer Profiles](../docs/Layer-Profiles.md).
 
-- `profiles/existential/`: inputs for the introspective profile.
-- `profiles/operational/`: inputs for the work-pattern profile.
-- `profiles/alignment/`: prompts for cross-profile artifact verification and SOUL generation.
-
-For the profile-backed layers (`existential` and `operational`), each directory is the durable source of truth for:
-
-- `questions.csv`: the question set the pipeline asks against that profile's evidence source.
-- `prompts/`: the prompt templates loaded by `ask-questions`, `build-prompts`, `build-skills`, and `build-tool-specs` when applicable.
-- `README.md`: profile-specific notes, intent, and background.
-
-`profiles/operational/scripts/extract_ai_data.sh` fills `workspaces/operational/data/intake/` from local coding agents via the flake's `ai-data-extractor`; the main pipeline still runs through `python -m core`.
-
-## How it connects to the rest of the system
-
-At runtime, `core/config.py` maps each registered profile to:
-
-- a `profile_dir` in `profiles/<name>/`
-- a `workspace_dir` in `workspaces/<name>/`
-- a `questions_csv` file
-- a `prompts_dir`
-- capability fields such as `has_corpus_ingest` and `supported_tools` (tool spec generation)
-
-That profile declaration determines which commands are valid and which artifacts get produced.
-
-Examples:
-
-- `existential` answers its questions from the `Journal` and `Personal` QMD collections.
-- `operational` answers from `Base`, `Consulting` and `Customers`, and enables `ingest-corpus` and `build-tool-specs`.
-- `alignment` is not a normal `--profile` target; it sits above both profiles and consumes their generated outputs.
-
-## Typical flow
-
-The files here are inputs. Running the pipeline turns them into workspace artifacts:
-
-```bash
-python -m core --profile existential ask-questions
-python -m core --profile existential build-prompts
-python -m core --profile existential build-skills
-
-python -m core --profile operational ask-questions
-python -m core --profile operational build-prompts
-python -m core --profile operational build-skills
-python -m core --profile operational build-tool-specs
-```
-
-Those commands read from `profiles/<name>/...` and write to `workspaces/<name>/...` (skills go to `workspaces/skills/<name>/`). See `docs/Layer-Profiles.md` for the `LayerProfile` fields and how to add a profile.
-
-## Editing guidance
-
-Edit files in `profiles/` when you want to change the profile's declared behavior or source prompts.
-
-- Update `questions.csv` to change what the system asks.
-- Update `prompts/` to change how the system synthesizes prompts, skills, or tool specs.
-- Update `core/config.py` when adding a new profile or changing which prompt files and capabilities a profile exposes.
-
-If you change profile inputs, re-run the relevant `python -m core --profile <name> ...` commands so the corresponding workspace artifacts stay in sync.
+Workflow card prompts live in `profiles/workflow/`; the `next` CLI fills their placeholders from profile data and ledger state.
