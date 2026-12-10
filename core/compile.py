@@ -28,7 +28,8 @@ def prepare(profile_name: str) -> Path:
                 for row in reader:
                     category = next((v for k, v in row.items() if isinstance(k, str) and k.casefold() == "category"), "")
                     if category:
-                        categories[category] = " ".join(value for value in row.values() if isinstance(value, str) and value)
+                        text = " ".join(value for value in row.values() if isinstance(value, str) and value)
+                        categories[category] = f"{categories[category]} {text}" if category in categories else text
             except csv.Error as error:
                 raise ValueError(f"malformed questions csv: {error}") from error
     except OSError:
