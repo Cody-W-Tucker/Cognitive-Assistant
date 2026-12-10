@@ -70,7 +70,7 @@ def verify(source: str, quote: str) -> bool:
         lines = path.read_text(encoding="utf-8").splitlines()
     except OSError as error:
         raise ValueError(f"local source does not exist or cannot be read: {path}") from error
-    selected = lines[max(0, (start or 1) - 1):end] if start else lines
+    selected = lines[start - 1:start] if start is not None and end is None else (lines[max(0, (start or 1) - 1):end] if start is not None else lines)
     def normalize(value: str) -> str:
         return " ".join(value.split())
     if normalize(quote) not in normalize("\n".join(selected)):

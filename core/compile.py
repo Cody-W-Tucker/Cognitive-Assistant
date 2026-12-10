@@ -23,10 +23,14 @@ def prepare(profile_name: str) -> Path:
     categories: dict[str, str] = {}
     try:
         with profile.questions_csv.open(encoding="utf-8", newline="") as handle:
-            for row in csv.DictReader(handle):
-                category = next((v for k, v in row.items() if k.casefold() == "category"), "")
-                if category:
-                    categories[category] = " ".join(value for value in row.values() if value)
+            try:
+                reader = csv.DictReader(handle)
+                for row in reader:
+                    category = next((v for k, v in row.items() if isinstance(k, str) and k.casefold() == "category"), "")
+                    if category:
+                        categories[category] = " ".join(value for value in row.values() if isinstance(value, str) and value)
+            except csv.Error as error:
+                raise ValueError(f"malformed questions csv: {error}") from error
     except OSError:
         pass
     categorized: dict[str, list[str]] = {name: [] for name in categories}
