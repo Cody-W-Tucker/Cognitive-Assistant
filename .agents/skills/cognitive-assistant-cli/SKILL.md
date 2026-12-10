@@ -1,17 +1,10 @@
 ---
 name: cognitive-assistant-cli
-description: Use when running the Cognitive-Assistant doctor or situation ledger CLI and its harness workflow skills.
-user-invocable: false
-metadata:
-  internal: true
+description: Use the Cognitive-Assistant workflow CLI.
 ---
 
-## CLI
+## When To Use
+Use when using the Cognitive-Assistant workflow CLI.
 
-Run `python -m core doctor` (or `ca doctor`) to find the current workflow stage,
-then follow `.agents/skills/persona-workflow/SKILL.md`, which dispatches each
-stage and gates it with `python -m core doctor --stage <stage>`.
-
-The CLI manages the evidence and situation ledgers, prepares and synthesizes
-compile runs, renders the alignment spec, reviews and diffs skills, and reports
-stage health. `docs/CLI-and-Command-Reference.md` lists every command.
+## Steps
+Run `python -m core next` to get the next workflow card. Run the exact commands on the card, then repeat `next` until complete.

@@ -162,9 +162,9 @@ def handle_doctor(args: argparse.Namespace) -> int:
         print("Corrupt ledger lines: " + ", ".join(f"{k}={v}" for k, v in corrupt.items()))
         gate_passed = args.stage is not None and all(row["healthy"] for row in selected)
         next_stage = current if args.stage is None or gate_passed else args.stage
-        instructions = {"interview":"Run .agents/skills/persona-interview.", "evidence":"Run .agents/skills/persona-evidence.", "situations":"Run .agents/skills/situation-compass.", "compile":"Run .agents/skills/persona-compile.", "skills":"Run .agents/skills/skill-enhance."}
+        instructions = {"interview":"Run `python -m core next`.", "evidence":"Run `python -m core next`.", "situations":"Run `python -m core next`.", "compile":"Run `python -m core next`.", "skills":"Run `python -m core next`."}
         if gate_passed:
-            print(f"Gate passed: {args.stage}. Rerun `python -m core doctor` for the next stage.")
+            print(f"Gate passed: {args.stage}. Rerun `python -m core next` for the next step.")
         else:
             print("Next: " + (instructions[next_stage] + " The main agent gates with `python -m core doctor --stage " + next_stage + "`." if next_stage in instructions else "Workflow complete."))
     return 0 if all(row["healthy"] for row in selected) else 1

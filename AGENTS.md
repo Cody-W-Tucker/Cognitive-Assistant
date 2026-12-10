@@ -7,16 +7,18 @@ Full documentation for the Cognitive-Assistant project is in `docs/` (index:
 
 The repo runs inside an agent harness and never becomes one (see `STRATEGY.md`).
 The harness agent runs the loop through `.agents/skills/`: `persona-workflow`
-orchestrates, delegates bounded stages to subagents, and gates each stage with
-`doctor`. The Python CLI makes no model calls. It keeps evidence and situation
-ledgers, prepares and synthesizes ensemble compile runs, renders the alignment
-spec, reviews and diffs shipped skills, and reports stage health.
+uses `python -m core next` cards, delegates bounded stages to subagents, and
+gates each stage with `doctor`. The Python CLI makes no model calls. It keeps
+evidence and situation ledgers, prepares and synthesizes ensemble compile runs,
+renders the alignment spec, reviews and diffs shipped skills, and reports stage
+health.
 
 ```
 core/                 CLI, evidence/situation ledgers, compile prep, alignment rendering,
                       skill review, stage-gated doctor
 .agents/skills/       loop skills: orchestrator and bounded stage skills
 profiles/<name>/      committed prompts, questionnaires, and process material
+profiles/workflow/    reusable prompts for CLI-generated workflow cards
 workspaces/<name>/    delivered artifacts and gitignored local data
 workspaces/skills/    shipped skills; workflow/ holds shipped skills only
 workspaces/alignment/ delivered SOUL, interaction posture, alignment spec

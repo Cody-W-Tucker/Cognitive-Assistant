@@ -1,0 +1,1 @@
+Synthesize profile {profile} by following `{synthesis_prompt}` and write the result to `{human_profile}`. Preserve supported claims, reconcile differences across candidates, and retain the required profile headings.

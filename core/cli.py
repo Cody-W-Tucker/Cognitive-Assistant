@@ -13,6 +13,7 @@ from core.evidence import add_parsers as add_evidence_parsers
 from core.compile import add_parsers as add_compile_parsers
 from core.alignment_spec import add_parsers as add_alignment_parsers
 from core.skills_cli import add_parsers as add_skill_parsers
+from core.next_step import add_parser as add_next_parser
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -25,6 +26,7 @@ def _build_parser() -> argparse.ArgumentParser:
     add_compile_parsers(subparsers)
     add_alignment_parsers(subparsers)
     add_skill_parsers(subparsers)
+    add_next_parser(subparsers)
     from core.doctor import add_parser
 
     add_parser(subparsers)
@@ -47,6 +49,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         from core.doctor import handle_doctor
 
         return handle_doctor(args)
+    if args.command == "next":
+        from core.next_step import handle_next
+        return handle_next(args)
     if args.command == "list-profiles":
         print("\n".join(list_profiles()))
         return 0

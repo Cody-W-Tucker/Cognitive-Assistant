@@ -3,8 +3,8 @@
 There are two skill stores with different jobs:
 
 - `.agents/skills/<slug>/SKILL.md` contains the skills that run this repository's
-  persona loop. The harness loads these skills; `persona-workflow` orchestrates
-  the stages and delegates bounded work to stage skills.
+  persona loop. The harness loads these skills; `persona-workflow` runs the
+  cards from `python -m core next` and dispatches bounded work to stage skills.
 - `workspaces/skills/<group>/<slug>/SKILL.md` contains skills delivered for
   downstream agent use. The flake's `lib.artifacts.skills` lists this store.
 
@@ -28,6 +28,7 @@ human-invoked skills must also set `disable-model-invocation: true`. Optional
 - `skill-enhance`: bounded subagent proposes a validated revision to one
   shipped skill.
 
-Workflow skills live only in `.agents/skills/`; shipped workflow skills remain
-in `workspaces/skills/workflow/`. Do not confuse loop instructions with
-downstream skills included in the shipped store.
+Workflow card prompts live in `profiles/workflow/`. The `next` command fills
+their placeholders from profile, note, and ledger state. Workflow skills live
+only in `.agents/skills/`; shipped workflow skills remain in
+`workspaces/skills/workflow/`.

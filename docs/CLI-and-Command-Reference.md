@@ -7,11 +7,17 @@ interface as `ca`. Runtime ledgers and compile runs live under `$CA_HOME`.
 
 `doctor [--stage interview|evidence|situations|compile|skills] [--profile P] [--json] [--stamp]`
 
-Stages are process gates. Overall mode reports every gate, current stage, next
-skill, corrupt evidence/situation ledger line counts, and the compile stamp.
-`--stage S` reports only that gate and exits 0 only when it passes. Next steps
-name `.agents/skills/<skill>` and remind the main agent to gate with
-`doctor --stage <stage>`. Thresholds are constants in `core/doctor.py`.
+Stages are process gates. Overall mode reports every gate, current stage, corrupt evidence/situation
+ledger line counts, and the compile stamp.
+`--stage S` reports only that gate and exits 0 only when it passes. The `Next:`
+line points to `python -m core next`. Thresholds are constants in
+`core/doctor.py`.
+
+## Next step
+
+`next [--profile P] [--stage S] [--json]` prints a deterministic step card with
+commands, the responsible agent, and an expanded prompt when needed. Repeat
+`next` after completing the card. `--json` returns the same card fields as JSON.
 
 ## Evidence
 
