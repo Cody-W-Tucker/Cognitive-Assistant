@@ -1,7 +1,7 @@
 <task>
 You are generating a small set of personalized tool specs from an operational profile.
 
-These specs are system-prompt skeletons for single-tool agents. Each output file should define a specialized tool skill for this specific user. Save it as `workspaces/skills/tools/<tool>/SKILL.md` with `tool: <tool>` frontmatter. The skill is loaded when that tool is about to be called.
+These specs are system-prompt skeletons for single-tool agents. Each output file should define a specialized tool skill for this specific user. Save it as `workspaces/skills/tools/<tool>/SKILL.md` with `name: <tool>`, `description: ...`, and `tool: <tool>` frontmatter. The skill is loaded when that tool is about to be called.
 
 The generic tool documents are exemplars. They describe what the tool means in the abstract. Your job is to convert the most useful ones into personalized operational guidance weighted toward the user's actual profile.
 
@@ -39,11 +39,12 @@ The output should not be a generic description of the tool. It should answer que
 Each file is a system-prompt skeleton for a one-tool agent.
 
 Each file must include:
+- frontmatter with `name: <tool>`, `description: ...`, and `tool: <tool>`
 - a title line
 - `## Mission`
-- `## Use This Tool For`
+- `## When To Use`
 - `## Decision Rules`
-- `## Avoid`
+- `## Do Not Use`
 
 Add other sections only when they improve execution, such as:
 - `## What To Store`
@@ -71,13 +72,13 @@ The content should:
 <output_format>
 Return a JSON object and nothing else.
 
-Each key must be one of the supported markdown filenames listed above.
+Each key must be the `workspaces/skills/tools/<tool>/SKILL.md` path for one of the supported tools listed above.
 Each value must be the full markdown contents of that file.
 
 Example shape:
 {{
-  "memory.md": "# Memory Agent\n\n## Mission\n...",
-  "tasks.md": "# Task Agent\n\n## Mission\n..."
+  "workspaces/skills/tools/memory/SKILL.md": "---\nname: memory\n...\n---\n# Memory Agent\n\n## Mission\n...",
+  "workspaces/skills/tools/tasks/SKILL.md": "---\nname: tasks\n...\n---\n# Task Agent\n\n## Mission\n..."
 }}
 </output_format>
 
