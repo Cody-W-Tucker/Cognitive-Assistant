@@ -12,7 +12,7 @@ from typing import Any
 
 from core import paths, skill_engine
 from core.config import LayerProfile, all_profiles, get_profile, list_profiles
-from core.situations import DIRECTIONS, current_records, grade, ledger_path, validate
+from core.situations import DIRECTIONS, _stored_record, current_records, grade, ledger_path
 
 STAMP_RE = re.compile(
     r"<!-- ca-compiled: existential=([a-f0-9]{12}|none) operational=([a-f0-9]{12}|none) ledger=([a-f0-9]{12}|none) -->"
@@ -166,11 +166,8 @@ def _unreadable_lines(path: Path) -> int:
             continue
         try:
             row = json.loads(line)
-            validate(row)
+            _stored_record(row)
         except ValueError:
-            bad += 1
-            continue
-        if not isinstance(row.get("id"), str):
             bad += 1
     return bad
 
@@ -183,11 +180,10 @@ def _ledger_checks(findings: list[dict[str, str]]) -> None:
         if not isinstance(row, dict):
             continue
         try:
-            validate(row)
+            _stored_record(row)
         except ValueError:
             continue
-        if isinstance(row.get("id"), str):
-            valid_rows.append(row)
+        valid_rows.append(row)
     bad_lines = _unreadable_lines(ledger_path()) if ledger_path().exists() else 0
     if bad_lines:
         _finding(
