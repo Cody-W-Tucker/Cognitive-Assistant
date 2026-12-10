@@ -76,11 +76,26 @@ def skeleton(output: str | None = None) -> Path:
 def build(cues_path: str) -> Path:
     data = json.loads(Path(cues_path).read_text(encoding="utf-8"))
     skills = {item["slug"] for item in inventory()}
-    if len(data.get("items", [])) != 10:
+    items = data.get("items") if isinstance(data, dict) else None
+    if not isinstance(items, list) or len(items) != 10:
         raise ValueError("cues must contain all 10 checklist items")
     lines = [SPEC_PREAMBLE.rstrip(), "## Artifact Verification Checklist"]
-    for index, item in enumerate(data["items"], 1):
-        if item.get("item") != index or item.get("name") != NAMES[index - 1] or not item.get("satisfied") or not item.get("failed") or not item.get("fix", "").strip():
+    for index, item in enumerate(items, 1):
+        if (
+            not isinstance(item, dict)
+            or item.get("item") != index
+            or item.get("name") != NAMES[index - 1]
+            or not isinstance(item.get("satisfied"), list)
+            or not item["satisfied"]
+            or not all(isinstance(v, str) for v in item["satisfied"])
+            or not isinstance(item.get("failed"), list)
+            or not item["failed"]
+            or not all(isinstance(v, str) for v in item["failed"])
+            or not isinstance(item.get("fix", ""), str)
+            or not item.get("fix", "").strip()
+            or not isinstance(item.get("skills", []), list)
+            or not all(isinstance(s, str) for s in item.get("skills", []))
+        ):
             raise ValueError(f"item {index} is incomplete")
         unknown = set(item.get("skills", [])) - skills
         if unknown:
@@ -88,7 +103,7 @@ def build(cues_path: str) -> Path:
         lines.extend([f"\n### {index}. {item['name']}", f"\n**Check:** {item.get('check', '')}", "\n**Satisfied when:**", *[f"- {v}" for v in item["satisfied"]], "\n**Failed when:**", *[f"- {v}" for v in item["failed"]], f"\n**Fix:** {item['fix']}"])
     lines.extend(["\n## Skill coverage", "", "| Skill | " + " | ".join(str(i) for i in range(1, 11)) + " |", "|---|" + "---|" * 10])
     for skill in inventory():
-        covered = {str(item["item"]) for item in data["items"] if skill["slug"] in item["skills"]}
+        covered = {str(item["item"]) for item in items if skill["slug"] in item.get("skills", [])}
         lines.append("| " + skill["slug"] + " | " + " | ".join("X" if str(i) in covered else "" for i in range(1, 11)) + " |")
     lines.extend([SPEC_POSTAMBLE.rstrip(), "", current_stamp(), ""])
     target = paths.ALIGNMENT_SPEC_PATH
