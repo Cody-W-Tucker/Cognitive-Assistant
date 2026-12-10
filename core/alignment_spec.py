@@ -87,14 +87,16 @@ def build(cues_path: str) -> Path:
             or item.get("name") != NAMES[index - 1]
             or not isinstance(item.get("satisfied"), list)
             or not item["satisfied"]
-            or not all(isinstance(v, str) for v in item["satisfied"])
+            or not all(isinstance(v, str) and v.strip() for v in item["satisfied"])
             or not isinstance(item.get("failed"), list)
             or not item["failed"]
-            or not all(isinstance(v, str) for v in item["failed"])
+            or not all(isinstance(v, str) and v.strip() for v in item["failed"])
+            or not isinstance(item.get("check", ""), str)
+            or not item.get("check", "").strip()
             or not isinstance(item.get("fix", ""), str)
             or not item.get("fix", "").strip()
             or not isinstance(item.get("skills", []), list)
-            or not all(isinstance(s, str) for s in item.get("skills", []))
+            or not all(isinstance(s, str) and s.strip() for s in item.get("skills", []))
         ):
             raise ValueError(f"item {index} is incomplete")
         unknown = set(item.get("skills", [])) - skills

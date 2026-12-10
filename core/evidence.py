@@ -60,6 +60,8 @@ def _local_source(source: str) -> tuple[Path, int | None, int | None] | None:
     return None
 
 def verify(source: str, quote: str) -> bool:
+    if not isinstance(quote, str) or not quote.strip():
+        raise ValueError("quote must be a non-empty string")
     local = _local_source(source)
     if local is None:
         return False
@@ -81,13 +83,13 @@ def validate(record: Any) -> dict[str, Any]:
     if record.get("profile") not in (None, *list_profiles()):
         raise ValueError("profile must be a registered profile or null")
     claim = record.get("claim")
-    if not isinstance(claim, str) or "\n" in claim or len(claim) > 300:
-        raise ValueError("claim must be a single line of at most 300 characters")
+    if not isinstance(claim, str) or not claim.strip() or "\n" in claim or len(claim) > 300:
+        raise ValueError("claim must be a non-empty single line of at most 300 characters")
     for key in ("source", "quote"):
         if not isinstance(record.get(key), str) or not record[key].strip():
             raise ValueError(f"{key} must be a non-empty string")
-    if "model" in record and not isinstance(record["model"], str):
-        raise ValueError("model must be a string")
+    if "model" in record and (not isinstance(record["model"], str) or not record["model"].strip()):
+        raise ValueError("model must be a non-empty string")
     if "supersedes" in record and (
         not isinstance(record["supersedes"], str) or not record["supersedes"].strip()
     ):

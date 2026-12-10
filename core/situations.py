@@ -48,13 +48,13 @@ def _validate_compass(compass: Any) -> None:
         raise ValueError("compass must contain exactly north, west, east, south")
     for direction in DIRECTIONS:
         value = compass[direction]
-        if not isinstance(value, dict) or not isinstance(value.get("findings"), str):
-            raise ValueError(f"{direction} must contain string findings and evidence")
+        if not isinstance(value, dict) or not isinstance(value.get("findings"), str) or not value["findings"].strip():
+            raise ValueError(f"{direction} must contain non-empty string findings and evidence")
         evidence = value.get("evidence")
         if not isinstance(evidence, list):
             raise ValueError(f"{direction}.evidence must be a list")
-        if any(not isinstance(item, str) for item in evidence):
-            raise ValueError(f"{direction}.evidence must contain evidence ids")
+        if any(not isinstance(item, str) or not item.strip() for item in evidence):
+            raise ValueError(f"{direction}.evidence must contain non-empty evidence ids")
 
 
 def _validate_evidence_links(compass: dict[str, Any], known: set[str]) -> None:
@@ -74,12 +74,12 @@ def validate(record: Any, *, allow_superseded: bool = False) -> dict[str, Any]:
     if record["profile"] not in (None, *PROFILES):
         raise ValueError(f"profile must be one of {', '.join(PROFILES)}, or null")
     for field in ("summary", "translation", "reason", "model"):
-        if not isinstance(record[field], str):
-            raise ValueError(f"{field} must be a string")
+        if not isinstance(record[field], str) or not record[field].strip():
+            raise ValueError(f"{field} must be a non-empty string")
     compass = record["compass"]
     _validate_compass(compass)
-    if "skills" in record and (not isinstance(record["skills"], list) or any(not isinstance(s, str) for s in record["skills"])):
-        raise ValueError("skills must be a list of skill slugs")
+    if "skills" in record and (not isinstance(record["skills"], list) or any(not isinstance(s, str) or not s.strip() for s in record["skills"])):
+        raise ValueError("skills must be a list of non-empty skill slugs")
     known = {row["id"] for row in all_evidence()} if allow_superseded else {row["id"] for row in current_evidence()}
     _validate_evidence_links(compass, known)
     if "supersedes" in record and (
@@ -101,6 +101,11 @@ def grade(record: dict[str, Any]) -> int:
     if covered == 4 and south >= 2 and total >= 6:
         return 3
     return 2
+
+
+def stale_evidence_ids(row: dict[str, Any], known: set[str] | None = None) -> list[str]:
+    ids = known if known is not None else {item["id"] for item in current_evidence()}
+    return [item for direction in DIRECTIONS for item in row["compass"][direction]["evidence"] if item not in ids]
 
 
 def linked_evidence_ids() -> set[str]:
@@ -217,10 +222,13 @@ def _handoff(args: argparse.Namespace) -> str:
     all_rows = current_records()
     if args.profile:
         all_rows = [row for row in all_rows if row.get("profile") in (None, args.profile)]
-    eligible = [row for row in all_rows if row.get("grade", 0) >= args.min_grade]
-    excluded = len(all_rows) - len(eligible)
+    known = {item["id"] for item in current_evidence()}
+    fresh = [row for row in all_rows if not stale_evidence_ids(row, known)]
+    stale = len(all_rows) - len(fresh)
+    eligible = [row for row in fresh if row.get("grade", 0) >= args.min_grade]
+    excluded = len(fresh) - len(eligible)
     recurrence: dict[str, int] = {}
-    for row in all_rows:
+    for row in fresh:
         west = (
             row.get("compass", {})
             .get("west", {})
@@ -248,7 +256,7 @@ def _handoff(args: argparse.Namespace) -> str:
     eligible = eligible[: args.limit]
     lines = [
         "# Situation ledger handoff",
-        f"Eligible items: {len(eligible)}; excluded below grade {args.min_grade}: {excluded}.",
+        f"Eligible items: {len(eligible)}; excluded below grade {args.min_grade}: {excluded}; stale (superseded evidence, supersede the situation): {stale}.",
         "Search for additional positive and negative examples with the available session and note tools.",
         "Use these translations as a positive decoding rubric; propose persona (SOUL/human_profile) edits only with cited ledger IDs.",
     ]

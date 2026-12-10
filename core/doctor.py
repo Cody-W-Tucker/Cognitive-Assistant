@@ -11,7 +11,7 @@ from core import paths, skill_engine
 from core.config import all_profiles, list_profiles
 from core.evidence import current_records as evidence_records, ledger_path as evidence_path, verify
 from core.evidence import _stored_record as _stored_evidence
-from core.situations import DIRECTIONS, current_records as situation_records, grade, ledger_path as situation_path
+from core.situations import DIRECTIONS, current_records as situation_records, grade, ledger_path as situation_path, stale_evidence_ids
 from core.situations import _stored_record as _stored_situation
 
 STAGES = ("interview", "evidence", "situations", "compile", "skills")
@@ -96,9 +96,14 @@ def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:
                 details.append(f"{p.name}: {len(rows)}/{MIN_EVIDENCE_PER_PROFILE}, unlinked={sum(r['id'] not in linked for r in rows)}, unverified={sum(not r.get('verified') for r in rows)}, failed re-check={failed}")
                 healthy &= len(rows) >= MIN_EVIDENCE_PER_PROFILE and failed == 0
         elif stage == "situations":
-            good = [r for r in situations if r.get("profile") in (None, *(p.name for p in profiles)) and grade(r) >= HANDOFF_GRADE]
+            known = {r["id"] for r in evidence}
+            fresh = [r for r in situations if r.get("profile") in (None, *(p.name for p in profiles))]
+            stale = [r["id"] for r in fresh if stale_evidence_ids(r, known)]
+            good = [r for r in fresh if not stale_evidence_ids(r, known) and grade(r) >= HANDOFF_GRADE]
             healthy = bool(good)
             details.append(f"{len(good)} current situation(s) at grade >= {HANDOFF_GRADE}")
+            if stale:
+                details.append("stale (superseded evidence, supersede the situation): " + ", ".join(stale))
             thin = [r["id"] for r in situations if any(not r["compass"][d]["evidence"] for d in DIRECTIONS)]
             details.append("thin directions: " + (", ".join(thin) if thin else "none"))
         elif stage == "compile":

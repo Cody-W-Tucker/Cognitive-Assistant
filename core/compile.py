@@ -12,7 +12,7 @@ from typing import Any
 from core import paths
 from core.config import get_profile, list_profiles
 from core.evidence import current_records
-from core.situations import DIRECTIONS, current_records as current_situations, grade
+from core.situations import DIRECTIONS, current_records as current_situations, grade, stale_evidence_ids
 
 ENSEMBLE_MIN = 3
 
@@ -47,8 +47,9 @@ def prepare(profile_name: str) -> Path:
         target = place(row["claim"] + " " + row["quote"])
         categorized.setdefault(target, []).append(f"- Claim: {row['claim']}\n  Source: {row['source']}\n  Quote: {row['quote']}")
     by_id = {row["id"]: row for row in evidence}
+    known = set(by_id)
     for situation in current_situations():
-        if situation.get("profile") not in (None, profile_name) or grade(situation) < 2:
+        if situation.get("profile") not in (None, profile_name) or grade(situation) < 2 or stale_evidence_ids(situation, known):
             continue
         for direction in DIRECTIONS:
             for evidence_id in situation["compass"][direction]["evidence"]:
