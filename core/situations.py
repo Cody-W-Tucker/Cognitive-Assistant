@@ -76,8 +76,7 @@ def validate(record: Any) -> dict[str, Any]:
                     f"{direction} evidence items require string source and quote"
                 )
     if "supersedes" in record and (
-        not isinstance(record["supersedes"], str)
-        or not record["supersedes"].strip()
+        not isinstance(record["supersedes"], str) or not record["supersedes"].strip()
     ):
         raise ValueError("supersedes must be an id string")
     return record
@@ -134,9 +133,7 @@ def handle_add(args: argparse.Namespace) -> None:
         )
         record = validate(json.loads(text))
         if record.get("supersedes"):
-            current_ids = {
-                row.get("id") for row in current_records()
-            }
+            current_ids = {row.get("id") for row in current_records()}
             if record["supersedes"] not in current_ids:
                 raise ValueError(
                     f"superseded id is not current: {record['supersedes']}"

@@ -154,6 +154,27 @@ def _profile_checks(profile: LayerProfile, findings: list[dict[str, str]]) -> No
         )
 
 
+def _unreadable_lines(path: Path) -> int:
+    """Non-blank ledger lines that do not parse as a valid stored record."""
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return 0
+    bad = 0
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+            validate(row)
+        except ValueError:
+            bad += 1
+            continue
+        if not isinstance(row.get("id"), str):
+            bad += 1
+    return bad
+
+
 def _ledger_checks(findings: list[dict[str, str]]) -> None:
     current = current_records()
     raw = paths.read_jsonl(ledger_path())
@@ -167,6 +188,15 @@ def _ledger_checks(findings: list[dict[str, str]]) -> None:
             continue
         if isinstance(row.get("id"), str):
             valid_rows.append(row)
+    bad_lines = _unreadable_lines(ledger_path()) if ledger_path().exists() else 0
+    if bad_lines:
+        _finding(
+            findings,
+            "ledger",
+            "MISSING",
+            f"{bad_lines} ledger line(s) in {ledger_path()} are corrupt or invalid and are ignored.",
+            "Repair or remove those lines by hand (the ledger is append-only; never rewrite valid rows).",
+        )
     superseded_ids = {row["supersedes"] for row in valid_rows if row.get("supersedes")}
     superseded_count = sum(row.get("id") in superseded_ids for row in valid_rows)
     counts = {value: sum(grade(row) == value for row in current) for value in range(4)}

@@ -65,12 +65,16 @@ def append_jsonl(path: Path, rows: Iterable[Dict], *, sort_keys: bool = True) ->
 
 
 def read_jsonl(path: Path) -> List[Any]:
-    """Parsed lines of ``path``, skipping unparseable ones; [] when it is missing or unreadable."""
+    """Parsed lines of ``path``, skipping unparseable ones; [] when it is missing or unreadable.
+
+    Undecodable bytes only spoil their own line, so one corrupt line never hides
+    the rest of an append-only ledger (``doctor`` reports the corrupt lines).
+    """
     if not path.exists():
         return []
     try:
-        text = path.read_text(encoding="utf-8")
-    except (OSError, ValueError):
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
         return []
     rows = []
     for line in text.splitlines():
