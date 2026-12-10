@@ -75,7 +75,10 @@ def validate(record: Any) -> dict[str, Any]:
                 raise ValueError(
                     f"{direction} evidence items require string source and quote"
                 )
-    if "supersedes" in record and not isinstance(record["supersedes"], str):
+    if "supersedes" in record and (
+        not isinstance(record["supersedes"], str)
+        or not record["supersedes"].strip()
+    ):
         raise ValueError("supersedes must be an id string")
     return record
 

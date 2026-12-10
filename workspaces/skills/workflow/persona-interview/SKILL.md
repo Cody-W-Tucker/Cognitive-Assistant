@@ -31,6 +31,6 @@ Use these level-two headings so existing profile consumers can find their sectio
 
 Include every listed heading for the selected profile because downstream consumers expect them; if a topic has not been explored, mark it as open rather than inventing content. Write in positive, practical terms: "When they say X, they mean Y"; what helps the agent understand and advance their intent; context that changes the reading; and when to act, ask, or stop. Also include `## Situations Worth Watching` with concrete cues to notice, especially edge-of-capability cases and flow/interrupt distinctions. This is a watch list, not a fault inventory. Keep uncertainty explicit in `Open Questions`; do not present hypotheses as facts.
 
-At the end, tell the person to use the `persona-compile` skill to rebuild artifacts from the updated profile; the update command is being removed. Each confirmed correction can be recorded as a situation using the `situation-compass` skill.
+At the end, tell the person to use the `persona-compile` skill to rebuild artifacts from the updated profile; the update command has been removed. Each confirmed correction can be recorded as a situation using the `situation-compass` skill.
 
 Do not overwrite interview notes with a polished profile: keep the evidence trail resumable. Do not claim the CLI or generated profile pipeline has run; this skill writes the existing profile artifact itself.
