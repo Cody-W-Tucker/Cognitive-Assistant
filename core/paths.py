@@ -65,11 +65,15 @@ def append_jsonl(path: Path, rows: Iterable[Dict], *, sort_keys: bool = True) ->
 
 
 def read_jsonl(path: Path) -> List[Any]:
-    """Parsed lines of ``path``, skipping unparseable ones; [] when it is missing."""
+    """Parsed lines of ``path``, skipping unparseable ones; [] when it is missing or unreadable."""
     if not path.exists():
         return []
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return []
     rows = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in text.splitlines():
         try:
             rows.append(json.loads(line))
         except ValueError:
