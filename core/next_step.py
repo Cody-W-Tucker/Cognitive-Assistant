@@ -370,7 +370,7 @@ def _evidence_step(_name: str = "") -> dict[str, Any]:
 
 def _wave() -> list[dict[str, Any]]:
     """Every discovery card that can run now, in parallel, whichever profile it belongs to."""
-    cards = [_evidence_card(entry) for entry in _uncovered_ranges()]
+    cards = [_evidence_card(entry) for entry in reversed(_uncovered_ranges())]
     answered = _answered()
     cards.extend(_compare_card(entry, rows) for entry, rows in answered.items())
     if cards:
@@ -844,6 +844,14 @@ def next_cards(
     predict: list[str] | None = None, viability: bool = False,
     wave: bool = False, question: str = "",
 ) -> list[dict[str, Any]]:
+    if question and not predict:
+        raise ValueError("--question requires --predict")
+    if predict and (wave or viability):
+        raise ValueError("--predict cannot be combined with --wave or --viability")
+    if wave and viability:
+        raise ValueError("--wave cannot be combined with --viability")
+    if predict and len(set(predict)) != len(predict):
+        raise ValueError("duplicate situation root in --predict")
     rows = stage_results(profile_name)
     current = next((row["stage"] for row in rows if not row["healthy"]), "complete")
     stage = requested_stage or current
