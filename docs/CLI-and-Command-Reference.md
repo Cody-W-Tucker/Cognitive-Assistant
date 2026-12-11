@@ -14,7 +14,8 @@ line points to `python -m core next`. Thresholds are constants in
 `core/doctor.py`.
 
 `doctor --stamp --write` replaces existing stamps in all three alignment
-artifacts and writes one current stamp as the last line.
+artifacts and writes one current stamp as the last line (missing files are
+skipped with a notice).
 
 Interview coverage is append-only at `$CA_HOME/ledger/interview-coverage.jsonl`:
 
