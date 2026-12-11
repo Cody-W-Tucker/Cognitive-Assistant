@@ -74,7 +74,7 @@ its next question card.
   ranked: grade 2 or higher and complete first, then those whose last
   prediction missed, then those below grade 2, then those a posed question is
   already testing. A situation whose latest two non-void checks both missed
-  its current hypothetical, since its current record was written, is left off.
+  its current hypothetical is left off.
 - Suggested next moves are computed per profile from the ledgers: a situation
   that missed twice is named and sent to a compiler; without a current
   `viable` verdict, viability is suggested when no open situation is left,
