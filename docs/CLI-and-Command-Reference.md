@@ -35,8 +35,8 @@ a deterministic step card with commands, the responsible agent, and an
 expanded prompt when needed. Repeat `next` after completing the card. `--json`
 returns the same card fields as JSON. Without `--profile`, the evidence and
 situations stages pick the first profile whose gate fails, and every card's
-`Then` names that profile. Evidence, situation-compass, and
-situation-predict cards carry a fresh `author` ID (`dispatch-<uuid>`), also
+`Then` names that profile. Evidence, situation-compass,
+situation-predict, and blind-test cards carry a fresh `author` ID (`dispatch-<uuid>`), also
 prepended to the prompt; the subagent sets it on every record it adds.
 
 - `next --stage interview` returns the main agent's pose-a-hypothetical card.

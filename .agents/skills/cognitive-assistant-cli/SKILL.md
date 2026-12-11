@@ -1,6 +1,6 @@
 ---
 name: cognitive-assistant-cli
-description: Use when you need a Cognitive-Assistant command (`python -m core` or `ca`): doctor, next, evidence, situation, compile, alignment-spec, or skill.
+description: Use when you need a Cognitive-Assistant command (`python -m core` or `ca`): doctor, next, evidence, situation, compile, blind, alignment-spec, or skill.
 ---
 
 ## Steps

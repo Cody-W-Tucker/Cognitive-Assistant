@@ -10,7 +10,7 @@ The repository keeps process, workflow, and delivered outputs separate:
 workspaces/
   <profile>/
     artifacts/human_profile.md
-    data/                             gitignored interview notes
+    data/                             gitignored interview notes and blind-test notes (`blind-test-notes.md`; see [CLI Reference](CLI-and-Command-Reference.md#blind-test))
   skills/<category>/<slug>/SKILL.md   delivered skills
   alignment/artifacts/
     SOUL.md

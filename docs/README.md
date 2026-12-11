@@ -10,9 +10,9 @@ Start with [Overview](Overview.md), then [Getting Started](Getting-Started.md).
 
 | Page | What it covers |
 | --- | --- |
-| [Overview](Overview.md) | The interview, situation, compile and doctor flows |
+| [Overview](Overview.md) | The interview, situation, compile, blind-test validate, and doctor flows |
 | [Getting Started](Getting-Started.md) | Harness setup and workflow scenarios |
-| [CLI Reference](CLI-and-Command-Reference.md) | Evidence, situations, compile, alignment spec, skills, doctor and profile commands |
+| [CLI Reference](CLI-and-Command-Reference.md) | Evidence, situations, compile, blind test, alignment spec, skills, doctor and profile commands |
 | [Layer Profiles](Layer-Profiles.md) | Profile metadata and adding a profile |
 | [Skills System](Skills-System.md) | Skill store and workflow skills |
 | [Alignment Artifacts](Alignment-Artifacts.md) | Compiled artifacts and freshness stamp |
