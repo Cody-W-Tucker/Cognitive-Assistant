@@ -46,7 +46,7 @@ def _field(row: dict[str, str], name: str) -> str:
 def records() -> list[dict[str, Any]]:
     result = []
     for item in paths.read_jsonl(ledger_path()):
-        if isinstance(item, dict) and isinstance(item.get("rows"), list) and item.get("profile") in list_profiles():
+        if isinstance(item, dict) and isinstance(item.get("rows"), list) and isinstance(item.get("source"), str) and item.get("profile") in list_profiles():
             result.append(item)
     return result
 
