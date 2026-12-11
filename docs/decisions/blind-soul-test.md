@@ -24,7 +24,7 @@ same ledger against a new model is tested without asking the person anything
 new; only a short or leaked bank needs fresh questions. A question leaves the bank
 when its case ID appears in the interview notes, when the outputs ever missed
 it (its miss reason goes to the next compile), or when a current evidence
-quote appears in its answer; blind test notes can never be cited as evidence.
+quote of 20 or more characters appears in its answer; blind test notes can never be cited as evidence.
 For banked cases the answer already exists while the predictors run, so
 keeping it from them rests on the prompts, as for replay cases. The bank uses
 the oldest eligible questions first. This serves the

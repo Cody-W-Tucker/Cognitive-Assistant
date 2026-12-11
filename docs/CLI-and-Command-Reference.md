@@ -59,7 +59,9 @@ the latest run predates the current viable verdict.
 
 - `evidence template`
 - `evidence add [FILE|-]` accepts one JSON object or a list; stdin is default.
-  New records require `author`.
+  New records require `author`. Sources in the blind test notes
+  (`workspaces/P/data/blind-test-notes.md`) are rejected: blind test answers
+  cannot become evidence.
 - `evidence list [--profile P] [--unlinked] [--json]`
 - `evidence show ID`
 - `evidence check [ID ...]`
@@ -176,7 +178,7 @@ writes the stamped alignment spec.
   held-out cases drawn from the bank: earlier held-out questions whose answers
   are recorded, whose case ID appears nowhere in the interview notes, that
   the outputs never missed, and whose answer contains no current evidence
-  quote. `evidence add` rejects the blind test notes as a source.
+  quote of 20 or more characters. `evidence add` rejects the blind test notes as a source.
   Banked cases reuse their recorded answer, so a recompile against a new model
   needs no new answers from the person unless the bank runs short.
 - `blind case [FILE|-]`: a held-out case writer's `profile`, `hypothetical`,
