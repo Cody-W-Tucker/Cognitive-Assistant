@@ -130,7 +130,7 @@ def _expanded(row: dict[str, Any]) -> dict[str, Any]:
     result["compass"] = {
         direction: {
             **row["compass"][direction],
-            "evidence": [records[item] for item in row["compass"][direction]["evidence"] if item in records],
+            "evidence": [records[item] if item in records else {"id": item, "missing_from_current_evidence": True} for item in row["compass"][direction]["evidence"]],
         } for direction in DIRECTIONS
     }
     return result
@@ -282,7 +282,7 @@ def _handoff(args: argparse.Namespace) -> str:
             section = row["compass"][direction]
             lines.extend(["", f"### {direction.title()}", section["findings"]])
             lines.extend(
-                f"- {item['source']}: {item['quote']}" for item in _expanded(row)["compass"][direction]["evidence"]
+                (f"- {item['source']}: {item['quote']}" if "source" in item else f"- {item.get('id', '?')}: missing from current evidence") for item in _expanded(row)["compass"][direction]["evidence"]
             )
     return "\n".join(lines) + "\n"
 

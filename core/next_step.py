@@ -216,7 +216,7 @@ def _compass_compile_card(name: str, row: dict[str, Any], evidence: list[dict[st
     expanded = {
         direction: {
             **row["compass"][direction],
-            "evidence": [evidence_by_id[item] for item in row["compass"][direction]["evidence"] if item in evidence_by_id],
+            "evidence": [evidence_by_id[item] if item in evidence_by_id else {"id": item, "missing_from_current_evidence": True} for item in row["compass"][direction]["evidence"]],
         }
         for direction in DIRECTIONS
     }
