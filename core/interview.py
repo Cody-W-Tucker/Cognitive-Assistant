@@ -118,6 +118,9 @@ def _awaiting_prediction(roots: list[str]) -> list[str]:
 
 
 def _block(question: str, answer: str, reading: str) -> list[str]:
+    for name, value in (("--question", question), ("--reading", reading)):
+        if any(line.startswith("##") for line in value.strip().splitlines()):
+            raise ValueError(f"{name} must not contain a '##' heading line")
     quoted = [f"> {line.rstrip()}" if line.strip() else ">" for line in answer.strip().splitlines()]
     return [f"Question: {question.strip()}", "", "Answer (verbatim):", "", *quoted, "", f"Tentative reading: {reading.strip()}"]
 
@@ -152,7 +155,7 @@ def add_entry(roots: list[str], title: str, question: str, answer: str, reading:
 
 
 def add_follow_up(question: str, answer: str, reading: str) -> str:
-    from core.next_step import _entry_ranges, _uncovered_ranges
+    from core.next_step import _entry_ranges, _source_bounds, _uncovered_ranges
     from core.predictions import predictions
 
     for name, value in (("--question", question), ("--answer", answer), ("--reading", reading)):
@@ -164,9 +167,19 @@ def add_follow_up(question: str, answer: str, reading: str) -> str:
         if not entries:
             raise ValueError("the notes hold no entry to follow up; add one with `interview add`")
         last = entries[-1]
-        compared = any(
-            row["check"] and row["check"]["source"] == f"{paths.INTERVIEW_NOTES_SOURCE}:{last[0]}-{last[1]}" for row in predictions()
-        )
+        try:
+            resolved = paths.INTERVIEW_NOTES_PATH.resolve()
+        except OSError:
+            resolved = None
+        compared = False
+        if resolved is not None:
+            for row in predictions():
+                check = row.get("check")
+                source = check.get("source") if isinstance(check, dict) else None
+                bounds = _source_bounds(source, resolved) if isinstance(source, str) else None
+                if bounds is not None and bounds[0] <= last[1] and last[0] <= bounds[1]:
+                    compared = True
+                    break
         if last not in _uncovered_ranges() or compared:
             raise ValueError("the last entry is already filed or compared; add the follow-up as a new entry with `interview add`")
         return f"{paths.INTERVIEW_NOTES_SOURCE}:{last[0]}-{_append_notes(['### Follow-up', '', *_block(question, answer, reading)])}"
