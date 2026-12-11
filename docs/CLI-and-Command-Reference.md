@@ -148,7 +148,8 @@ and `author`. The CLI stamps a fingerprint of the profile's current evidence,
 situations, and prediction records; a verdict is current only while that
 fingerprint matches. Add rejects the main agent and any author who produced the
 profile's evidence, situations, or predictions, and rejects `viable` unless at
-least one situation is settled and none is awaiting compile.
+least one situation is settled, none is awaiting compile, and no answered
+prediction awaits comparison.
 
 ## Compile and alignment
 
