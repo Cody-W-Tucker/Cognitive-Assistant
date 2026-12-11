@@ -77,7 +77,8 @@ its next question card.
   its current hypothetical is left off.
 - Suggested next moves are computed per profile from the ledgers: a situation
   that missed twice is named and sent to a compiler; without a current
-  `viable` verdict, viability is suggested when no open situation is left,
+  `viable` verdict, viability is suggested when no open situation is left
+  and none awaits compile,
   when 8 questions have been predicted since the last verdict, or when the
   last 3 questions matched nothing and most situations are settled; when the
   last 3 matched nothing otherwise, the card suggests changing direction; and
@@ -110,7 +111,8 @@ shared notes entry awaiting filing gets the evidence card; an entry that
 answers unchecked predictions gets one comparison card for all of them,
 dispatched to a comparer subagent (it need not wait for the entry to be
 filed); a situation
-awaiting compile in any profile gets the compass-compile card; questionnaire
+awaiting compile in any profile, or whose current hypothetical missed twice,
+gets the compass-compile card; questionnaire
 categories of any profile that no situation (set-aside ones included) names
 get the seed card. Then, per profile: a current `viable` verdict gets the
 situations gate; otherwise the main agent gets the pose-a-hypothetical card.
@@ -182,7 +184,7 @@ At add time the CLI enforces:
   predictions both missed; the compiler rewrites it or sets the situation aside.
 
 These checks compare recorded author IDs; separation of producers and
-verifiers rests on each card issuing a fresh ID.
+verifiers rests on each card carrying its own stable ID.
 
 ## Predictions
 
