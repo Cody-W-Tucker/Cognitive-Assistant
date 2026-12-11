@@ -114,9 +114,7 @@ def _card(
     prompt: str | None,
     then: str,
     skill: str = "",
-    profile: str | None = None,
 ) -> dict[str, Any]:
-    """Build a card; ``profile`` None means the profile `next` resolved, "" a card shared by every profile."""
     author = f"dispatch-{uuid.uuid4()}" if skill in RECORDING_SKILLS else ""
     commands = [command.replace("<your author>", author) for command in commands] if author else commands
     if author and prompt is not None:
@@ -124,7 +122,7 @@ def _card(
     return {
         "stage": stage,
         "step": step,
-        "profile": profile,
+        "profile": None,
         "who": who,
         "skill": skill,
         "author": author,
@@ -210,7 +208,7 @@ def _evidence_card(source_range: tuple[int, int]) -> dict[str, Any]:
         situations=_by_profile(_situation_listing),
         categories=_by_profile(lambda name: "\n".join(f"- {item}" for item in seeds(name))),
     )
-    return _card(
+    card = _card(
         "evidence",
         "file interview entry and place it in situations",
         "subagent running persona-evidence",
@@ -227,8 +225,9 @@ def _evidence_card(source_range: tuple[int, int]) -> dict[str, Any]:
         prompt,
         "dispatch in the background without waiting, then run `python -m core next --wave` and dispatch every card it prints at once before taking its question card",
         "persona-evidence",
-        "",
     )
+    card["profile"] = ""
+    return card
 
 
 def _ask_card() -> dict[str, Any]:
@@ -245,7 +244,7 @@ def _ask_card() -> dict[str, Any]:
         unseeded="\n".join(f"- {name}: {', '.join(_unseeded(name)) or '(none)'}" for name in list_profiles()),
         gaps="\n".join(gaps) or "(none)",
     )
-    return _card(
+    card = _card(
         "interview",
         "pose a hypothetical",
         "main agent",
@@ -255,6 +254,8 @@ def _ask_card() -> dict[str, Any]:
         "persona-interview",
         "",
     )
+    card["profile"] = ""
+    return card
 
 
 def _predict_card(root: str, question: str = "") -> dict[str, Any]:
@@ -276,7 +277,7 @@ def _predict_card(root: str, question: str = "") -> dict[str, Any]:
         situation=json.dumps({**row, "compass": {d: {**row["compass"][d], "evidence": expanded[d]} for d in DIRECTIONS}}, indent=2),
         history="\n".join(_history(root)) or "(none)",
     )
-    return _card(
+    card = _card(
         "interview",
         "predict the person's answer",
         "subagent running situation-predict",
@@ -286,6 +287,8 @@ def _predict_card(root: str, question: str = "") -> dict[str, Any]:
         "situation-predict",
         name,
     )
+    card["profile"] = name
+    return card
 
 
 def _answer_entry(prediction: dict[str, Any]) -> tuple[int, int] | None:
@@ -323,7 +326,7 @@ def _compare_card(entry: tuple[int, int], rows: list[dict[str, Any]]) -> dict[st
         for row in rows
     )
     prompt = _prompt("compare.md", answer=_entry_text(entry), predictions=listing)
-    return _card(
+    card = _card(
         "situations",
         "compare predictions with the answer",
         "subagent running situation-compass",
@@ -336,6 +339,8 @@ def _compare_card(entry: tuple[int, int], rows: list[dict[str, Any]]) -> dict[st
         "situation-compass",
         "",
     )
+    card["profile"] = ""
+    return card
 
 
 def _seed_card(name: str, categories: list[str]) -> dict[str, Any]:
@@ -345,7 +350,7 @@ def _seed_card(name: str, categories: list[str]) -> dict[str, Any]:
         seeds="\n\n".join(f"## {item}\n" + "\n".join(f"- {line}" for line in material[item]) for item in categories),
         situations=_by_profile(_situation_listing),
     )
-    return _card(
+    card = _card(
         "situations",
         "seed situations from questionnaire categories",
         "subagent running situation-compass",
@@ -353,8 +358,9 @@ def _seed_card(name: str, categories: list[str]) -> dict[str, Any]:
         prompt,
         "run `python -m core next`",
         "situation-compass",
-        name,
     )
+    card["profile"] = name
+    return card
 
 
 def _seed_cards() -> list[dict[str, Any]]:
@@ -409,7 +415,7 @@ def _compass_compile_card(name: str, row: dict[str, Any], evidence: list[dict[st
         history="\n".join(_history(row["root"])) or "(none)",
         categories=", ".join(seeds(name)),
     )
-    return _card(
+    card = _card(
         "situations",
         "compile the compass",
         "subagent running situation-compass",
@@ -417,8 +423,9 @@ def _compass_compile_card(name: str, row: dict[str, Any], evidence: list[dict[st
         prompt,
         "run `python -m core next`",
         "situation-compass",
-        name,
     )
+    card["profile"] = name
+    return card
 
 
 def _viability_card(name: str, evidence: list[dict[str, Any]]) -> dict[str, Any]:
@@ -429,7 +436,7 @@ def _viability_card(name: str, evidence: list[dict[str, Any]]) -> dict[str, Any]
         situations=_situation_listing(name),
         evidence=_evidence_listing(evidence),
     )
-    return _card(
+    card = _card(
         "situations",
         "verify viability",
         "subagent running situation-compass",
@@ -442,8 +449,9 @@ def _viability_card(name: str, evidence: list[dict[str, Any]]) -> dict[str, Any]
         prompt,
         "run `python -m core next`",
         "situation-compass",
-        name,
     )
+    card["profile"] = name
+    return card
 
 
 def _situation_step(name: str) -> dict[str, Any]:
@@ -452,15 +460,16 @@ def _situation_step(name: str) -> dict[str, Any]:
         return shared
     verdict = current_viability(name)
     if verdict is not None and verdict["verdict"] == "viable":
-        return _card(
+        card = _card(
             "situations",
             "situation gate",
             "main agent",
             [f"python -m core doctor --stage situations --profile {name}"],
             None,
             "run `python -m core next`",
-            profile=name,
         )
+        card["profile"] = name
+        return card
     return _ask_card()
 
 
