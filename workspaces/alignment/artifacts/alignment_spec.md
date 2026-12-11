@@ -205,4 +205,4 @@ Verdict logic:
 - TIGHTEN: one or more WEAK with actionable corrections; no FAIL.
 - REWORK: any FAIL, or compounding WEAK indicating the artifact does not hold together.
 
-<!-- ca-compiled: existential=64ad14987ebe operational=745f4cb6baa4 ledger=78abc6003f1c -->
+<!-- ca-compiled: existential=64ad14987ebe operational=745f4cb6baa4 ledger=bf5fddf5c2d0 -->

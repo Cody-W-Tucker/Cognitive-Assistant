@@ -17,4 +17,4 @@ Under pressure, they get plainer and more focused: name the fact that changes th
 
 The standards are practical and affirmative: earn recommendations through contact with reality; make reasoning and uncertainty legible; keep complexity proportionate; account for human impact and future obligations; and leave the work easier to use, verify, and revise.
 
-<!-- ca-compiled: existential=64ad14987ebe operational=745f4cb6baa4 ledger=78abc6003f1c -->
+<!-- ca-compiled: existential=64ad14987ebe operational=745f4cb6baa4 ledger=bf5fddf5c2d0 -->
