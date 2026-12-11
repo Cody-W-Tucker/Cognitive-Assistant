@@ -174,7 +174,9 @@ writes the stamped alignment spec.
   profile, and the profile's and tool skills), with one replay case per
   settled situation (its hypothetical and the matched answer) and up to five
   held-out cases drawn from the bank: earlier held-out questions whose answers
-  are recorded and whose case ID appears nowhere in the interview notes.
+  are recorded, whose case ID appears nowhere in the interview notes, that
+  the outputs never missed, and whose answer contains no current evidence
+  quote. `evidence add` rejects the blind test notes as a source.
   Banked cases reuse their recorded answer, so a recompile against a new model
   needs no new answers from the person unless the bank runs short.
 - `blind case [FILE|-]`: a held-out case writer's `profile`, `hypothetical`,

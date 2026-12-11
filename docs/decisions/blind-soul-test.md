@@ -21,7 +21,13 @@ shape the outputs under test.
 Held-out questions form a bank. A later run reuses earlier held-out questions
 whose recorded answers never entered the interview notes, so recompiling the
 same ledger against a new model is tested without asking the person anything
-new; only a short or leaked bank needs fresh questions. This serves the
+new; only a short or leaked bank needs fresh questions. A question leaves the bank
+when its case ID appears in the interview notes, when the outputs ever missed
+it (its miss reason goes to the next compile), or when a current evidence
+quote appears in its answer; blind test notes can never be cited as evidence.
+For banked cases the answer already exists while the predictors run, so
+keeping it from them rests on the prompts, as for replay cases. The bank uses
+the oldest eligible questions first. This serves the
 ledger's purpose: build it once, and let any later compile prove itself
 against it.
 

@@ -1,1 +1,3 @@
 Synthesize profile {profile} by following `{synthesis_prompt}` and write the result to `{human_profile}`. Preserve supported claims, reconcile differences across candidates, and retain the required profile headings.
+
+Never read `workspaces/{profile}/data/blind-test-notes.md`: those answers test the outputs and must not shape them.

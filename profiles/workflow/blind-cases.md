@@ -4,7 +4,7 @@ Held-out hypotheticals still needed: {needed}
 Cases already in this blind test:
 {cases}
 
-Held-out cases from earlier blind tests (the person has answered these, and the answers may already be in the outputs):
+Held-out cases from earlier blind tests (the person has answered these; some are reused from the bank):
 {earlier}
 
 Questionnaire categories and how many cases test each:

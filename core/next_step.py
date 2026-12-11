@@ -655,7 +655,7 @@ def _validate_step(name: str) -> dict[str, Any]:
                 profile=name, cases=_blind_cases_text(missing), arm=arm,
                 artifacts="\n".join(f"- {path}" for path in blind.artifacts(name)),
             )
-    unanswered = [row for row in held_out if row["answer"] is None and not row.get("bank_of")]
+    unanswered = [row for row in held_out if row["answer"] is None]
     if unanswered:
         prompt = _prompt("blind-ask.md", profile=name, cases=_blind_cases_text(unanswered), notes=str(blind.notes_path(name)))
         return _card("validate", "pose held-out hypotheticals", "main agent", [], prompt, "run `python -m core next`")

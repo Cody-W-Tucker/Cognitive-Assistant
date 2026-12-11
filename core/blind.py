@@ -19,6 +19,7 @@ from core.predictions import MAIN_AGENT, matched_roots, predictions
 from core.situations import current_records as current_situations, state
 
 HELD_OUT = 5
+LEAK_QUOTE = 20
 ARMS = ("soul", "control")
 VERDICTS = ("matched", "missed")
 
@@ -87,7 +88,7 @@ def earlier_held_out(profile: str) -> list[dict[str, Any]]:
     return [
         row for row in records()
         if row["type"] == "case" and row.get("profile") == profile and row.get("origin") == "held-out"
-        and row.get("run") != (run or {}).get("id")
+        and not row.get("bank_of") and row.get("run") != (run or {}).get("id")
     ]
 
 
@@ -125,14 +126,32 @@ def _interview_text(profile: str) -> str:
         return ""
 
 
+def _normalized(text: str) -> str:
+    return " ".join(text.split()).casefold()
+
+
+def _missed_originals(rows: list[dict[str, Any]]) -> set[str]:
+    by_id = {row["id"]: row for row in rows if row["type"] == "case"}
+    return {
+        by_id[row["case"]].get("bank_of") or row["case"]
+        for row in rows if row["type"] == "judgment" and row.get("soul") == "missed" and row.get("case") in by_id
+    }
+
+
 def bank(profile: str) -> list[dict[str, Any]]:
+    rows = records()
     leaked = _interview_text(profile)
+    missed = _missed_originals(rows)
+    quotes = [_normalized(row["quote"]) for row in current_evidence() if len(row.get("quote", "").strip()) >= LEAK_QUOTE]
     found: dict[str, dict[str, Any]] = {}
-    for row in records():
+    for row in rows:
         if row["type"] != "case" or row.get("profile") != profile or row.get("origin") != "held-out":
             continue
         original = row.get("bank_of") or row["id"]
-        if original in found or original in leaked or _entry(profile, original, 0) is None:
+        if original in found or original in leaked or original in missed:
+            continue
+        entry = _entry(profile, original, 0)
+        if entry is None or any(quote in _normalized(entry) for quote in quotes):
             continue
         found[original] = {**row, "bank_of": original}
     return list(found.values())
@@ -150,9 +169,10 @@ def answer(profile: str, case: dict[str, Any], arms: dict[str, dict[str, Any]]) 
         return "\n".join(lines[local[1] - 1:local[2] or local[1]])
     if set(arms) != set(ARMS):
         return None
+    after = max(row["notes_lines"] for row in arms.values())
     if case.get("bank_of"):
-        return _entry(profile, case["bank_of"], 0)
-    return _entry(profile, case["id"], max(row["notes_lines"] for row in arms.values()))
+        return _entry(profile, case["bank_of"], 0) or _entry(profile, case["id"], after)
+    return _entry(profile, case["id"], after)
 
 
 def results(profile: str) -> dict[str, Any]:
