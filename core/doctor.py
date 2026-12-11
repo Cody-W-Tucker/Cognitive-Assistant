@@ -194,6 +194,9 @@ def stamp_files(stamp: str | None = None) -> None:
     current = stamp or current_stamp()
     marker = re.compile(r"^<!-- ca-compiled: .* -->$")
     for file in (paths.INTERACTION_POSTURE_PATH, paths.BOOTSTRAP_SOUL_PATH, paths.ALIGNMENT_SPEC_PATH):
+        if not file.is_file():
+            print(f"skip missing artifact: {file}")
+            continue
         content = file.read_text(encoding="utf-8", errors="replace")
         lines = [line for line in content.splitlines() if not marker.fullmatch(line)]
         while lines and not lines[-1].strip():
