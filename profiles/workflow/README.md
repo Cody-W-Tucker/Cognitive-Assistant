@@ -1,17 +1,14 @@
 # Workflow prompts
 
-These prompts provide repeatable instructions for cards printed by `python -m core next`.
+These prompts provide repeatable instructions for cards printed by `python -m core next`. Every subagent card prepends a fresh `Author:` ID that the subagent sets on each record it adds; the CLI rejects a verifier whose ID produced what it verifies.
 
 | File | Use | Placeholders |
 |---|---|---|
-| interview.md | Ask and record an interview question | `{profile}`, `{category}`, `{goals_elements}`, `{question}` |
-| evidence.md | Record evidence from notes | `{profile}`, `{source}`, `{start}`, `{end}` |
-| compass.md | Create a situation from unlinked evidence | `{profile}`, `{evidence}` |
-| compass-compile.md | Semantically compile compass directions and assign a reasoned grade | `{profile}`, `{situation}`, `{evidence}` |
-| compass-north.md | Brief the north direction | `{profile}`, `{situation_id}`, `{situation_statement}`, `{evidence_ids}`, `{evidence}` |
-| compass-west.md | Brief the west direction | `{profile}`, `{situation_id}`, `{situation_statement}`, `{evidence_ids}`, `{evidence}` |
-| compass-east.md | Brief the east direction | `{profile}`, `{situation_id}`, `{situation_statement}`, `{evidence_ids}`, `{evidence}` |
-| compass-south.md | Brief the south direction | `{profile}`, `{situation_id}`, `{situation_statement}`, `{evidence_ids}`, `{evidence}` |
+| interview.md | Main agent: ask one question that covers rows, open situation questions, and viability gaps | `{profile}`, `{progress}`, `{category_block}`, `{situations}`, `{gaps}` |
+| evidence.md | Producer: file an entry's evidence and rows, search for context, raise hypothetical situations | `{profile}`, `{source}`, `{start}`, `{end}`, `{kind}`, `{situations}` |
+| compass.md | Producer: create a situation from evidence when none exists | `{profile}`, `{evidence}` |
+| compass-compile.md | Verifier: compile the compass, grade it, list open questions, or set it aside | `{profile}`, `{situation}`, `{evidence}` |
+| viability.md | Verifier: decide whether the ledgers can compile a viable SOUL | `{profile}`, `{progress}`, `{rows}`, `{situations}`, `{evidence}` |
 | drafter.md | Draft a compile candidate | `{profile}`, `{draft_prompt}`, `{run_dir}`, `{remaining}`, `{labels}` |
 | synthesis.md | Synthesize the human profile | `{profile}`, `{synthesis_prompt}`, `{human_profile}` |
 | alignment-cues.md | Fill alignment cues | `{profile}`, `{cues}` |

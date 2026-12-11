@@ -1,7 +1,8 @@
 """Append-only situation evidence ledger and downstream handoff.
 
 Records contain id, created_at, profile, summary, translation, compass, grade,
-grade_reason, reason, model, and optional supersedes.
+grade_reason, reason, model, author, and optional open_questions, set_aside,
+and supersedes.
 """
 
 from __future__ import annotations
@@ -20,6 +21,9 @@ from core.paths import append_jsonl, atomic_write, ca_home, ledger_lock, read_js
 
 DIRECTIONS = ("north", "west", "east", "south")
 PROFILES = tuple(list_profiles())
+PENDING = "pending compilation"
+SETTLED_GRADE = 2
+STATES = ("awaiting compile", "open questions", "settled", "set aside")
 
 
 def ledger_path() -> Path:
@@ -35,8 +39,10 @@ def template() -> dict[str, Any]:
             direction: {"findings": "", "evidence": [], "status": "needs research"} for direction in DIRECTIONS
         },
         "grade": 0,
-        "grade_reason": "pending compilation",
+        "grade_reason": PENDING,
         "reason": "",
+        "open_questions": [],
+        "author": "",
         "model": "",
     }
 
@@ -72,10 +78,19 @@ def _validate_grade(record: dict[str, Any], allow_legacy: bool) -> None:
         return
     if not isinstance(record.get("grade"), int) or isinstance(record["grade"], bool) or record["grade"] not in range(4):
         raise ValueError("grade must be an integer from 0 to 3")
-    if not allow_legacy and record["grade"] > 0 and record.get("grade_reason") == "pending compilation":
+    if not allow_legacy and record["grade"] > 0 and record.get("grade_reason") == PENDING:
         raise ValueError('grade_reason "pending compilation" is reserved for ungraded records')
     if not isinstance(record.get("grade_reason"), str) or not record["grade_reason"].strip():
         raise ValueError("grade_reason must be a non-empty string")
+
+
+def _validate_optional(record: dict[str, Any]) -> None:
+    for field in ("supersedes", "author", "set_aside"):
+        if field in record and (not isinstance(record[field], str) or not record[field].strip()):
+            raise ValueError(f"{field} must be a non-empty string")
+    questions = record.get("open_questions", [])
+    if not isinstance(questions, list) or any(not isinstance(item, str) or not item.strip() for item in questions):
+        raise ValueError("open_questions must be a list of non-empty strings")
 
 
 def validate(record: Any, *, allow_superseded: bool = False) -> dict[str, Any]:
@@ -105,10 +120,7 @@ def validate(record: Any, *, allow_superseded: bool = False) -> dict[str, Any]:
             raise ValueError("skills must be a list of lowercase hyphenated skill slugs")
     known = {row["id"] for row in all_evidence()} if allow_superseded else {row["id"] for row in current_evidence()}
     _validate_evidence_links(compass, known)
-    if "supersedes" in record and (
-        not isinstance(record["supersedes"], str) or not record["supersedes"].strip()
-    ):
-        raise ValueError("supersedes must be an id string")
+    _validate_optional(record)
     if "grade" in record or "grade_reason" in record:
         _validate_grade(record, allow_superseded)
     elif not allow_superseded:
@@ -122,6 +134,78 @@ def grade(record: dict[str, Any]) -> int:
     value = record.get("grade")
     reason = record.get("grade_reason")
     return value if isinstance(value, int) and not isinstance(value, bool) and isinstance(reason, str) and reason.strip() else -1
+
+
+def is_pending(record: dict[str, Any]) -> bool:
+    return record.get("grade_reason") == PENDING
+
+
+def _complete(record: dict[str, Any]) -> bool:
+    return all(
+        record["compass"][direction].get("status") in ("found", "none found")
+        and record["compass"][direction].get("findings", "").strip()
+        for direction in DIRECTIONS
+    )
+
+
+def state(record: dict[str, Any], known: set[str] | None = None) -> str:
+    if known is not None and stale_evidence_ids(record, known):
+        return "awaiting compile"
+    if record.get("set_aside"):
+        return "set aside"
+    if is_pending(record):
+        return "awaiting compile"
+    if grade(record) >= SETTLED_GRADE and _complete(record):
+        return "settled"
+    return "open questions" if record.get("open_questions") else "awaiting compile"
+
+
+def chain_authors(record_id: str, rows: list[dict[str, Any]]) -> set[str]:
+    by_id = {row["id"]: row for row in rows}
+    authors: set[str] = set()
+    seen: set[str] = set()
+    current: Any = record_id
+    while isinstance(current, str) and current in by_id and current not in seen:
+        seen.add(current)
+        row = by_id[current]
+        if isinstance(row.get("author"), str):
+            authors.add(row["author"])
+        current = row.get("supersedes")
+    return authors
+
+
+def check_new(record: dict[str, Any], stored: list[dict[str, Any]], evidence: dict[str, dict[str, Any]]) -> None:
+    if "author" not in record:
+        raise ValueError("new situation records require author")
+    if record.get("set_aside") or not is_pending(record):
+        if not record.get("supersedes"):
+            raise ValueError("a graded or set-aside record must supersede the record it verifies")
+        if record["author"] in chain_authors(record["supersedes"], stored):
+            raise ValueError("the verifier wrote a record in this situation's supersedes chain; dispatch a different subagent")
+    if record.get("set_aside"):
+        if is_pending(record) or record["grade"] != 0:
+            raise ValueError("a set-aside record needs grade 0 and a non-pending grade_reason")
+    elif not is_pending(record):
+        if not _complete(record):
+            raise ValueError("a compiled record needs every direction found or none found, with findings")
+        if record["grade"] < SETTLED_GRADE and not record.get("open_questions"):
+            raise ValueError(f"a compiled record below grade {SETTLED_GRADE} must list open_questions or be set aside")
+    hypothetical = [item for item in record["compass"]["south"]["evidence"] if evidence.get(item, {}).get("kind") == "hypothetical"]
+    if hypothetical:
+        raise ValueError("hypothetical evidence cannot support South: " + ", ".join(hypothetical))
+
+
+def stored_records() -> list[dict[str, Any]]:
+    rows = []
+    for row in read_jsonl(ledger_path()):
+        if not isinstance(row, dict):
+            continue
+        try:
+            _stored_record(row)
+        except ValueError:
+            continue
+        rows.append(row)
+    return rows
 
 
 def stale_evidence_ids(row: dict[str, Any], known: set[str] | None = None) -> list[str]:
@@ -151,15 +235,7 @@ def _stored_record(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def current_records() -> list[dict[str, Any]]:
-    rows = []
-    for row in read_jsonl(ledger_path()):
-        if not isinstance(row, dict):
-            continue
-        try:
-            _stored_record(row)
-        except ValueError:
-            continue
-        rows.append(row)
+    rows = stored_records()
     superseded = {row["supersedes"] for row in rows if row.get("supersedes")}
     return [row for row in rows if row.get("id") not in superseded]
 
@@ -178,7 +254,9 @@ def handle_add(args: argparse.Namespace) -> None:
         record = validate(json.loads(text))
         with ledger_lock(evidence_ledger_path()):
             with ledger_lock(ledger_path()):
-                _validate_evidence_links(record["compass"], {row["id"] for row in current_evidence()})
+                evidence = {row["id"]: row for row in current_evidence()}
+                _validate_evidence_links(record["compass"], set(evidence))
+                check_new(record, stored_records(), evidence)
                 if record.get("supersedes"):
                     current_ids = {row.get("id") for row in current_records()}
                     if record["supersedes"] not in current_ids:
@@ -188,7 +266,7 @@ def handle_add(args: argparse.Namespace) -> None:
                 record["id"] = str(uuid.uuid4())
                 record["created_at"] = utc_now()
                 append_jsonl(ledger_path(), [record])
-        print(f"{record['id']} grade={record['grade']}")
+        print(f"{record['id']} grade={record['grade']} state={state(record)}")
     except (OSError, json.JSONDecodeError, ValueError) as error:
         raise SystemExit(f"situation add: {error}") from error
 
@@ -199,6 +277,8 @@ def _selected(args: argparse.Namespace) -> list[dict[str, Any]]:
         rows = [row for row in rows if row.get("profile") in (None, args.profile)]
     if args.min_grade is not None:
         rows = [row for row in rows if grade(row) >= args.min_grade]
+    if args.state:
+        rows = [row for row in rows if state(row) == args.state]
     return sorted(rows, key=lambda row: row.get("created_at", ""), reverse=True)
 
 
@@ -207,24 +287,13 @@ def handle_list(args: argparse.Namespace) -> None:
     if args.json:
         print(json.dumps(rows, indent=2))
         return
-    print("ID  GRADE  PROFILE  SUMMARY")
+    print("ID  GRADE  STATE  PROFILE  SUMMARY")
     for row in rows:
-        print(
-            f"{row['id']}  {grade(row)}  {row.get('profile') or '-'}  {row['summary']}"
-        )
+        print(f"{row['id']}  {grade(row)}  {state(row)}  {row.get('profile') or '-'}  {row['summary']}")
 
 
 def handle_show(args: argparse.Namespace) -> None:
-    rows = []
-    for item in read_jsonl(ledger_path()):
-        if not isinstance(item, dict):
-            continue
-        try:
-            _stored_record(item)
-        except ValueError:
-            continue
-        rows.append(item)
-    row = next((item for item in rows if item.get("id") == args.id), None)
+    row = next((item for item in stored_records() if item.get("id") == args.id), None)
     if row is None:
         raise SystemExit(f"situation show: id not found: {args.id}")
     print(json.dumps(_expanded(row), indent=2))
@@ -328,6 +397,7 @@ def add_parsers(subparsers: argparse._SubParsersAction) -> None:
     command = commands.add_parser("list")
     command.add_argument("--min-grade", type=_grade_value)
     command.add_argument("--profile", choices=PROFILES)
+    command.add_argument("--state", choices=STATES)
     command.add_argument("--json", action="store_true")
     command.set_defaults(func=handle_list)
     command = commands.add_parser("show")

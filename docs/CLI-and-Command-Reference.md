@@ -31,11 +31,25 @@ Interview coverage is append-only at `$CA_HOME/ledger/interview-coverage.jsonl`:
 `next [--profile P] [--stage S] [--json]` prints a deterministic step card with
 commands, the responsible agent, and an expanded prompt when needed. Repeat
 `next` after completing the card. `--json` returns the same card fields as JSON.
+Every subagent card carries a fresh `author` ID (`dispatch-<uuid>`), also
+prepended to its prompt; the subagent sets it on every record it adds.
+`next --stage interview` always returns the main agent's question card, so the
+main agent can ask the next question while an evidence subagent files the last
+answer in the background.
+
+Card order for a profile: an interview entry awaiting filing gets the evidence
+card; uncovered rows get the question card; then a situation awaiting compile
+gets the compass-compile card; a situation with open questions gets the
+question card; with every situation settled or set aside, a missing or stale
+viability verdict gets the viability card, `not_yet` gets the question card
+with its gaps, and `viable` gets the situations gate.
 
 ## Evidence
 
 - `evidence template`
 - `evidence add [FILE|-]` accepts one JSON object or a list; stdin is default.
+  New records require `kind` (`observed`, `self-report`, or `hypothetical`) and
+  `author`; stored records without them still load.
 - `evidence list [--profile P] [--unlinked] [--json]`
 - `evidence show ID`
 - `evidence check [ID ...]`
@@ -49,7 +63,7 @@ current claims are rejected; revisions use `supersedes`.
 
 - `situation template`
 - `situation add [FILE|-]`
-- `situation list [--min-grade G] [--profile P] [--json]`
+- `situation list [--min-grade G] [--profile P] [--state S] [--json]`
 - `situation show ID`
 - `situation handoff [--min-grade G] [--limit N] [--profile P] [--output FILE]`
 
@@ -65,6 +79,37 @@ quote; IDs missing from current evidence expand to a
 `missing_from_current_evidence` marker instead and must be re-grounded in
 current IDs. Handoff includes the recorded grade reason.
 
+New records require `author`, and may carry `open_questions` (what only the
+person can answer) and `set_aside` (a verifier's reason). The CLI reports each
+current situation's state from recorded fields: `set aside`; `awaiting compile`
+for drafts and for records citing superseded evidence; `settled` at grade 2 or
+higher with every direction `found` or `none found`; otherwise `open questions`.
+At add time it enforces:
+
+- A graded or set-aside record supersedes the record it verifies, and its
+  `author` appears nowhere in that record's supersedes chain.
+- A compiled record sets every direction `found` or `none found`; below grade
+  2 it lists `open_questions`.
+- A set-aside record has grade 0 and a non-pending `grade_reason`.
+- South never cites evidence of kind `hypothetical`.
+
+These checks compare recorded author IDs; separation of producers and
+verifiers rests on each card issuing a fresh ID.
+
+## Viability
+
+- `viability template`
+- `viability add [FILE|-]`
+- `viability show --profile P [--json]`
+
+Verdicts are append-only at `$CA_HOME/ledger/viability.jsonl`: `profile`,
+`verdict` (`viable` or `not_yet`), `reason`, `gaps` (required for `not_yet`),
+and `author`. The CLI stamps a fingerprint of the profile's current evidence,
+situations, and coverage records; a verdict is current only while that
+fingerprint matches. Add rejects an author who produced any of the profile's
+evidence or situations, and rejects `viable` unless every row is covered, at
+least one situation is settled, and none is open.
+
 ## Compile and alignment
 
 - `compile prepare --profile P`
@@ -72,7 +117,9 @@ current IDs. Handoff includes the recorded grade reason.
 - `alignment-spec skeleton [--output FILE]`
 - `alignment-spec build --cues FILE`
 
-Prepare writes `draft-prompt.md` in a new `$CA_HOME/compile/P/<run-id>/`.
+Prepare requires a current `viable` verdict and writes `draft-prompt.md` in a
+new `$CA_HOME/compile/P/<run-id>/`. The compile gate accepts only a run
+prepared after that verdict.
 Add at least three `candidate-<label>.md` files there before synthesis.
 Alignment skeleton creates editable cue JSON; build validates all ten cues and
 writes the stamped alignment spec.

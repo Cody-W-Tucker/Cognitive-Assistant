@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import re
+from datetime import datetime, timezone
 from typing import Any
 
 from core import paths, skill_engine
@@ -13,12 +14,13 @@ from core.config import all_profiles, list_profiles
 from core.evidence import current_records as evidence_records, ledger_path as evidence_path, verify
 from core.evidence import _stored_record as _stored_evidence
 from core.interview import covered as covered_rows, rows as question_rows
-from core.situations import DIRECTIONS, current_records as situation_records, grade, ledger_path as situation_path, stale_evidence_ids
+from core.situations import DIRECTIONS, SETTLED_GRADE, current_records as situation_records, grade, ledger_path as situation_path, stale_evidence_ids, state
 from core.situations import _stored_record as _stored_situation
+from core.viability import current as current_viability, status as viability_status
 
 STAGES = ("interview", "evidence", "situations", "compile", "skills")
 MIN_EVIDENCE_PER_PROFILE = 3
-HANDOFF_GRADE = 2
+HANDOFF_GRADE = SETTLED_GRADE
 
 def _digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()[:12]
@@ -35,6 +37,16 @@ def current_stamp() -> str:
     ledger_hash = _digest("\n".join(ids).encode()) if ids else "none"
     values = dict(profile_hashes)
     return f"<!-- ca-compiled: existential={values.get('existential', 'none')} operational={values.get('operational', 'none')} ledger={ledger_hash} -->"
+
+def run_after_verdict(profile: str, run: Any) -> bool:
+    verdict = current_viability(profile)
+    if not verdict or verdict["verdict"] != "viable":
+        return False
+    marker = run / "draft-prompt.md"
+    try:
+        return datetime.fromtimestamp(marker.stat().st_mtime, timezone.utc) >= datetime.fromisoformat(verdict["created_at"])
+    except (OSError, ValueError):
+        return False
 
 def _corrupt(path: Any, is_valid: Any = None) -> int:
     try:
@@ -86,6 +98,49 @@ def _invalid_skills() -> list[str]:
     return invalid
 
 
+def _situations_gate(profiles: list[Any], evidence: list[dict[str, Any]], situations: list[dict[str, Any]]) -> tuple[bool, list[str]]:
+    healthy = True
+    details: list[str] = []
+    known = {r["id"] for r in evidence}
+    for p in profiles:
+        mine = [r for r in situations if r.get("profile") in (None, p.name)]
+        stale = [r["id"] for r in mine if stale_evidence_ids(r, known)]
+        states = [state(r, known) for r in mine]
+        settled = states.count("settled")
+        open_count = states.count("awaiting compile") + states.count("open questions")
+        viable = (current_viability(p.name) or {}).get("verdict") == "viable"
+        healthy &= bool(settled) and not open_count and viable
+        details.append(
+            f"{p.name}: {settled} settled at grade >= {HANDOFF_GRADE}, {states.count('set aside')} set aside, "
+            f"{states.count('awaiting compile')} awaiting compile, {states.count('open questions')} with open questions, "
+            f"viability {viability_status(p.name)}"
+        )
+        if stale:
+            details.append("stale (superseded evidence, supersede the situation): " + ", ".join(stale))
+    return healthy, details
+
+
+def _compile_gate(profiles: list[Any]) -> tuple[bool, list[str]]:
+    healthy = True
+    checks: list[str] = []
+    for p in profiles:
+        root = paths.ca_home() / "compile" / p.name
+        runs = sorted((x for x in root.glob("*") if x.is_dir()), key=lambda x: x.stat().st_mtime, reverse=True) if root.exists() else []
+        run = runs[0] if runs else None
+        valid = bool(run and len(list(run.glob("candidate-*.md"))) >= 3 and (run / "synthesis-prompt.md").is_file() and p.human_profile_path.is_file() and p.human_profile_path.stat().st_mtime >= (run / "synthesis-prompt.md").stat().st_mtime)
+        checks.append(f"{p.name}: {'ready' if valid else 'needs candidates, synthesis prompt, and newer human_profile.md'}")
+        after = bool(run and run_after_verdict(p.name, run))
+        if not after:
+            checks.append(f"{p.name}: latest compile run does not follow a current viable verdict")
+        healthy &= valid and after
+    for filename in ("SOUL.md", "INTERACTION_POSTURE.md", "alignment_spec.md"):
+        file = paths.ALIGNMENT_ARTIFACTS_DIR / filename
+        stamped = file.is_file() and current_stamp() in file.read_text(encoding="utf-8", errors="replace")
+        checks.append(f"{filename}: {'current' if stamped else 'missing/stale'}")
+        healthy &= stamped
+    return healthy, checks
+
+
 def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:
     profiles = [p for p in all_profiles() if profile_name is None or p.name == profile_name]
     evidence = evidence_records()
@@ -112,31 +167,11 @@ def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:
                 details.append(f"{p.name}: {len(rows)}/{MIN_EVIDENCE_PER_PROFILE}, unlinked={sum(r['id'] not in linked for r in rows)}, unverified={sum(not r.get('verified') for r in rows)}, failed re-check={failed}, pending entries={len(pending)}")
                 healthy &= len(rows) >= MIN_EVIDENCE_PER_PROFILE and failed == 0 and not pending
         elif stage == "situations":
-            known = {r["id"] for r in evidence}
-            fresh = [r for r in situations if r.get("profile") in (None, *(p.name for p in profiles))]
-            stale = [r["id"] for r in fresh if stale_evidence_ids(r, known)]
-            good = [r for r in fresh if not stale_evidence_ids(r, known) and grade(r) >= HANDOFF_GRADE and r.get("grade_reason") != "pending compilation" and all(r["compass"][d].get("status") in ("found", "none found") and r["compass"][d].get("findings", "").strip() for d in DIRECTIONS)]
-            healthy = bool(good)
-            details.append(f"{len(good)} current situation(s) at grade >= {HANDOFF_GRADE}")
-            if stale:
-                details.append("stale (superseded evidence, supersede the situation): " + ", ".join(stale))
-            ungraded = [r["id"] for r in fresh if grade(r) < 0]
-            details.append("ungraded: " + (", ".join(ungraded) if ungraded else "none"))
+            healthy, found = _situations_gate(profiles, evidence, situations)
+            details.extend(found)
         elif stage == "compile":
-            checks = []
-            for p in profiles:
-                root = paths.ca_home() / "compile" / p.name
-                runs = sorted((x for x in root.glob("*") if x.is_dir()), key=lambda x: x.stat().st_mtime, reverse=True) if root.exists() else []
-                run = runs[0] if runs else None
-                valid = bool(run and len(list(run.glob("candidate-*.md"))) >= 3 and (run / "synthesis-prompt.md").is_file() and p.human_profile_path.is_file() and p.human_profile_path.stat().st_mtime >= (run / "synthesis-prompt.md").stat().st_mtime)
-                checks.append(f"{p.name}: {'ready' if valid else 'needs candidates, synthesis prompt, and newer human_profile.md'}")
-                healthy &= valid
-            for filename in ("SOUL.md", "INTERACTION_POSTURE.md", "alignment_spec.md"):
-                file = paths.ALIGNMENT_ARTIFACTS_DIR / filename
-                stamped = file.is_file() and current_stamp() in file.read_text(encoding="utf-8", errors="replace")
-                checks.append(f"{filename}: {'current' if stamped else 'missing/stale'}")
-                healthy &= stamped
-            details.extend(checks)
+            healthy, found = _compile_gate(profiles)
+            details.extend(found)
         else:
             invalid = _invalid_skills()
             healthy = not invalid

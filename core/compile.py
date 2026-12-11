@@ -13,11 +13,14 @@ from core import paths
 from core.config import get_profile, list_profiles
 from core.evidence import current_records
 from core.situations import DIRECTIONS, current_records as current_situations, grade, stale_evidence_ids
+from core.viability import current as current_viability
 
 ENSEMBLE_MIN = 3
 
 def prepare(profile_name: str) -> Path:
     profile = get_profile(profile_name)
+    if (current_viability(profile_name) or {}).get("verdict") != "viable":
+        raise ValueError(f"{profile_name} has no current viable verdict; run `python -m core next`")
     run = paths.ca_home() / "compile" / profile_name / str(uuid.uuid4())
     run.mkdir(parents=True)
     categories: dict[str, str] = {}
