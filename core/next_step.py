@@ -376,7 +376,7 @@ def _ask_card() -> dict[str, Any]:
         "main agent",
         ["python -m core next --predict <situation-root> [<situation-root> ...] --question \"<the question>\""],
         prompt,
-        "append the entry, then run `python -m core next --wave`",
+        "record the answer with `python -m core interview add`, then run `python -m core next --wave`",
         "persona-interview",
     )
     card["profile"] = ""
