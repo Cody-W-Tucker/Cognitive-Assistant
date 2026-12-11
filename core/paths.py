@@ -32,7 +32,6 @@ ALIGNMENT_ARTIFACTS_DIR = REPO_ROOT / "workspaces" / "alignment" / "artifacts"
 BOOTSTRAP_SOUL_PATH = ALIGNMENT_ARTIFACTS_DIR / "SOUL.md"
 INTERACTION_POSTURE_PATH = ALIGNMENT_ARTIFACTS_DIR / "INTERACTION_POSTURE.md"
 ALIGNMENT_SPEC_PATH = ALIGNMENT_ARTIFACTS_DIR / "alignment_spec.md"
-# One interview feeds every profile: its answers are filed into each profile's situations.
 INTERVIEW_NOTES_SOURCE = "workspaces/interview/data/persona-interview-notes.md"
 INTERVIEW_NOTES_PATH = REPO_ROOT / INTERVIEW_NOTES_SOURCE
 
