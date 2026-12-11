@@ -1,8 +1,9 @@
 """Append-only situation evidence ledger and downstream handoff.
 
 Records contain id, created_at, profile, summary, translation, compass, grade,
-grade_reason, reason, model, author, and optional open_questions, set_aside,
-and supersedes.
+grade_reason, reason, model, author, categories, hypothetical, and optional
+set_aside and supersedes. A situation's stable identity is the root of its
+supersedes chain.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from core.config import list_profiles
+from core.interview import seeds
 from core.evidence import all_records as all_evidence, current_records as current_evidence, ledger_path as evidence_ledger_path
 from core.paths import append_jsonl, atomic_write, ca_home, ledger_lock, read_jsonl, utc_now
 
@@ -23,7 +25,7 @@ DIRECTIONS = ("north", "west", "east", "south")
 PROFILES = tuple(list_profiles())
 PENDING = "pending compilation"
 SETTLED_GRADE = 2
-STATES = ("awaiting compile", "open questions", "settled", "set aside")
+STATES = ("hypothetical", "awaiting compile", "settled", "set aside")
 
 
 def ledger_path() -> Path:
@@ -41,7 +43,8 @@ def template() -> dict[str, Any]:
         "grade": 0,
         "grade_reason": PENDING,
         "reason": "",
-        "open_questions": [],
+        "categories": [],
+        "hypothetical": "",
         "author": "",
         "model": "",
     }
@@ -85,12 +88,12 @@ def _validate_grade(record: dict[str, Any], allow_legacy: bool) -> None:
 
 
 def _validate_optional(record: dict[str, Any]) -> None:
-    for field in ("supersedes", "author", "set_aside"):
+    for field in ("supersedes", "author", "set_aside", "hypothetical"):
         if field in record and (not isinstance(record[field], str) or not record[field].strip()):
             raise ValueError(f"{field} must be a non-empty string")
-    questions = record.get("open_questions", [])
-    if not isinstance(questions, list) or any(not isinstance(item, str) or not item.strip() for item in questions):
-        raise ValueError("open_questions must be a list of non-empty strings")
+    categories = record.get("categories", [])
+    if not isinstance(categories, list) or any(not isinstance(item, str) or not item.strip() for item in categories):
+        raise ValueError("categories must be a list of non-empty strings")
 
 
 def validate(record: Any, *, allow_superseded: bool = False) -> dict[str, Any]:
@@ -148,16 +151,44 @@ def _complete(record: dict[str, Any]) -> bool:
     )
 
 
-def state(record: dict[str, Any], known: set[str] | None = None) -> str:
-    if known is not None and stale_evidence_ids(record, known):
-        return "awaiting compile"
+def state(record: dict[str, Any], known: set[str], matched: set[str]) -> str:
     if record.get("set_aside"):
         return "set aside"
-    if is_pending(record):
+    has_evidence = any(record["compass"][direction]["evidence"] for direction in DIRECTIONS)
+    if stale_evidence_ids(record, known) or not record.get("hypothetical"):
         return "awaiting compile"
-    if grade(record) >= SETTLED_GRADE and _complete(record):
+    if is_pending(record):
+        return "awaiting compile" if has_evidence else "hypothetical"
+    if grade(record) >= SETTLED_GRADE and _complete(record) and record.get("root") in matched:
         return "settled"
-    return "open questions" if record.get("open_questions") else "awaiting compile"
+    if not _complete(record):
+        return "awaiting compile"
+    return "hypothetical"
+
+
+def matched_from(predictions: list[dict[str, Any]]) -> set[str]:
+    checked = sorted((row for row in predictions if row.get("check")), key=lambda row: row["check"]["created_at"])
+    latest = {row["situation"]: row["check"]["verdict"] for row in checked}
+    return {root for root, verdict in latest.items() if verdict == "matched"}
+
+
+def matched_roots() -> set[str]:
+    from core.predictions import matched_roots as recorded
+
+    return recorded()
+
+
+def root_id(record_id: str, rows: list[dict[str, Any]]) -> str:
+    by_id = {row["id"]: row for row in rows}
+    current = record_id
+    seen: set[str] = set()
+    while current in by_id and current not in seen:
+        seen.add(current)
+        parent = by_id[current].get("supersedes")
+        if not isinstance(parent, str) or parent not in by_id:
+            return current
+        current = parent
+    return current
 
 
 def chain_authors(record_id: str, rows: list[dict[str, Any]]) -> set[str]:
@@ -174,9 +205,19 @@ def chain_authors(record_id: str, rows: list[dict[str, Any]]) -> set[str]:
     return authors
 
 
-def check_new(record: dict[str, Any], stored: list[dict[str, Any]], evidence: dict[str, dict[str, Any]]) -> None:
+def check_new(record: dict[str, Any], stored: list[dict[str, Any]]) -> None:
     if "author" not in record:
         raise ValueError("new situation records require author")
+    if record["profile"] is None:
+        raise ValueError("new situation records require a profile")
+    if not record.get("hypothetical") and not record.get("set_aside"):
+        raise ValueError("new situation records require a hypothetical question")
+    if not record.get("categories"):
+        raise ValueError("new situation records require at least one questionnaire category")
+    known = set(seeds(record["profile"]))
+    unknown = [item for item in record["categories"] if item not in known]
+    if unknown:
+        raise ValueError("unknown questionnaire categories: " + ", ".join(unknown))
     if record.get("set_aside") or not is_pending(record):
         if not record.get("supersedes"):
             raise ValueError("a graded or set-aside record must supersede the record it verifies")
@@ -188,11 +229,6 @@ def check_new(record: dict[str, Any], stored: list[dict[str, Any]], evidence: di
     elif not is_pending(record):
         if not _complete(record):
             raise ValueError("a compiled record needs every direction found or none found, with findings")
-        if record["grade"] < SETTLED_GRADE and not record.get("open_questions"):
-            raise ValueError(f"a compiled record below grade {SETTLED_GRADE} must list open_questions or be set aside")
-    hypothetical = [item for item in record["compass"]["south"]["evidence"] if evidence.get(item, {}).get("kind") == "hypothetical"]
-    if hypothetical:
-        raise ValueError("hypothetical evidence cannot support South: " + ", ".join(hypothetical))
 
 
 def stored_records() -> list[dict[str, Any]]:
@@ -237,7 +273,7 @@ def _stored_record(row: dict[str, Any]) -> dict[str, Any]:
 def current_records() -> list[dict[str, Any]]:
     rows = stored_records()
     superseded = {row["supersedes"] for row in rows if row.get("supersedes")}
-    return [row for row in rows if row.get("id") not in superseded]
+    return [{**row, "root": root_id(row["id"], rows)} for row in rows if row.get("id") not in superseded]
 
 
 def handle_template(_args: argparse.Namespace) -> None:
@@ -256,7 +292,7 @@ def handle_add(args: argparse.Namespace) -> None:
             with ledger_lock(ledger_path()):
                 evidence = {row["id"]: row for row in current_evidence()}
                 _validate_evidence_links(record["compass"], set(evidence))
-                check_new(record, stored_records(), evidence)
+                check_new(record, stored_records())
                 if record.get("supersedes"):
                     current_ids = {row.get("id") for row in current_records()}
                     if record["supersedes"] not in current_ids:
@@ -266,7 +302,7 @@ def handle_add(args: argparse.Namespace) -> None:
                 record["id"] = str(uuid.uuid4())
                 record["created_at"] = utc_now()
                 append_jsonl(ledger_path(), [record])
-        print(f"{record['id']} grade={record['grade']} state={state(record)}")
+        print(f"{record['id']} grade={record['grade']}")
     except (OSError, json.JSONDecodeError, ValueError) as error:
         raise SystemExit(f"situation add: {error}") from error
 
@@ -279,7 +315,8 @@ def _selected(args: argparse.Namespace) -> list[dict[str, Any]]:
         rows = [row for row in rows if grade(row) >= args.min_grade]
     if args.state:
         known = {row["id"] for row in current_evidence()}
-        rows = [row for row in rows if state(row, known) == args.state]
+        matched = matched_roots()
+        rows = [row for row in rows if state(row, known, matched) == args.state]
     return sorted(rows, key=lambda row: row.get("created_at", ""), reverse=True)
 
 
@@ -289,9 +326,10 @@ def handle_list(args: argparse.Namespace) -> None:
         print(json.dumps(rows, indent=2))
         return
     known = {row["id"] for row in current_evidence()}
-    print("ID  GRADE  STATE  PROFILE  SUMMARY")
+    matched = matched_roots()
+    print("ID  ROOT  GRADE  STATE  PROFILE  SUMMARY")
     for row in rows:
-        print(f"{row['id']}  {grade(row)}  {state(row, known)}  {row.get('profile') or '-'}  {row['summary']}")
+        print(f"{row['id']}  {row['root']}  {grade(row)}  {state(row, known, matched)}  {row.get('profile') or '-'}  {row['summary']}")
 
 
 def handle_show(args: argparse.Namespace) -> None:

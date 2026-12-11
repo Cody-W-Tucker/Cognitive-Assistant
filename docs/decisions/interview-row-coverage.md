@@ -1,5 +1,7 @@
 # Interview coverage is recorded by questionnaire row
 
+Superseded 2026-12-11 by [the interview and situation discovery loop](interview-situation-loop.md): questionnaire categories seed situations, and no answer is tracked against rows.
+
 Interview questions are composed by category rather than asked one-for-one.
 The evidence subagent marks every questionnaire row substantively answered by
 each notes entry. Row IDs are stable slugs of `Category/Goal`; except for an

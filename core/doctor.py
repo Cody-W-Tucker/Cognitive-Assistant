@@ -13,7 +13,7 @@ from core import paths, skill_engine
 from core.config import all_profiles, list_profiles
 from core.evidence import current_records as evidence_records, ledger_path as evidence_path, verify
 from core.evidence import _stored_record as _stored_evidence
-from core.interview import covered as covered_rows, rows as question_rows
+from core.predictions import matched_roots
 from core.situations import DIRECTIONS, SETTLED_GRADE, current_records as situation_records, grade, ledger_path as situation_path, stale_evidence_ids, state
 from core.situations import _stored_record as _stored_situation
 from core.viability import current as current_viability, status as viability_status
@@ -75,17 +75,11 @@ def _interview_gate(profiles: list[Any]) -> tuple[bool, str]:
     missing = [p.name for p in profiles if not (p.data_dir / "persona-interview-notes.md").is_file() or not (p.data_dir / "persona-interview-notes.md").stat().st_size]
     if missing:
         return False, "missing/non-empty notes: " + ", ".join(missing)
-    incomplete = [
-        f"{p.name} ({len(covered_rows(p.name))}/{len(question_rows(p.name))} rows)"
-        for p in profiles if len(covered_rows(p.name)) < len(question_rows(p.name))
-    ]
-    if incomplete:
-        return False, "uncovered question rows: " + ", ".join(incomplete)
     from core.next_step import _uncovered_ranges
     pending = [p.name for p in profiles if _uncovered_ranges(p.name)]
     if pending:
-        return False, "entries missing evidence and coverage: " + ", ".join(pending)
-    return True, "interview notes present and all question rows covered"
+        return False, "entries awaiting filing: " + ", ".join(pending)
+    return True, "interview notes present and every entry filed"
 
 
 def _invalid_skills() -> list[str]:
@@ -102,17 +96,17 @@ def _situations_gate(profiles: list[Any], evidence: list[dict[str, Any]], situat
     healthy = True
     details: list[str] = []
     known = {r["id"] for r in evidence}
+    matched = matched_roots()
     for p in profiles:
         mine = [r for r in situations if r.get("profile") in (None, p.name)]
         stale = [r["id"] for r in mine if stale_evidence_ids(r, known)]
-        states = [state(r, known) for r in mine]
+        states = [state(r, known, matched) for r in mine]
         settled = states.count("settled")
-        open_count = states.count("awaiting compile") + states.count("open questions")
         viable = (current_viability(p.name) or {}).get("verdict") == "viable"
-        healthy &= bool(settled) and not open_count and viable
+        healthy &= bool(settled) and "awaiting compile" not in states and viable
         details.append(
-            f"{p.name}: {settled} settled at grade >= {HANDOFF_GRADE}, {states.count('set aside')} set aside, "
-            f"{states.count('awaiting compile')} awaiting compile, {states.count('open questions')} with open questions, "
+            f"{p.name}: {settled} settled, {states.count('hypothetical')} hypothetical, "
+            f"{states.count('awaiting compile')} awaiting compile, {states.count('set aside')} set aside, "
             f"viability {viability_status(p.name)}"
         )
         if stale:

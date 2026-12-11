@@ -2,23 +2,26 @@ Profile: {profile}
 Current situation and cited evidence (quotes expanded from the ledger):
 {situation}
 
+Predictions for this situation and what they taught:
+{history}
+
+Questionnaire categories: {categories}
+
 Current evidence inventory:
 {evidence}
 
 You are the verifier. You did not write this situation, and the CLI rejects your record if your author ID appears anywhere in its supersedes chain. Judge it from the record and the evidence ledger only.
 
-Compile this compass as a semantic judgment, not a box-filling exercise. Check every cited evidence ID against its quote and decide whether it belongs under the direction where it is filed. North is origin context, constraints, and goals in play. West is what recurs across separate cases; explicitly mark one-offs. East is counterexamples, opposing pressures, and where the reading stops holding. South is what the person actually did afterwards: concrete actions, choices, and outcomes. Values, self-description, and aspirations are not South evidence. Interview self-report counts for South only when it narrates a concrete action taken. Evidence of kind `hypothetical` never counts for South.
-
-Move each misplaced evidence ID to its correct direction or drop it if it does not support the finding. Entries flagged `missing_from_current_evidence` are not in the current evidence ledger: drop those IDs or re-ground them in current IDs, never re-cite a flagged ID. Rewrite each direction's findings to describe that direction. Set every direction status to `found` or `none found`; `needs research` is not a compiled status. Do not invent evidence or quotes.
+Compile this compass as a semantic judgment, not a box-filling exercise. A direction can hold many lines of evidence; check every cited ID against its quote and decide whether it belongs under the direction where it is filed. North is origin context, constraints, and goals in play. West is what recurs across separate cases; explicitly mark one-offs. East is counterexamples, opposing pressures, and where the reading stops holding. South is how the person acts or says they would approach it, and where it leads. Move each misplaced ID to its correct direction, drop it if it supports nothing here, and add current inventory IDs that clearly belong. Entries flagged `missing_from_current_evidence` must be dropped or re-grounded in current IDs. Rewrite each direction's findings to describe that direction, folding in the learnings above. Set every direction status to `found` or `none found`; `needs research` is not a compiled status. Do not invent evidence or quotes. Keep `categories` to the questionnaire categories the situation genuinely touches.
 
 Assign a grade and explain it in `grade_reason`:
-- 3: all four directions are semantically valid, East has real counterexamples or limits, South has at least two concrete observed actions, and evidence spans more than one independent moment.
-- 2: South has at least one concrete observed action and at least three directions are semantically valid.
-- 1: mostly self-report, aspiration, or misassigned directions, or no observed action.
+- 3: all four directions are semantically valid, East has real counterexamples or limits, South is supported by a real episode beyond the interview answer, and evidence spans more than one independent moment.
+- 2: South and at least two other directions are semantically valid, so an agent could predict how the person approaches this situation.
+- 1: mostly self-description or misassigned directions; an agent could not yet predict the approach.
 - 0: no usable evidence.
 
-Below grade 2 the situation is open: list in `open_questions` exactly what the person would have to tell the main agent to raise the grade. Replace earlier questions that the evidence now answers.
+Keep `hypothetical` as the question that would best test the compass now: sharpen it toward what is still uncertain or toward the last miss. A situation is settled once its grade is at least 2 and the latest prediction matched.
 
-Set the situation aside instead when it duplicates another situation, rests on a misreading, or the person has declined or been unable to answer its open questions: add `set_aside` with the reason, grade `0`, and a grade_reason that is not `pending compilation`. A set-aside situation is settled and contributes nothing to the profile.
+Set the situation aside instead when it duplicates another situation or rests on a misreading: add `set_aside` with the reason, grade `0`, and a grade_reason that is not `pending compilation`.
 
-Create a complete replacement JSON record from `python -m core situation show`, retaining its id as the `supersedes` value. Keep the other record fields, replace compass, grade, grade_reason, and open_questions, then run `python -m core situation add <compiled-record.json>`. Return the new ID, grade, reason, open questions or set-aside reason, and a concise account of changes.
+Create a complete replacement JSON record from `python -m core situation show`, retaining its id as the `supersedes` value, then run `python -m core situation add <compiled-record.json>`. Return the new ID, grade, reason, hypothetical or set-aside reason, and a concise account of changes.

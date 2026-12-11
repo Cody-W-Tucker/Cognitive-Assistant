@@ -5,15 +5,15 @@ description: Use when the person asks to build, resume, or replay their persona,
 
 ## When to use a subagent
 
-- The main agent talks to the person, appends interview entries, and runs deterministic CLI commands (`next`, `doctor`, `compile prepare`, `compile synthesize`, `doctor --stamp --write`). It never files evidence, drafts or grades a situation, or records a verdict itself.
-- Every producing step (filing evidence, raising situations, drafting candidates) and every verifying step (compiling a compass, setting a situation aside, the viability verdict) is its own subagent, dispatched with the card's Prompt verbatim.
-- The subagent that produced something never verifies it. Each evidence and situation-compass card carries a fresh `Author:` ID; never reuse a subagent session across cards, and give a verifier the record and the ledgers, not the producer's reasoning.
+- The main agent talks to the person, poses hypotheticals, appends interview entries, compares each prediction with the person's answer, decides when to call the viability check, and runs deterministic CLI commands (`next`, `doctor`, `prediction check`, `compile prepare`, `compile synthesize`, `doctor --stamp --write`).
+- Every producing step (seeding situations, filing and extending evidence, raising situations, predicting an answer, drafting candidates) and every verifying step (compiling a compass, setting a situation aside, the viability verdict) is its own subagent, dispatched with the card's Prompt verbatim.
+- The subagent that produced something never verifies it. Each evidence, situation-compass, and situation-predict card carries a fresh `Author:` ID; never reuse a subagent session across cards, and give a verifier the records and ledgers, not the producer's reasoning.
 
 ## Loop
 
-1. Run `python -m core next`. When `Who` is `main agent`, do the card; when it names a subagent, dispatch that skill with the Prompt verbatim.
-2. Interview turns overlap with filing. After the person answers, append the entry, run `next` (it offers the newest unfiled entry), dispatch the evidence card in the background, and run `python -m core next --stage interview` to ask the next question without waiting. Do not dispatch a second subagent for an entry whose subagent has not returned.
-3. When an evidence subagent returns, read the situations it raised and its suggested questions; the next question card lists them with every open question.
-4. Before dispatching compile or viability cards, wait for every running evidence subagent to return.
-5. The persona is ready to compile when every questionnaire row is covered, every situation is settled or set aside by a verifier, and a current viability verdict says `viable`. `next` reaches compile only then.
+1. Run `python -m core next --profile P`. When `Who` is `main agent`, do the card; when it names a subagent, dispatch that skill with the Prompt verbatim.
+2. Each turn: pick a hypothetical situation, dispatch its predictor (`next --predict <root>`) in the background, and pose the hypothetical. Append the answer under a heading naming the situation root, run `next`, dispatch the evidence card in the background, and pose the next hypothetical with `next --stage interview`. Do not dispatch a second subagent for an entry whose subagent has not returned.
+3. When an evidence subagent returns, read the situations it updated or raised and its suggested next hypothetical. When a prediction and its answer are both in, `next` gives the comparison card: record whether the prediction was directionally true and what it taught. Pass that learning into the next hypothetical you choose.
+4. Before dispatching compile or viability cards, wait for running evidence subagents to return.
+5. A situation is settled when its compass is compiled at grade 2 or higher and its latest prediction matched. When you judge agents could predict the person across these situations, run `next --viability` and dispatch the verifier; `not_yet` gaps become your next hypotheticals. `next` reaches compile only after a current `viable` verdict.
 6. Gate each stage with `python -m core doctor --stage <stage>` and repeat `next` until complete. Return IDs, paths, and gate results.

@@ -1,18 +1,19 @@
 Interview profile: {profile}
 Progress: {progress}
 
-{category_block}
-
-Situations raised so far (open ones need the person):
+Situations (by root ID; a hypothetical needs the person's answer):
 {situations}
+
+Questionnaire categories with no situation yet: {unseeded}
 
 Viability gaps from the last verdict:
 {gaps}
 
-You are the main agent and the only one who talks to the person. Compose ONE question that does as much work as possible: cover the uncovered goals and elements of the category above, and in the same question settle the open questions of the situations listed, or a viability gap. Prefer the open question whose answer would settle the most. Invite a recent concrete example: what happened, what the person meant, what an agent noticed or missed, and what they did next.
+You are the main agent and the only one who talks to the person. Pick the hypothetical situation whose answer would teach the most, using the learnings recorded under each situation and any viability gaps. Prefer a situation that has missed before or that no prediction has tried yet.
 
-When no real episode exists for an open question, pose a concrete hypothetical grounded in the category's raw material, and mark that entry heading with a trailing `(hypothetical)`. Hypothetical answers can inform North, West, and East, never South.
+1. Run `python -m core next --profile {profile} --predict <situation-root>` and dispatch that predictor card in the background. The predictor never sees the answer; you do not need to show the person its prediction.
+2. Pose the situation's hypothetical in your own words: "How would you approach this?" Make it concrete enough to answer from experience, and invite a real example if one comes to mind. If the person corrects how the hypothetical is framed, take the correction as part of the answer.
+3. Append a dated entry to `workspaces/{profile}/data/persona-interview-notes.md` whose `## ` heading names the situation root ID, with the hypothetical, the person's words, and your tentative reading. Optional `### Follow-up` subsections belong to that entry.
+4. Run `python -m core next`: dispatch the evidence card in the background and pose the next hypothetical while it runs. When both the prediction and the filing are back, `next` gives you the comparison card.
 
-Append a dated entry to `workspaces/{profile}/data/persona-interview-notes.md` with one `## ` heading, the question, the person's words, your tentative reading, and any correction. Optional `### Follow-up` subsections belong to that entry. If the person declines or cannot answer an open question, record that in the entry too; the evidence subagent links it to the situation so the verifier can set it aside.
-
-Then run `python -m core next`. It prints the evidence card for the new entry: dispatch it in the background and ask the next question without waiting. When an evidence subagent returns, read the situations it raised and the questions it suggests before composing your next question.
+When you judge the read is good enough that agents could predict the person across these situations, run `python -m core next --profile {profile} --viability` and dispatch the viability verifier.

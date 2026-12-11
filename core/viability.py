@@ -13,7 +13,7 @@ from typing import Any
 from core import paths
 from core.config import list_profiles
 from core.evidence import all_records as all_evidence, current_records as current_evidence, ledger_path as evidence_ledger
-from core.interview import covered, records as coverage_records, rows as question_rows
+from core.predictions import MAIN_AGENT, matched_roots, records as prediction_records
 from core.situations import current_records as current_situations, ledger_path as situation_ledger, state, stored_records
 
 VERDICTS = ("viable", "not_yet")
@@ -34,17 +34,16 @@ def _mine(row: dict[str, Any], profile: str) -> bool:
 def fingerprint(profile: str) -> str:
     parts = sorted(f"e:{row['id']}" for row in current_evidence() if _mine(row, profile))
     parts += sorted(f"s:{row['id']}" for row in current_situations() if _mine(row, profile))
-    parts += sorted(
-        f"c:{item['source']}:{','.join(item['rows'])}:{bool(item.get('none'))}"
-        for item in coverage_records() if item["profile"] == profile
-    )
+    roots = {row["root"] for row in current_situations() if _mine(row, profile)}
+    parts += sorted(f"p:{row['id']}" for row in prediction_records() if row["situation"] in roots)
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:12]
 
 
 def producers(profile: str) -> set[str]:
     rows = [row for row in all_evidence() if _mine(row, profile)]
     rows += [row for row in stored_records() if _mine(row, profile)]
-    return {row["author"] for row in rows if isinstance(row.get("author"), str)}
+    rows += [row for row in prediction_records() if row.get("profile") == profile]
+    return {row["author"] for row in rows if isinstance(row.get("author"), str)} | {MAIN_AGENT}
 
 
 def _records(profile: str) -> list[dict[str, Any]]:
@@ -100,11 +99,10 @@ def add(record: Any) -> dict[str, Any]:
             raise ValueError("the verifier produced evidence or situations for this profile; dispatch a different subagent")
         if row["verdict"] == "viable":
             known = {item["id"] for item in current_evidence()}
-            states = [state(item, known) for item in current_situations() if _mine(item, profile)]
-            if "settled" not in states or any(value in ("awaiting compile", "open questions") for value in states):
-                raise ValueError("viable requires at least one settled situation and none open")
-            if len(covered(profile)) < len(question_rows(profile)):
-                raise ValueError("viable requires every questionnaire row covered")
+            matched = matched_roots()
+            states = [state(item, known, matched) for item in current_situations() if _mine(item, profile)]
+            if "settled" not in states or "awaiting compile" in states:
+                raise ValueError("viable requires at least one settled situation and none awaiting compile")
         row["fingerprint"] = fingerprint(profile)
         row["id"] = str(uuid.uuid4())
         row["created_at"] = paths.utc_now()

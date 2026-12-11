@@ -1,47 +1,60 @@
 # Interview and situation discovery loop
 
-Decided 2026-12-11.
+Decided 2026-12-11. Supersedes [interview row coverage](interview-row-coverage.md).
 
 ## Decision
 
-The interview runs one to one between the main agent and the person. After
-each answer the main agent dispatches an evidence subagent in the background
-and asks the next question. The evidence subagent files the evidence and the
-questionnaire rows covered, searches available sources for context, and links
-the evidence to the situations it applies to, raising new ones as hypothetical
-drafts with open questions for the person. The main agent uses those
-situations and questions to ask questions that cover more per turn.
+A situation is the compass plus a prediction. The questionnaire's categories
+seed situations; the interview does not track which question an answer
+covered. Each situation carries the categories it touches and a hypothetical:
+a concrete "how would you approach this?" question for the person.
 
-Producers and verifiers are separate subagents. Every subagent card issues a
-fresh author ID. The CLI rejects a compiled or set-aside situation whose author
-appears in its supersedes chain, and a viability verdict whose author produced
-the profile's evidence or situations. Compiled situations below grade 2 must
-list open questions, or the verifier sets them aside, so every situation has a
-next step that ends.
+The interview runs one to one between the main agent and the person. Each
+turn the main agent picks a hypothetical situation, dispatches a predictor
+subagent in the background, and poses the hypothetical. The predictor never
+sees the answer. The main agent appends the answer under a heading naming the
+situation and dispatches an evidence subagent in the background while it poses
+the next hypothetical. The evidence subagent splits the answer into atomic
+evidence, extends it from memories, past sessions, and any other source it can
+search, places each line in the right direction of every situation it applies
+to, and raises new situations when the answer points somewhere uncovered.
 
-The persona is ready to compile when every row is covered, every situation is
-settled or set aside, and a current viability verdict says `viable`. The CLI
-fingerprints the verdict's inputs and treats it as stale when they change.
-`compile prepare` requires the verdict, and there is no grandfathering: an
-earlier compile run does not satisfy the gate.
+The main agent compares each prediction with the answer and records whether it
+was directionally true, with what it taught. The prediction is not shown to the
+person. A separate compiler verifies each compass. A situation is settled when
+its compass is at grade 2 or higher and its latest prediction matched. A
+person's account of how they would approach a situation can support South.
 
-This replaces the per-direction research cards; the evidence subagent searches
-for context as it raises situations. The situations gate decision from
-`semantic-compass-grading.md` still holds for grading; unlinked evidence stays
-informational.
+The main agent decides when the read is good enough and dispatches a viability
+verifier, which tests the settled situations against what is known about the
+person. Compile requires a current `viable` verdict; the verdict goes stale
+when evidence, situations, or predictions change.
+
+Producers, predictors, and verifiers are separate subagents. Every evidence,
+situation-compass, and situation-predict card issues a fresh author ID. The
+CLI rejects a compiled or set-aside situation whose author appears in its
+supersedes chain, a prediction from the main agent, and a viability verdict
+whose author produced the profile's evidence, situations, or predictions.
+There is no backward compatibility: situations without categories or a
+hypothetical are recompiled.
 
 ## Why
 
 The person said:
 
-> "after an answer, the subagent one is dispatched to file away that evidence
-> the person just said and while the main agent asks the next question. When a
-> subagent returns it will tell which situations that evidence applies to it
-> will need to create those situations hypothetically based on the evidence and
-> the context that it searched and found"
+> "I don't want to force us to say which question did the person answer,
+> because that just makes us have to answer all of these questions and that
+> really drug on... We're streamlining it to operate in that progressive
+> discovery way, using the groups of questions as a seed for potential
+> situations."
 
-> "it is in fact finished once all of the hypotheticals are settled, all the
-> compasses are right and we have enough evidence, then we can build a
-> different outputs."
+> "if we can predict how the person will respond to the hypothetical, then we
+> have a good enough read to possibly make the soul."
 
-> "The subagent that proposes the situation cannot verify it."
+> "Settled means that the prediction was directionally true. We have a valid
+> compass to help move forward with the different directions and viability. I
+> actually think the main agent needs to decide if we are viable at any point
+> and then kick off the viability subagent to verify."
+
+> "the evidence lines get extended by the context that the subagent can search
+> through. That's the real unlock here is that it's not just my answers."
