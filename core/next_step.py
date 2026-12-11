@@ -43,9 +43,7 @@ def _uncovered_ranges(name: str) -> list[tuple[int, int]]:  # noqa: C901, PLR091
     if not lines:
         return []
     entry_starts = [index for index, line in enumerate(lines) if INTERVIEW_ENTRY_HEADING.match(line)]
-    boundaries = ([0] if entry_starts and entry_starts[0] > 0 else []) + entry_starts
-    if not boundaries:
-        boundaries = [0]
+    boundaries = entry_starts if entry_starts else [0]
     entries: list[tuple[int, int]] = []
     for index, start in enumerate(boundaries):
         end = (boundaries[index + 1] - 1) if index + 1 < len(boundaries) else len(lines) - 1

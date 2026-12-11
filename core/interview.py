@@ -20,7 +20,7 @@ def ledger_path() -> Path:
 def rows(profile: str) -> list[dict[str, str]]:
     found: list[dict[str, str]] = []
     used: set[str] = set()
-    with get_profile(profile).questions_csv.open(encoding="utf-8", newline="") as handle:
+    with get_profile(profile).questions_csv.open(encoding="utf-8-sig", newline="") as handle:
         for row in csv.DictReader(handle):
             category = _field(row, "category")
             goal = _field(row, "goal")
@@ -40,7 +40,7 @@ def rows(profile: str) -> list[dict[str, str]]:
 
 
 def _field(row: dict[str, str], name: str) -> str:
-    return next((value.strip() for key, value in row.items() if key and key.casefold() == name), "")
+    return next((value.strip() for key, value in row.items() if key and key.strip().casefold() == name and isinstance(value, str)), "")
 
 
 def records() -> list[dict[str, Any]]:
@@ -52,7 +52,8 @@ def records() -> list[dict[str, Any]]:
 
 
 def covered(profile: str) -> set[str]:
-    return {identifier for item in records() if item["profile"] == profile for identifier in item["rows"]}
+    known = {row["id"] for row in rows(profile)}
+    return {identifier for item in records() if item["profile"] == profile for identifier in item["rows"] if isinstance(identifier, str) and identifier in known}
 
 
 def add(profile: str, source: str, identifiers: list[str]) -> None:

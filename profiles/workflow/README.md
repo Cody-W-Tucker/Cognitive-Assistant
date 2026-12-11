@@ -4,7 +4,7 @@ These prompts provide repeatable instructions for cards printed by `python -m co
 
 | File | Use | Placeholders |
 |---|---|---|
-| interview.md | Ask and record an interview question | `{profile}`, `{category}`, `{goal}`, `{question}` |
+| interview.md | Ask and record an interview question | `{profile}`, `{category}`, `{goals_elements}`, `{question}` |
 | evidence.md | Record evidence from notes | `{profile}`, `{source}`, `{start}`, `{end}` |
 | compass.md | Create a situation from unlinked evidence | `{profile}`, `{evidence}` |
 | compass-north.md | Brief the north direction | `{profile}`, `{situation_id}`, `{situation_statement}`, `{evidence_ids}`, `{evidence}` |
