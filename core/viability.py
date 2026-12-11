@@ -120,7 +120,7 @@ def add(record: Any) -> dict[str, Any]:
                 raise ValueError("viable requires at least one settled situation and none awaiting compile")
             from core.next_step import _answer_entry
 
-            if any(item["check"] is None and _answer_entry(profile, item) for item in predictions(profile)):
+            if any(item["check"] is None and _answer_entry(item) for item in predictions(profile)):
                 raise ValueError("compare the answered predictions before recording viable")
         row["fingerprint"] = fingerprint(profile)
         row["id"] = str(uuid.uuid4())

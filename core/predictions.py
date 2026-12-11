@@ -113,7 +113,7 @@ def add(record: Any) -> dict[str, Any]:
     for key in ("situation", "prediction", "author"):
         if not isinstance(record.get(key), str) or not record[key].strip():
             raise ValueError(f"{key} must be a non-empty string")
-    if record["author"] == MAIN_AGENT:
+    if record["author"].strip() == MAIN_AGENT:
         raise ValueError("a prediction comes from a predictor subagent, not the main agent")
     with paths.ledger_lock(ledger_path()):
         known = {row["id"] for row in current_evidence()}
@@ -129,7 +129,7 @@ def add(record: Any) -> dict[str, Any]:
             "profile": situation["profile"], "situation": situation["root"],
             "hypothetical": situation["hypothetical"], "prediction": record["prediction"].strip(),
             "notes_lines": notes_lines(),
-            "author": record["author"], **({"model": record["model"]} if record.get("model") else {}),
+            "author": record["author"].strip(), **({"model": record["model"]} if record.get("model") else {}),
         }
         paths.append_jsonl(ledger_path(), [row])
     return row
@@ -170,7 +170,7 @@ def check(prediction_id: str, source: str | None, verdict: str, learning: str, a
             raise ValueError(f"unknown prediction: {prediction_id}")
         if prediction["check"] is not None:
             raise ValueError("prediction already checked")
-        if author.strip() == prediction["author"]:
+        if author.strip() == prediction["author"].strip():
             raise ValueError("the predictor cannot check its own prediction")
         if source:
             if prediction["situation"] not in _entry_heading(source):
