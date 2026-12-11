@@ -14,6 +14,6 @@ You are the main agent and the only one who talks to the person. Pick the hypoth
 1. Run `python -m core next --profile {profile} --predict <situation-root>` and dispatch that predictor card in the background. The predictor never sees the answer; you do not need to show the person its prediction.
 2. Pose the situation's hypothetical in your own words: "How would you approach this?" Make it concrete enough to answer from experience, and invite a real example if one comes to mind. If the person corrects how the hypothetical is framed, take the correction as part of the answer.
 3. Append a dated entry to `workspaces/{profile}/data/persona-interview-notes.md` whose `## ` heading names the situation root ID, with the hypothetical, the person's words, and your tentative reading. Optional `### Follow-up` subsections belong to that entry.
-4. Run `python -m core next`: dispatch the evidence card in the background and pose the next hypothetical while it runs. When both the prediction and the filing are back, `next` gives you the comparison card.
+4. Run `python -m core next --profile {profile}`: dispatch the evidence card in the background and pose the next hypothetical while it runs. When both the prediction and the filing are back, `next` gives you the comparison card.
 
 When you judge the read is good enough that agents could predict the person across these situations, run `python -m core next --profile {profile} --viability` and dispatch the viability verifier.

@@ -77,7 +77,7 @@ seed situations; nobody tracks which question an answer covered.
    predictor, the compiler, and the main agent's next pick.
 5. A separate compiler verifies each updated compass, grades it, and sharpens
    its hypothetical. A situation is settled when its compass is at grade 2 or
-   higher and its latest prediction matched.
+   higher and its latest prediction of its current hypothetical matched.
 6. When the main agent judges the read is good enough, a viability verifier
    tests the settled situations against what is known about the person and
    records `viable` or `not_yet` with gaps. Compile starts only from a current

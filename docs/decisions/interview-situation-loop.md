@@ -22,7 +22,7 @@ to, and raises new situations when the answer points somewhere uncovered.
 The main agent compares each prediction with the answer and records whether it
 was directionally true, with what it taught. The prediction is not shown to the
 person. A separate compiler verifies each compass. A situation is settled when
-its compass is at grade 2 or higher and its latest prediction matched. A
+its compass is at grade 2 or higher and its latest prediction of its current hypothetical matched. A
 person's account of how they would approach a situation can support South.
 
 The main agent decides when the read is good enough and dispatches a viability
@@ -33,7 +33,7 @@ when evidence, situations, or predictions change.
 Producers, predictors, and verifiers are separate subagents. Every evidence,
 situation-compass, and situation-predict card issues a fresh author ID. The
 CLI rejects a compiled or set-aside situation whose author appears in its
-supersedes chain, a prediction from the main agent, and a viability verdict
+supersedes chain, filed evidence it cites, or predicted it; a prediction from the main agent, and a viability verdict
 whose author produced the profile's evidence, situations, or predictions.
 There is no backward compatibility: situations without categories or a
 hypothetical are recompiled.

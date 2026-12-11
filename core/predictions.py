@@ -43,7 +43,7 @@ def predictions(profile: str | None = None) -> list[dict[str, Any]]:
     ]
 
 
-def matched_roots() -> set[str]:
+def matched_roots() -> dict[str, str]:
     return matched_from(predictions())
 
 
@@ -66,18 +66,30 @@ def add(record: Any) -> dict[str, Any]:
         situation = next((row for row in current_situations() if record["situation"] in (row["id"], row["root"])), None)
         if situation is None or situation.get("profile") != record["profile"]:
             raise ValueError("situation must be a current situation of this profile")
-        if state(situation, known, matched_roots()) != "hypothetical":
-            raise ValueError("only a situation in the hypothetical state can be predicted")
+        if state(situation, known, matched_roots()) in ("settled", "set aside"):
+            raise ValueError("a settled or set-aside situation cannot be predicted")
         if open_prediction(situation["root"]):
             raise ValueError("this situation already has an unchecked prediction")
         row = {
             "type": "prediction", "id": str(uuid.uuid4()), "created_at": paths.utc_now(),
             "profile": record["profile"], "situation": situation["root"],
             "hypothetical": situation["hypothetical"], "prediction": record["prediction"].strip(),
+            "notes_lines": notes_lines(record["profile"]),
             "author": record["author"], **({"model": record["model"]} if record.get("model") else {}),
         }
         paths.append_jsonl(ledger_path(), [row])
     return row
+
+
+def notes_path(profile: str) -> Path:
+    return paths.REPO_ROOT / "workspaces" / profile / "data" / "persona-interview-notes.md"
+
+
+def notes_lines(profile: str) -> int:
+    try:
+        return len(notes_path(profile).read_text(encoding="utf-8").splitlines())
+    except OSError:
+        return 0
 
 
 def _entry_heading(source: str, profile: str) -> str:
@@ -85,7 +97,7 @@ def _entry_heading(source: str, profile: str) -> str:
     if local is None or local[1] is None:
         raise ValueError("source must be a notes path with a line range")
     path, first, _last = local
-    expected = (paths.REPO_ROOT / "workspaces" / profile / "data" / "persona-interview-notes.md").resolve()
+    expected = notes_path(profile).resolve()
     if path.resolve() != expected:
         raise ValueError("source must identify this profile's interview notes")
     lines = path.read_text(encoding="utf-8").splitlines()[:first]
@@ -105,9 +117,9 @@ def check(prediction_id: str, source: str, verdict: str, learning: str) -> dict[
             raise ValueError("prediction already checked")
         if prediction["situation"] not in _entry_heading(source, prediction["profile"]):
             raise ValueError("the answer entry heading must name the situation root id")
-        filed = [row["created_at"] for row in current_evidence() if row.get("source", "").split(":")[0] == source.split(":")[0] and _overlaps(row["source"], source)]
-        if verdict != "void" and filed and min(filed) < prediction["created_at"]:
-            raise ValueError("the prediction was recorded after the answer was filed; record --verdict void")
+        local = _local_source(source)
+        if verdict != "void" and (local is None or local[1] is None or local[1] <= prediction.get("notes_lines", 0)):
+            raise ValueError("the answer entry was written before the prediction; record --verdict void")
         row = {
             "type": "check", "id": str(uuid.uuid4()), "created_at": paths.utc_now(),
             "prediction": prediction_id, "situation": prediction["situation"], "source": source,
@@ -115,14 +127,6 @@ def check(prediction_id: str, source: str, verdict: str, learning: str) -> dict[
         }
         paths.append_jsonl(ledger_path(), [row])
     return row
-
-
-def _overlaps(left: str, right: str) -> bool:
-    first = _local_source(left)
-    second = _local_source(right)
-    if not first or not second or first[1] is None or second[1] is None:
-        return False
-    return first[1] <= (second[2] or second[1]) and second[1] <= (first[2] or first[1])
 
 
 def add_parsers(subparsers: argparse._SubParsersAction[Any]) -> None:

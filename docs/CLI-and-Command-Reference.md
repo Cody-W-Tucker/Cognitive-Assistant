@@ -33,7 +33,9 @@ An interview entry is filed once evidence cites it or it is skipped.
 `next [--profile P] [--stage S] [--predict ROOT] [--viability] [--json]` prints
 a deterministic step card with commands, the responsible agent, and an
 expanded prompt when needed. Repeat `next` after completing the card. `--json`
-returns the same card fields as JSON. Evidence, situation-compass, and
+returns the same card fields as JSON. Without `--profile`, the evidence and
+situations stages pick the first profile whose gate fails, and every card's
+`Then` names that profile. Evidence, situation-compass, and
 situation-predict cards carry a fresh `author` ID (`dispatch-<uuid>`), also
 prepended to the prompt; the subagent sets it on every record it adds.
 
@@ -47,7 +49,8 @@ prepended to the prompt; the subagent sets it on every record it adds.
 Card order for a profile: the newest notes entry awaiting filing gets the
 evidence card; a prediction whose answer entry is filed gets the main agent's
 comparison card; a situation awaiting compile gets the compass-compile card;
-unseeded questionnaire categories get the seed card; a current `viable`
+questionnaire categories that no situation (set-aside ones included) names get
+the seed card; a current `viable`
 verdict gets the situations gate; otherwise the main agent gets the
 pose-a-hypothetical card. Compile cards start with `compile prepare` whenever
 the latest run predates the current viable verdict.
@@ -98,13 +101,16 @@ The CLI reports each current situation's state from recorded fields:
   evidence, a record without a hypothetical, or a compiled record with a
   direction still `needs research`.
 - `settled`: compiled at grade 2 or higher with every direction `found` or
-  `none found`, and the latest checked prediction for its root `matched`.
+  `none found`, and the latest non-void check for its root `matched` a
+  prediction of the record's current hypothetical.
 - `hypothetical`: everything else; it needs the person's answer.
 
 At add time the CLI enforces:
 
-- A graded or set-aside record supersedes the record it verifies, and its
-  `author` appears nowhere in that record's supersedes chain.
+- A graded or set-aside record supersedes the record it verifies. Its
+  `author` appears nowhere in that record's supersedes chain, filed none of the
+  evidence it cites, and made no prediction for the situation.
+- A record cannot supersede another profile's situation.
 - A compiled record sets every direction `found` or `none found`.
 - A set-aside record has grade 0 and a non-pending `grade_reason`.
 
@@ -115,12 +121,15 @@ verifiers rests on each card issuing a fresh ID.
 
 - `prediction template`
 - `prediction add [FILE|-]`: a predictor's `profile`, `situation` (ID or
-  root), `prediction`, and `author`. The situation must be `hypothetical` and
-  have no unchecked prediction; the main agent cannot predict.
+  root), `prediction`, and `author`. The situation must not be settled or set
+  aside and must have no unchecked prediction; the main agent cannot predict.
+  The CLI records how many lines the notes held when the prediction was made.
 - `prediction check ID --source NOTES:A-B --verdict matched|missed|void --learning TEXT`:
   the main agent's comparison with the person's answer. The entry heading must
-  name the situation root. `matched` and `missed` are refused when evidence
-  from the entry was filed before the prediction; record `void` instead.
+  name the situation root. `matched` and `missed` require an entry that starts
+  after the notes as they stood at prediction time; otherwise record `void`,
+  which closes the prediction without counting. The comparison card only
+  offers such later entries.
 - `prediction list [--profile P] [--json]`
 
 Predictions and checks are append-only at `$CA_HOME/ledger/predictions.jsonl`.

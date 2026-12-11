@@ -151,7 +151,7 @@ def _complete(record: dict[str, Any]) -> bool:
     )
 
 
-def state(record: dict[str, Any], known: set[str], matched: set[str]) -> str:
+def state(record: dict[str, Any], known: set[str], matched: dict[str, str]) -> str:
     if record.get("set_aside"):
         return "set aside"
     has_evidence = any(record["compass"][direction]["evidence"] for direction in DIRECTIONS)
@@ -159,23 +159,32 @@ def state(record: dict[str, Any], known: set[str], matched: set[str]) -> str:
         return "awaiting compile"
     if is_pending(record):
         return "awaiting compile" if has_evidence else "hypothetical"
-    if grade(record) >= SETTLED_GRADE and _complete(record) and record.get("root") in matched:
+    if grade(record) >= SETTLED_GRADE and _complete(record) and matched.get(record.get("root", "")) == record["hypothetical"]:
         return "settled"
     if not _complete(record):
         return "awaiting compile"
     return "hypothetical"
 
 
-def matched_from(predictions: list[dict[str, Any]]) -> set[str]:
-    checked = sorted((row for row in predictions if row.get("check")), key=lambda row: row["check"]["created_at"])
-    latest = {row["situation"]: row["check"]["verdict"] for row in checked}
-    return {root for root, verdict in latest.items() if verdict == "matched"}
+def matched_from(predictions: list[dict[str, Any]]) -> dict[str, str]:
+    checked = sorted(
+        (row for row in predictions if row.get("check") and row["check"]["verdict"] != "void"),
+        key=lambda row: row["check"]["created_at"],
+    )
+    latest = {row["situation"]: row for row in checked}
+    return {root: row["hypothetical"] for root, row in latest.items() if row["check"]["verdict"] == "matched"}
 
 
-def matched_roots() -> set[str]:
+def matched_roots() -> dict[str, str]:
     from core.predictions import matched_roots as recorded
 
     return recorded()
+
+
+def _prediction_authors(root: str) -> set[str]:
+    from core.predictions import predictions
+
+    return {row["author"] for row in predictions() if row["situation"] == root}
 
 
 def root_id(record_id: str, rows: list[dict[str, Any]]) -> str:
@@ -205,7 +214,19 @@ def chain_authors(record_id: str, rows: list[dict[str, Any]]) -> set[str]:
     return authors
 
 
-def check_new(record: dict[str, Any], stored: list[dict[str, Any]]) -> None:
+def _check_verifier(record: dict[str, Any], stored: list[dict[str, Any]], evidence: dict[str, dict[str, Any]]) -> None:
+    if not record.get("supersedes"):
+        raise ValueError("a graded or set-aside record must supersede the record it verifies")
+    if record["author"] in chain_authors(record["supersedes"], stored):
+        raise ValueError("the verifier wrote a record in this situation's supersedes chain; dispatch a different subagent")
+    cited = {item for direction in DIRECTIONS for item in record["compass"][direction]["evidence"]}
+    if record["author"] in {evidence[item].get("author") for item in cited if item in evidence}:
+        raise ValueError("the verifier filed evidence this record cites; dispatch a different subagent")
+    if record["author"] in _prediction_authors(root_id(record["supersedes"], stored)):
+        raise ValueError("the verifier predicted this situation; dispatch a different subagent")
+
+
+def check_new(record: dict[str, Any], stored: list[dict[str, Any]], evidence: dict[str, dict[str, Any]]) -> None:
     if "author" not in record:
         raise ValueError("new situation records require author")
     if record["profile"] is None:
@@ -219,10 +240,7 @@ def check_new(record: dict[str, Any], stored: list[dict[str, Any]]) -> None:
     if unknown:
         raise ValueError("unknown questionnaire categories: " + ", ".join(unknown))
     if record.get("set_aside") or not is_pending(record):
-        if not record.get("supersedes"):
-            raise ValueError("a graded or set-aside record must supersede the record it verifies")
-        if record["author"] in chain_authors(record["supersedes"], stored):
-            raise ValueError("the verifier wrote a record in this situation's supersedes chain; dispatch a different subagent")
+        _check_verifier(record, stored, evidence)
     if record.get("set_aside"):
         if is_pending(record) or record["grade"] != 0:
             raise ValueError("a set-aside record needs grade 0 and a non-pending grade_reason")
@@ -292,13 +310,13 @@ def handle_add(args: argparse.Namespace) -> None:
             with ledger_lock(ledger_path()):
                 evidence = {row["id"]: row for row in current_evidence()}
                 _validate_evidence_links(record["compass"], set(evidence))
-                check_new(record, stored_records())
+                check_new(record, stored_records(), {row["id"]: row for row in all_evidence()})
                 if record.get("supersedes"):
-                    current_ids = {row.get("id") for row in current_records()}
-                    if record["supersedes"] not in current_ids:
-                        raise ValueError(
-                            f"superseded id is not current: {record['supersedes']}"
-                        )
+                    previous = next((row for row in current_records() if row.get("id") == record["supersedes"]), None)
+                    if previous is None:
+                        raise ValueError(f"superseded id is not current: {record['supersedes']}")
+                    if previous.get("profile") not in (None, record["profile"]):
+                        raise ValueError("a record cannot supersede another profile's situation")
                 record["id"] = str(uuid.uuid4())
                 record["created_at"] = utc_now()
                 append_jsonl(ledger_path(), [record])

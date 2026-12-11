@@ -170,7 +170,7 @@ def _situation_listing(name: str) -> str:
 
 
 def _unseeded(name: str) -> list[str]:
-    used = {item for row, value in _states(name) if value != "set aside" for item in row.get("categories", [])}
+    used = {item for row, _value in _states(name) for item in row.get("categories", [])}
     return [category for category in seeds(name) if category not in used]
 
 
@@ -278,7 +278,8 @@ def _answer_entry(name: str, prediction: dict[str, Any]) -> tuple[int, int] | No
     notes = f"workspaces/{name}/data/persona-interview-notes.md"
     entries = [
         entry for entry in _entry_ranges(loaded[1])
-        if prediction["situation"] in loaded[1][entry[0] - 1] and entry not in pending
+        if entry[0] > prediction.get("notes_lines", 0)
+        and prediction["situation"] in loaded[1][entry[0] - 1] and entry not in pending
         and f"{notes}:{entry[0]}-{entry[1]}" not in used
     ]
     return entries[-1] if entries else None
@@ -698,9 +699,21 @@ def _compile_tool_profile() -> str | None:
     return None
 
 
+def _unhealthy_profile(stage: str) -> str | None:
+    for name in list_profiles():
+        rows = stage_results(name)
+        if not next(row["healthy"] for row in rows if row["stage"] == stage):
+            return name
+    return None
+
+
 def _profile_for_stage(stage: str, requested: str | None) -> str:
     if requested:
         return requested
+    if stage in {"evidence", "situations"}:
+        selected = _unhealthy_profile(stage)
+        if selected:
+            return selected
     if stage in {"interview", "evidence"}:
         selected = _interview_profile()
         if selected:
@@ -721,12 +734,15 @@ def next_step(
     stage = requested_stage or current
     name = _profile_for_stage(stage, profile_name)
     if predict:
-        return _predict_card(name, predict)
-    if viability:
-        return _viability_card(name, [row for row in evidence_records() if _mine(row, name)])
-    if requested_stage == "interview":
-        return _ask_card(name)
-    return STAGE_STEPS[stage](name)
+        card = _predict_card(name, predict)
+    elif viability:
+        card = _viability_card(name, [row for row in evidence_records() if _mine(row, name)])
+    elif requested_stage == "interview":
+        card = _ask_card(name)
+    else:
+        card = STAGE_STEPS[stage](name)
+    card["then"] = card["then"].replace("python -m core next", f"python -m core next --profile {name}")
+    return card
 
 
 def add_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
