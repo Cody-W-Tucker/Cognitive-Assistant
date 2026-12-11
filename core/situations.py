@@ -41,14 +41,15 @@ def template() -> dict[str, Any]:
     }
 
 
-def _validate_compass(compass: Any) -> None:
+def _validate_compass(compass: Any, *, allow_superseded: bool) -> None:
     if not isinstance(compass, dict) or set(compass) != set(DIRECTIONS):
         raise ValueError("compass must contain exactly north, west, east, south")
     for direction in DIRECTIONS:
         value = compass[direction]
         if not isinstance(value, dict) or not isinstance(value.get("findings"), str):
             raise ValueError(f"{direction} must contain findings, evidence, and status")
-        if value.get("status") not in (None, "found", "none found", "needs research"):
+        allowed = ("found", "none found", "needs research") if not allow_superseded else (None, "found", "none found", "needs research")
+        if value.get("status") not in allowed:
             raise ValueError(f"{direction}.status must be found, none found, or needs research")
         evidence = value.get("evidence")
         if not isinstance(evidence, list):
@@ -86,7 +87,7 @@ def validate(record: Any, *, allow_superseded: bool = False) -> dict[str, Any]:
         if not isinstance(record[field], str) or not record[field].strip():
             raise ValueError(f"{field} must be a non-empty string")
     compass = record["compass"]
-    _validate_compass(compass)
+    _validate_compass(compass, allow_superseded=allow_superseded)
     if "skills" in record:
         skills = record["skills"]
         if (

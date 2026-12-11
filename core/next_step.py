@@ -95,6 +95,17 @@ def _coverage_bounds(name: str, resolved_notes: Path) -> list[tuple[int, int]]:
     return bounds
 
 
+def _none_bounds(name: str, resolved_notes: Path) -> list[tuple[int, int]]:
+    bounds: list[tuple[int, int]] = []
+    for row in coverage_records():
+        if row.get("profile") != name or not row.get("none"):
+            continue
+        parsed = _source_bounds(row.get("source", ""), resolved_notes)
+        if parsed is not None:
+            bounds.append(parsed)
+    return bounds
+
+
 def _overlaps(entry: tuple[int, int], bounds: list[tuple[int, int]]) -> bool:
     return any(first <= entry[1] and last >= entry[0] for first, last in bounds)
 
@@ -107,9 +118,10 @@ def _uncovered_ranges(name: str) -> list[tuple[int, int]]:
     entries = _entry_ranges(lines)
     evidence = _evidence_bounds(resolved)
     coverage = _coverage_bounds(name, resolved)
+    none = _none_bounds(name, resolved)
     return [
         entry for entry in entries
-        if not (_overlaps(entry, evidence) and _overlaps(entry, coverage))
+        if not (_overlaps(entry, none) or (_overlaps(entry, evidence) and _overlaps(entry, coverage)))
     ]
 
 
@@ -147,6 +159,7 @@ def _evidence_card(name: str, source_range: tuple[int, int]) -> dict[str, Any]:
             "python -m core evidence check",
             f"python -m core interview rows --profile {name}",
             f"python -m core interview answered --profile {name} --source {source}:{first}-{last} --row <row-id> [--row <row-id> ...]",
+            f"python -m core interview answered --profile {name} --source {source}:{first}-{last} --none --reason \"<why no row applies>\"",
         ],
         prompt,
         "run `python -m core next`",

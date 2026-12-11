@@ -21,6 +21,9 @@ Interview coverage is append-only at `$CA_HOME/ledger/interview-coverage.jsonl`:
 - `interview rows --profile P` lists stable row IDs, category, goal, and element.
 - `interview answered --profile P --source NOTES:A-B --row ID [--row ID ...]`
   records every questionnaire row substantively answered by an entry.
+- `interview answered --profile P --source NOTES:A-B --none --reason "WHY"`
+  records that an entry (skip, refusal, procedural aside) answers no row;
+  mutually exclusive with `--row`. A none record clears the entry without evidence.
 
 ## Next step
 

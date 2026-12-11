@@ -56,9 +56,15 @@ def covered(profile: str) -> set[str]:
     return {identifier for item in records() if item["profile"] == profile for identifier in item["rows"] if isinstance(identifier, str) and identifier in known}
 
 
-def add(profile: str, source: str, identifiers: list[str]) -> None:
+def add(profile: str, source: str, identifiers: list[str], none: bool = False, reason: str = "") -> None:
     known = {row["id"] for row in rows(profile)}
-    if not identifiers or any(identifier not in known for identifier in identifiers):
+    if none:
+        if identifiers:
+            raise ValueError("--none cannot be combined with --row")
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("--none requires a non-empty --reason")
+        identifiers = []
+    elif not identifiers or any(identifier not in known for identifier in identifiers):
         raise ValueError("at least one valid row id is required")
     local = _local_source(source)
     if local is None:
@@ -74,6 +80,7 @@ def add(profile: str, source: str, identifiers: list[str]) -> None:
     paths.append_jsonl(ledger_path(), [{
         "profile": profile, "source": source, "rows": list(dict.fromkeys(identifiers)),
         "created_at": paths.utc_now(),
+        **({"none": True, "reason": reason.strip()} if none else {}),
     }])
 
 
@@ -86,7 +93,9 @@ def add_parsers(subparsers: argparse._SubParsersAction[Any]) -> None:
     command = commands.add_parser("answered")
     command.add_argument("--profile", required=True, choices=list_profiles())
     command.add_argument("--source", required=True)
-    command.add_argument("--row", action="append", required=True)
+    command.add_argument("--row", action="append", default=None)
+    command.add_argument("--none", action="store_true")
+    command.add_argument("--reason", default=None)
     command.set_defaults(func=handle_answered)
 
 
@@ -96,5 +105,10 @@ def handle_rows(args: argparse.Namespace) -> None:
 
 
 def handle_answered(args: argparse.Namespace) -> None:
-    add(args.profile, args.source, args.row)
-    print(f"Recorded {len(args.row)} covered row(s).")
+    identifiers = args.row or []
+    if args.none:
+        add(args.profile, args.source, identifiers, none=True, reason=args.reason or "")
+        print("Recorded explicit none coverage.")
+        return
+    add(args.profile, args.source, identifiers)
+    print(f"Recorded {len(identifiers)} covered row(s).")
