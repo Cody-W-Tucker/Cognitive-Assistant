@@ -258,7 +258,6 @@ def _stuck(row: dict[str, Any], rows: list[dict[str, Any]]) -> bool:
     last = _checked(rows, row["root"])[-STUCK_MISSES:]
     return len(last) == STUCK_MISSES and all(
         item["check"]["verdict"] == "missed" and item["hypothetical"] == row["hypothetical"]
-        and item["check"]["created_at"] >= row.get("created_at", "")
         for item in last
     )
 
