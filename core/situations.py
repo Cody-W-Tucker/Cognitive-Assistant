@@ -51,6 +51,8 @@ def _validate_compass(compass: Any, *, allow_superseded: bool) -> None:
         allowed = ("found", "none found", "needs research") if not allow_superseded else (None, "found", "none found", "needs research")
         if value.get("status") not in allowed:
             raise ValueError(f"{direction}.status must be found, none found, or needs research")
+        if not allow_superseded and value.get("status") in ("found", "none found") and not value["findings"].strip():
+            raise ValueError(f"{direction}.findings must be non-empty when status is {value['status']}")
         evidence = value.get("evidence")
         if not isinstance(evidence, list):
             raise ValueError(f"{direction}.evidence must be a list")
