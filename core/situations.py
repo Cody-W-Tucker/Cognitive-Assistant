@@ -278,7 +278,8 @@ def _selected(args: argparse.Namespace) -> list[dict[str, Any]]:
     if args.min_grade is not None:
         rows = [row for row in rows if grade(row) >= args.min_grade]
     if args.state:
-        rows = [row for row in rows if state(row) == args.state]
+        known = {row["id"] for row in current_evidence()}
+        rows = [row for row in rows if state(row, known) == args.state]
     return sorted(rows, key=lambda row: row.get("created_at", ""), reverse=True)
 
 
@@ -287,9 +288,10 @@ def handle_list(args: argparse.Namespace) -> None:
     if args.json:
         print(json.dumps(rows, indent=2))
         return
+    known = {row["id"] for row in current_evidence()}
     print("ID  GRADE  STATE  PROFILE  SUMMARY")
     for row in rows:
-        print(f"{row['id']}  {grade(row)}  {state(row)}  {row.get('profile') or '-'}  {row['summary']}")
+        print(f"{row['id']}  {grade(row)}  {state(row, known)}  {row.get('profile') or '-'}  {row['summary']}")
 
 
 def handle_show(args: argparse.Namespace) -> None:

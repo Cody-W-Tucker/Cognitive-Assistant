@@ -17,6 +17,7 @@ def ledger_path() -> Path:
     return paths.ca_home() / "ledger" / "evidence.jsonl"
 
 KINDS = ("observed", "self-report", "hypothetical")
+HYPOTHETICAL_HEADING = re.compile(r"^## .*\(hypothetical\)\s*$")
 
 def template() -> dict[str, Any]:
     return {"profile": None, "claim": "", "source": "", "quote": "", "kind": "", "author": "", "model": ""}
@@ -79,6 +80,18 @@ def verify(source: str, quote: str) -> bool:
         raise ValueError(f"quote not found verbatim in {source}")
     return True
 
+def _hypothetical_entry(source: str) -> bool:
+    local = _local_source(source)
+    if local is None or local[1] is None:
+        return False
+    path, start, _end = local
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()[:start]
+    except OSError:
+        return False
+    heading = next((line for line in reversed(lines) if line.startswith("## ")), "")
+    return bool(HYPOTHETICAL_HEADING.match(heading))
+
 def validate(record: Any) -> dict[str, Any]:
     if not isinstance(record, dict):
         raise ValueError("record must be a JSON object")
@@ -109,6 +122,8 @@ def add(record: Any) -> list[dict[str, Any]]:
         missing = [key for key in ("kind", "author") if key not in row]
         if missing:
             raise ValueError(f"new evidence requires {', '.join(missing)}")
+        if row["kind"] != "hypothetical" and _hypothetical_entry(row["source"]):
+            raise ValueError("evidence from a (hypothetical) entry must have kind hypothetical")
         validated.append((row, verify(row["source"], row["quote"])))
     with paths.ledger_lock(ledger_path()):
         current = current_records()

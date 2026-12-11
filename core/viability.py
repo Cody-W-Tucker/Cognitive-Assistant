@@ -12,9 +12,9 @@ from typing import Any
 
 from core import paths
 from core.config import list_profiles
-from core.evidence import current_records as current_evidence
+from core.evidence import all_records as all_evidence, current_records as current_evidence, ledger_path as evidence_ledger
 from core.interview import covered, records as coverage_records, rows as question_rows
-from core.situations import current_records as current_situations, state, stored_records
+from core.situations import current_records as current_situations, ledger_path as situation_ledger, state, stored_records
 
 VERDICTS = ("viable", "not_yet")
 
@@ -42,7 +42,7 @@ def fingerprint(profile: str) -> str:
 
 
 def producers(profile: str) -> set[str]:
-    rows = [row for row in current_evidence() if _mine(row, profile)]
+    rows = [row for row in all_evidence() if _mine(row, profile)]
     rows += [row for row in stored_records() if _mine(row, profile)]
     return {row["author"] for row in rows if isinstance(row.get("author"), str)}
 
@@ -95,7 +95,7 @@ def validate(record: Any) -> dict[str, Any]:
 def add(record: Any) -> dict[str, Any]:
     row = dict(validate(record))
     profile = row["profile"]
-    with paths.ledger_lock(ledger_path()):
+    with paths.ledger_lock(evidence_ledger()), paths.ledger_lock(situation_ledger()), paths.ledger_lock(ledger_path()):
         if row["author"] in producers(profile):
             raise ValueError("the verifier produced evidence or situations for this profile; dispatch a different subagent")
         if row["verdict"] == "viable":

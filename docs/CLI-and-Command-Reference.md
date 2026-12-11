@@ -31,25 +31,31 @@ Interview coverage is append-only at `$CA_HOME/ledger/interview-coverage.jsonl`:
 `next [--profile P] [--stage S] [--json]` prints a deterministic step card with
 commands, the responsible agent, and an expanded prompt when needed. Repeat
 `next` after completing the card. `--json` returns the same card fields as JSON.
-Every subagent card carries a fresh `author` ID (`dispatch-<uuid>`), also
-prepended to its prompt; the subagent sets it on every record it adds.
+Every evidence and situation-compass card carries a fresh `author` ID
+(`dispatch-<uuid>`), also prepended to its prompt; the subagent sets it on every record it adds.
 `next --stage interview` always returns the main agent's question card, so the
 main agent can ask the next question while an evidence subagent files the last
 answer in the background.
 
-Card order for a profile: an interview entry awaiting filing gets the evidence
-card; uncovered rows get the question card; then a situation awaiting compile
+Card order for a profile: the newest interview entry awaiting filing gets the
+evidence card; uncovered rows, or fewer than three evidence records, get the
+question card; then a situation awaiting compile
 gets the compass-compile card; a situation with open questions gets the
 question card; with every situation settled or set aside, a missing or stale
 viability verdict gets the viability card, `not_yet` gets the question card
-with its gaps, and `viable` gets the situations gate.
+with its gaps, and `viable` gets the situations gate. Compile cards start with
+`compile prepare` whenever the latest run predates the current viable verdict.
+Producer and verifier cards (`persona-evidence`, `situation-compass`) carry an
+author ID.
 
 ## Evidence
 
 - `evidence template`
 - `evidence add [FILE|-]` accepts one JSON object or a list; stdin is default.
   New records require `kind` (`observed`, `self-report`, or `hypothetical`) and
-  `author`; stored records without them still load.
+  `author`; stored records without them still load. Evidence whose source line
+  falls in a notes entry headed `## ... (hypothetical)` must have kind
+  `hypothetical`.
 - `evidence list [--profile P] [--unlinked] [--json]`
 - `evidence show ID`
 - `evidence check [ID ...]`

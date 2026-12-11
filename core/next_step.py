@@ -12,8 +12,8 @@ from typing import Any, Callable
 
 from core import paths, skill_engine
 from core.config import get_profile, list_profiles
-from core.doctor import STAGES, _invalid_skills, current_stamp, stage_results
-from core.evidence import current_records as evidence_records
+from core.doctor import MIN_EVIDENCE_PER_PROFILE, STAGES, _invalid_skills, current_stamp, run_after_verdict, stage_results
+from core.evidence import HYPOTHETICAL_HEADING, current_records as evidence_records
 from core.interview import covered as covered_rows, rows as question_rows, records as coverage_records
 from core.situations import DIRECTIONS, current_records as situation_records, grade, state
 from core.viability import current as current_viability, status as viability_status
@@ -21,7 +21,6 @@ from core.viability import current as current_viability, status as viability_sta
 MIN_CANDIDATES = 3
 SOURCE_RANGE = re.compile(r"^(.*):(\d+)(?:-(\d+))?$")
 INTERVIEW_ENTRY_HEADING = re.compile(r"^## ")
-HYPOTHETICAL_HEADING = re.compile(r"^## .*\(hypothetical\)\s*$")
 
 
 def _prompt(name: str, **values: str) -> str:
@@ -137,7 +136,7 @@ def _card(
     then: str,
     skill: str = "",
 ) -> dict[str, Any]:
-    author = f"dispatch-{uuid.uuid4()}" if who.startswith("subagent") else ""
+    author = f"dispatch-{uuid.uuid4()}" if skill in ("persona-evidence", "situation-compass") else ""
     if author and prompt is not None:
         prompt = f"Author: {author}\nSet `author` to this value on every record you add.\n\n{prompt}"
     return {
@@ -255,8 +254,9 @@ def _ask_card(name: str) -> dict[str, Any]:
 def _evidence_step(name: str) -> dict[str, Any]:
     ranges = _uncovered_ranges(name)
     if ranges:
-        return _evidence_card(name, ranges[0])
-    if len(covered_rows(name)) < len(question_rows(name)):
+        return _evidence_card(name, ranges[-1])
+    enough = sum(_mine(row, name) for row in evidence_records()) >= MIN_EVIDENCE_PER_PROFILE
+    if len(covered_rows(name)) < len(question_rows(name)) or not enough:
         return _ask_card(name)
     return _card(
         "evidence",
@@ -342,7 +342,7 @@ def _viability_card(name: str, evidence: list[dict[str, Any]]) -> dict[str, Any]
 def _situation_step(name: str) -> dict[str, Any]:
     ranges = _uncovered_ranges(name)
     if ranges:
-        return _evidence_card(name, ranges[0])
+        return _evidence_card(name, ranges[-1])
     evidence = [row for row in evidence_records() if _mine(row, name)]
     known = {row["id"] for row in evidence_records()}
     rows = [row for row in situation_records() if _mine(row, name)]
@@ -537,7 +537,7 @@ def _compile_stamps(name: str) -> dict[str, Any]:
 
 def _compile_step(name: str) -> dict[str, Any]:
     run = _latest_run(name)
-    if run is None:
+    if run is None or not run_after_verdict(name, run):
         return _compile_prepare(name)
     candidates = sorted(run.glob("candidate-*.md"))
     if len(candidates) < MIN_CANDIDATES:
@@ -634,7 +634,7 @@ def _compile_profile_in_progress() -> str | None:
     for name in list_profiles():
         profile = get_profile(name)
         run = _latest_run(name)
-        if run is None or len(list(run.glob("candidate-*.md"))) < MIN_CANDIDATES:
+        if run is None or not run_after_verdict(name, run) or len(list(run.glob("candidate-*.md"))) < MIN_CANDIDATES:
             return name
         synthesis = run / "synthesis-prompt.md"
         if not synthesis.is_file() or _stale(profile.human_profile_path, synthesis):

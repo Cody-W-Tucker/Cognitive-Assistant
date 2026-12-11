@@ -1,6 +1,6 @@
 # Workflow prompts
 
-These prompts provide repeatable instructions for cards printed by `python -m core next`. Every subagent card prepends a fresh `Author:` ID that the subagent sets on each record it adds; the CLI rejects a verifier whose ID produced what it verifies.
+These prompts provide repeatable instructions for cards printed by `python -m core next`. Every evidence and situation-compass card prepends a fresh `Author:` ID that the subagent sets on each record it adds; the CLI rejects a verifier whose ID produced what it verifies.
 
 | File | Use | Placeholders |
 |---|---|---|
