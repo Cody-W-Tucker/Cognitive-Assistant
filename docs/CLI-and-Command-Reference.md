@@ -32,10 +32,11 @@ evidence cites it or it is skipped, whichever profile the evidence serves.
 
 ## Next step
 
-`next [--profile P] [--stage S] [--predict ROOT] [--viability] [--json]` prints
-a deterministic step card with commands, the responsible agent, and an
+`next [--profile P] [--stage S] [--predict ROOT [ROOT ...]] [--question TEXT] [--wave] [--viability] [--json]`
+prints a deterministic step card with commands, the responsible agent, and an
 expanded prompt when needed. Repeat `next` after completing the card. `--json`
-returns the same card fields as JSON. Every card carries a `profile` field
+returns the same card fields as JSON: one object for a single card, a list
+when `--wave` or several `--predict` roots print several cards. Every card carries a `profile` field
 and prints a `Profile:` line when it is set; shared cards (evidence,
 comparison, pose-a-hypothetical) have an empty profile and serve every
 profile. Without `--profile`, the evidence, situations, and validate stages
@@ -47,16 +48,32 @@ prepended to the prompt; the subagent sets it on every record it adds.
 - `next --stage interview` returns the main agent's shared pose-a-hypothetical
   card, listing every profile's situations, unseeded categories, and
   viability gaps.
-- `next --predict ROOT` returns the predictor card for a hypothetical
-  situation of any profile (the situation's own profile is used; no
-  `--profile` needed); the main agent dispatches it in the background while
-  posing the hypothetical.
+- `next --predict ROOT [ROOT ...] [--question TEXT]` returns one predictor
+  card per root, each with its own author ID, for hypothetical situations of
+  any profile (each situation's own profile is used; no `--profile` needed).
+  `--question` is the question actually posed when it tests several
+  situations at once; each predictor sees its situation's hypothetical and
+  that question, which defaults to the hypothetical. The main agent dispatches
+  every predictor in the background at once while posing the question. An
+  unknown root is an error.
+- `next --wave` prints every discovery card that can run in parallel now: an
+  evidence card for every unfiled notes entry and one comparison card per
+  answered entry, covering every unchecked prediction that entry answers;
+  when none of those are pending, a compass-compile card for every situation
+  awaiting compile and a seed card per profile with unseeded categories. It
+  always ends with the main agent's pose card. The main agent dispatches every
+  subagent card at once in the background. It lists all pending work, so it
+  repeats cards whose subagents are still running; do not dispatch those
+  twice.
 - `next --profile P --viability` returns the viability verifier card for
   that profile; the main agent decides when to call it.
 
-Discovery work is served first, whichever profile is unhealthy: the newest
-shared notes entry awaiting filing gets the evidence card; a prediction whose
-answer entry is filed gets the main agent's comparison card; a situation
+Discovery work is served first, whichever profile is unhealthy, and plain
+`next` prints the first card of the wave: the newest
+shared notes entry awaiting filing gets the evidence card; an entry that
+answers unchecked predictions gets one comparison card for all of them,
+dispatched to a comparer subagent (it need not wait for the entry to be
+filed); a situation
 awaiting compile in any profile gets the compass-compile card; questionnaire
 categories of any profile that no situation (set-aside ones included) names
 get the seed card. Then, per profile: a current `viable` verdict gets the
@@ -132,17 +149,24 @@ verifiers rests on each card issuing a fresh ID.
 ## Predictions
 
 - `prediction template`
-- `prediction add [FILE|-]`: a predictor's `profile`, `situation` (ID or
+- `prediction add [FILE|-]`: a predictor's `profile` (or null, which takes
+  the situation's profile), `situation` (ID or
   root), `prediction`, and `author`. The situation must not be settled or set
   aside and must have no unchecked prediction; the main agent cannot predict.
   The CLI records how many lines the notes held when the prediction was made.
-- `prediction check ID [--source NOTES:A-B] --verdict matched|missed|void --learning TEXT`:
-  the main agent's comparison with the person's answer. `matched` and `missed`
+- `prediction check ID [--source NOTES:A-B] [--author AUTHOR] --verdict matched|missed|void --learning TEXT`:
+  a comparison of one prediction with the person's answer, recorded by the
+  comparer subagent with the author ID from its card (`--author` defaults to
+  `main agent`). The CLI rejects a check whose author made the prediction.
+  Each prediction an answer tested is judged separately against the part of
+  the answer that speaks to its situation. `matched` and `missed`
   require an entry that starts after the notes as they stood at prediction time
   and whose heading names the situation root; otherwise record `void`, which
   closes the prediction without counting. Pass `--source` for the answered entry;
-  omit it when the person never answered this hypothetical. The comparison card only
-  offers such later entries.
+  omit it when the person never answered this hypothetical. Record `void`
+  with `--source` when the answered entry does not speak to that situation.
+  The comparison card only offers such later entries, and never an entry
+  already used by a check for the same situation.
 - `prediction list [--profile P] [--json]`
 
 Predictions and checks are append-only at `$CA_HOME/ledger/predictions.jsonl`.

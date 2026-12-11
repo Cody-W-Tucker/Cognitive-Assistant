@@ -1,6 +1,6 @@
 # Interview topic bank
 
-Use these as follow-ups to the hypothetical posed per `interview.md`. Pick the follow-up that ties the person's answer to a recent concrete example. Record answers in `### Follow-up` subsections inside the entry.
+Use these as follow-ups to the question posed per `interview.md`. Pick the follow-up that ties the person's answer to a recent concrete example. Record answers in `### Follow-up` subsections inside the entry.
 
 ## Translation of the person's words
 

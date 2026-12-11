@@ -108,17 +108,17 @@ def open_prediction(root: str) -> dict[str, Any] | None:
 def add(record: Any) -> dict[str, Any]:
     if not isinstance(record, dict):
         raise ValueError("record must be a JSON object")
-    if record.get("profile") not in list_profiles():
-        raise ValueError("profile must be a registered profile")
+    if record.get("profile") not in (None, *list_profiles()):
+        raise ValueError("profile must be a registered profile or null")
     for key in ("situation", "prediction", "author"):
         if not isinstance(record.get(key), str) or not record[key].strip():
             raise ValueError(f"{key} must be a non-empty string")
-    if record["author"] == MAIN_AGENT:
+    if record["author"].strip() == MAIN_AGENT:
         raise ValueError("a prediction comes from a predictor subagent, not the main agent")
     with paths.ledger_lock(ledger_path()):
         known = {row["id"] for row in current_evidence()}
         situation = next((row for row in current_situations() if record["situation"] in (row["id"], row["root"])), None)
-        if situation is None or situation.get("profile") != record["profile"]:
+        if situation is None or record.get("profile") not in (None, situation.get("profile")):
             raise ValueError("situation must be a current situation of this profile")
         if state(situation, known, matched_roots()) in ("settled", "set aside"):
             raise ValueError("a settled or set-aside situation cannot be predicted")
@@ -126,10 +126,10 @@ def add(record: Any) -> dict[str, Any]:
             raise ValueError("this situation already has an unchecked prediction")
         row = {
             "type": "prediction", "id": str(uuid.uuid4()), "created_at": paths.utc_now(),
-            "profile": record["profile"], "situation": situation["root"],
+            "profile": situation["profile"], "situation": situation["root"],
             "hypothetical": situation["hypothetical"], "prediction": record["prediction"].strip(),
             "notes_lines": notes_lines(),
-            "author": record["author"], **({"model": record["model"]} if record.get("model") else {}),
+            "author": record["author"].strip(), **({"model": record["model"]} if record.get("model") else {}),
         }
         paths.append_jsonl(ledger_path(), [row])
     return row
@@ -153,11 +153,13 @@ def _entry_heading(source: str) -> str:
     return next((line for line in reversed(lines) if line.startswith("## ")), "")
 
 
-def check(prediction_id: str, source: str | None, verdict: str, learning: str) -> dict[str, Any]:
+def check(prediction_id: str, source: str | None, verdict: str, learning: str, author: str = MAIN_AGENT) -> dict[str, Any]:
     if verdict not in VERDICTS:
         raise ValueError(f"verdict must be one of {', '.join(VERDICTS)}")
     if not learning.strip():
         raise ValueError("learning must be non-empty")
+    if not author.strip():
+        raise ValueError("author must be non-empty")
     if source is None or not source.strip():
         if verdict != "void":
             raise ValueError("source is required unless the verdict is void with no answer entry")
@@ -168,6 +170,8 @@ def check(prediction_id: str, source: str | None, verdict: str, learning: str) -
             raise ValueError(f"unknown prediction: {prediction_id}")
         if prediction["check"] is not None:
             raise ValueError("prediction already checked")
+        if author.strip() == prediction["author"].strip():
+            raise ValueError("the predictor cannot check its own prediction")
         if source:
             if prediction["situation"] not in _entry_heading(source):
                 raise ValueError("the answer entry heading must name the situation root id")
@@ -177,7 +181,7 @@ def check(prediction_id: str, source: str | None, verdict: str, learning: str) -
         row = {
             "type": "check", "id": str(uuid.uuid4()), "created_at": paths.utc_now(),
             "prediction": prediction_id, "situation": prediction["situation"], "source": source,
-            "verdict": verdict, "learning": learning.strip(), "author": MAIN_AGENT,
+            "verdict": verdict, "learning": learning.strip(), "author": author.strip(),
         }
         paths.append_jsonl(ledger_path(), [row])
     return row
@@ -195,6 +199,7 @@ def add_parsers(subparsers: argparse._SubParsersAction[Any]) -> None:
     command.add_argument("--source", required=False, default=None)
     command.add_argument("--verdict", required=True, choices=VERDICTS)
     command.add_argument("--learning", required=True)
+    command.add_argument("--author", default=MAIN_AGENT, help="The comparing subagent's author ID from its card.")
     command.set_defaults(func=handle_check)
     command = commands.add_parser("list")
     command.add_argument("--profile", choices=list_profiles())
@@ -216,7 +221,10 @@ def handle_add(args: argparse.Namespace) -> None:
 
 
 def handle_check(args: argparse.Namespace) -> None:
-    row = check(args.id, args.source, args.verdict, args.learning)
+    try:
+        row = check(args.id, args.source, args.verdict, args.learning, args.author)
+    except ValueError as error:
+        raise SystemExit(f"prediction check: {error}") from error
     print(f"{row['id']} verdict={row['verdict']}")
 
 
