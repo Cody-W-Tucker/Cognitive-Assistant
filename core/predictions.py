@@ -18,7 +18,7 @@ VERDICTS = ("matched", "missed", "void")
 MAIN_AGENT = "main agent"
 
 
-def _stored_record(row: Any) -> dict[str, Any]:
+def _stored_header(row: Any) -> str:
     if not isinstance(row, dict):
         raise ValueError("record must be a JSON object")
     kind = row.get("type")
@@ -28,31 +28,44 @@ def _stored_record(row: Any) -> dict[str, Any]:
         raise ValueError("stored record requires string id")
     if not isinstance(row.get("created_at"), str) or not row["created_at"].strip():
         raise ValueError("stored record requires string created_at")
-    if kind == "prediction":
-        if row.get("profile") not in list_profiles():
-            raise ValueError("profile must be a registered profile")
-        for key in ("situation", "hypothetical", "prediction", "author"):
-            if not isinstance(row.get(key), str) or not row[key].strip():
-                raise ValueError(f"{key} must be a non-empty string")
-        if not isinstance(row.get("notes_lines"), int):
-            raise ValueError("notes_lines must be an int")
-    else:
-        if not isinstance(row.get("prediction"), str) or not row["prediction"].strip():
-            raise ValueError("check requires a prediction id")
-        if not isinstance(row.get("situation"), str) or not row["situation"].strip():
-            raise ValueError("check requires a situation root")
-        if row.get("verdict") not in VERDICTS:
-            raise ValueError(f"verdict must be one of {', '.join(VERDICTS)}")
-        if not isinstance(row.get("learning"), str) or not row["learning"].strip():
-            raise ValueError("learning must be non-empty")
-        if not isinstance(row.get("author"), str) or not row["author"].strip():
-            raise ValueError("author must be a non-empty string")
-        source = row.get("source")
-        if not isinstance(source, str):
-            raise ValueError("source must be a string")
-        if row.get("verdict") != "void" and not source.strip():
-            raise ValueError("source must be a non-empty string unless the verdict is void")
+    return kind
+
+
+def _stored_prediction(row: dict[str, Any]) -> dict[str, Any]:
+    if row.get("profile") not in list_profiles():
+        raise ValueError("profile must be a registered profile")
+    for key in ("situation", "hypothetical", "prediction", "author"):
+        if not isinstance(row.get(key), str) or not row[key].strip():
+            raise ValueError(f"{key} must be a non-empty string")
+    if not isinstance(row.get("notes_lines"), int):
+        raise ValueError("notes_lines must be an int")
     return row
+
+
+def _stored_check(row: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(row.get("prediction"), str) or not row["prediction"].strip():
+        raise ValueError("check requires a prediction id")
+    if not isinstance(row.get("situation"), str) or not row["situation"].strip():
+        raise ValueError("check requires a situation root")
+    if row.get("verdict") not in VERDICTS:
+        raise ValueError(f"verdict must be one of {', '.join(VERDICTS)}")
+    if not isinstance(row.get("learning"), str) or not row["learning"].strip():
+        raise ValueError("learning must be non-empty")
+    if not isinstance(row.get("author"), str) or not row["author"].strip():
+        raise ValueError("author must be a non-empty string")
+    source = row.get("source")
+    if not isinstance(source, str):
+        raise ValueError("source must be a string")
+    if row.get("verdict") != "void" and not source.strip():
+        raise ValueError("source must be a non-empty string unless the verdict is void")
+    return row
+
+
+def _stored_record(row: Any) -> dict[str, Any]:
+    kind = _stored_header(row)
+    if kind == "prediction":
+        return _stored_prediction(row)
+    return _stored_check(row)
 
 
 def ledger_path() -> Path:
