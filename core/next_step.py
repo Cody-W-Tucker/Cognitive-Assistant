@@ -79,9 +79,11 @@ def _source_bounds(source: str, resolved_notes: Path) -> tuple[int, int] | None:
     return first, last
 
 
-def _evidence_bounds(resolved_notes: Path) -> list[tuple[int, int]]:
+def _evidence_bounds(name: str, resolved_notes: Path) -> list[tuple[int, int]]:
     bounds: list[tuple[int, int]] = []
     for row in evidence_records():
+        if row.get("profile") not in (None, name):
+            continue
         parsed = _source_bounds(row.get("source", ""), resolved_notes)
         if parsed is not None:
             bounds.append(parsed)
@@ -108,7 +110,7 @@ def _uncovered_ranges(name: str) -> list[tuple[int, int]]:
     if loaded is None:
         return []
     resolved, lines = loaded
-    filed = _evidence_bounds(resolved) + _skip_bounds(name, resolved)
+    filed = _evidence_bounds(name, resolved) + _skip_bounds(name, resolved)
     return [entry for entry in _entry_ranges(lines) if not _overlaps(entry, filed)]
 
 
