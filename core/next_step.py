@@ -33,17 +33,22 @@ def _notes_path(name: str) -> Path:
     return paths.REPO_ROOT / "workspaces" / name / "data" / "persona-interview-notes.md"
 
 
-def _uncovered_ranges(name: str) -> list[tuple[int, int]]:  # noqa: C901, PLR0912
+def _note_lines(name: str) -> tuple[Path, list[str]] | None:
     note_path = _notes_path(name)
     try:
-        lines = note_path.read_text(encoding="utf-8", errors="replace").splitlines()
-        resolved_notes = note_path.resolve()
+        text = note_path.read_text(encoding="utf-8", errors="replace")
+        resolved = note_path.resolve()
     except OSError:
-        return []
+        return None
+    lines = text.splitlines()
     if not lines:
-        return []
-    entry_starts = [index for index, line in enumerate(lines) if INTERVIEW_ENTRY_HEADING.match(line)]
-    boundaries = entry_starts if entry_starts else [0]
+        return None
+    return resolved, lines
+
+
+def _entry_ranges(lines: list[str]) -> list[tuple[int, int]]:
+    starts = [index for index, line in enumerate(lines) if INTERVIEW_ENTRY_HEADING.match(line)]
+    boundaries = starts if starts else [0]
     entries: list[tuple[int, int]] = []
     for index, start in enumerate(boundaries):
         end = (boundaries[index + 1] - 1) if index + 1 < len(boundaries) else len(lines) - 1
@@ -51,46 +56,61 @@ def _uncovered_ranges(name: str) -> list[tuple[int, int]]:  # noqa: C901, PLR091
             end -= 1
         if end >= start:
             entries.append((start + 1, end + 1))
-    evidence_ranges: list[tuple[int, int]] = []
+    return entries
+
+
+def _source_bounds(source: str, resolved_notes: Path) -> tuple[int, int] | None:
+    match = SOURCE_RANGE.fullmatch(source)
+    if not match:
+        return None
+    source_path = Path(match.group(1))
+    if not source_path.is_absolute():
+        source_path = paths.REPO_ROOT / source_path
+    try:
+        if source_path.resolve() != resolved_notes:
+            return None
+    except OSError:
+        return None
+    first = int(match.group(2))
+    last = int(match.group(3)) if match.group(3) else first
+    return first, last
+
+
+def _evidence_bounds(resolved_notes: Path) -> list[tuple[int, int]]:
+    bounds: list[tuple[int, int]] = []
     for row in evidence_records():
-        match = SOURCE_RANGE.fullmatch(row.get("source", ""))
-        if not match:
-            continue
-        source_path = Path(match.group(1))
-        if not source_path.is_absolute():
-            source_path = paths.REPO_ROOT / source_path
-        try:
-            if source_path.resolve() != resolved_notes:
-                continue
-        except OSError:
-            continue
-        first = int(match.group(2))
-        last = int(match.group(3)) if match.group(3) else first
-        evidence_ranges.append((first, last))
-    coverage_ranges: list[tuple[int, int]] = []
+        parsed = _source_bounds(row.get("source", ""), resolved_notes)
+        if parsed is not None:
+            bounds.append(parsed)
+    return bounds
+
+
+def _coverage_bounds(name: str, resolved_notes: Path) -> list[tuple[int, int]]:
+    bounds: list[tuple[int, int]] = []
     for row in coverage_records():
         if row.get("profile") != name:
             continue
-        match = SOURCE_RANGE.fullmatch(row.get("source", ""))
-        if not match:
-            continue
-        source_path = Path(match.group(1))
-        if not source_path.is_absolute():
-            source_path = paths.REPO_ROOT / source_path
-        try:
-            if source_path.resolve() != resolved_notes:
-                continue
-        except OSError:
-            continue
-        first = int(match.group(2))
-        last = int(match.group(3)) if match.group(3) else first
-        coverage_ranges.append((first, last))
+        parsed = _source_bounds(row.get("source", ""), resolved_notes)
+        if parsed is not None:
+            bounds.append(parsed)
+    return bounds
+
+
+def _overlaps(entry: tuple[int, int], bounds: list[tuple[int, int]]) -> bool:
+    return any(first <= entry[1] and last >= entry[0] for first, last in bounds)
+
+
+def _uncovered_ranges(name: str) -> list[tuple[int, int]]:
+    loaded = _note_lines(name)
+    if loaded is None:
+        return []
+    resolved, lines = loaded
+    entries = _entry_ranges(lines)
+    evidence = _evidence_bounds(resolved)
+    coverage = _coverage_bounds(name, resolved)
     return [
         entry for entry in entries
-        if not (
-            any(first <= entry[1] and last >= entry[0] for first, last in evidence_ranges)
-            and any(first <= entry[1] and last >= entry[0] for first, last in coverage_ranges)
-        )
+        if not (_overlaps(entry, evidence) and _overlaps(entry, coverage))
     ]
 
 
