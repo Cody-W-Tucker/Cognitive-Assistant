@@ -119,9 +119,9 @@ def _entry(profile: str, case_id: str, after: int) -> str | None:
     return None
 
 
-def _interview_text(profile: str) -> str:
+def _interview_text() -> str:
     try:
-        return (paths.REPO_ROOT / "workspaces" / profile / "data" / "persona-interview-notes.md").read_text(encoding="utf-8")
+        return paths.INTERVIEW_NOTES_PATH.read_text(encoding="utf-8")
     except OSError:
         return ""
 
@@ -140,7 +140,7 @@ def _missed_originals(rows: list[dict[str, Any]]) -> set[str]:
 
 def bank(profile: str) -> list[dict[str, Any]]:
     rows = records()
-    leaked = _interview_text(profile)
+    leaked = _interview_text()
     missed = _missed_originals(rows)
     quotes = [_normalized(row["quote"]) for row in current_evidence() if len(row.get("quote", "").strip()) >= LEAK_QUOTE]
     found: dict[str, dict[str, Any]] = {}

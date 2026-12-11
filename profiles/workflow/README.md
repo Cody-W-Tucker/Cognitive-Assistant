@@ -4,11 +4,11 @@ These prompts provide repeatable instructions for cards printed by `python -m co
 
 | File | Use | Placeholders |
 |---|---|---|
-| interview.md | Main agent: pick and pose a hypothetical, dispatch its predictor | `{profile}`, `{progress}`, `{situations}`, `{unseeded}`, `{gaps}` |
+| interview.md | Main agent: pick and pose a hypothetical from any profile, dispatch its predictor | `{notes}`, `{progress}`, `{situations}`, `{unseeded}`, `{gaps}` |
 | seed.md | Producer: raise situations from unseeded questionnaire categories | `{profile}`, `{seeds}`, `{situations}` |
-| evidence.md | Producer: split an answer into evidence, extend it from other sources, place it in situations, raise new ones | `{profile}`, `{source}`, `{start}`, `{end}`, `{situations}`, `{categories}` |
+| evidence.md | Producer: split an answer into evidence, extend it from other sources, place it in every profile's situations, raise new ones | `{source}`, `{start}`, `{end}`, `{situations}`, `{categories}` |
 | predict.md | Predictor: predict the person's answer to a hypothetical before seeing it | `{profile}`, `{root}`, `{hypothetical}`, `{situation}`, `{history}` |
-| compare.md | Main agent: judge whether the prediction was directionally true and record the learning | `{profile}`, `{hypothetical}`, `{prediction}`, `{answer}`, `{history}` |
+| compare.md | Main agent: judge whether the prediction was directionally true and record the learning | `{hypothetical}`, `{prediction}`, `{answer}`, `{history}` |
 | compass-compile.md | Verifier: compile the compass, grade it, sharpen the hypothetical, or set it aside | `{profile}`, `{situation}`, `{history}`, `{categories}`, `{evidence}` |
 | viability.md | Verifier: test whether the situations predict the person across what is known | `{profile}`, `{progress}`, `{situations}`, `{evidence}` |
 | blind-cases.md | Case writer: held-out hypotheticals for the blind test | `{profile}`, `{needed}`, `{cases}`, `{earlier}`, `{categories}` |

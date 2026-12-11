@@ -24,8 +24,9 @@ human-invoked skills must also set `disable-model-invocation: true`. Optional
   when to use a subagent (every producing, predicting, and verifying step) and
   when not to (talking to the person, comparing predictions with answers,
   deciding when to check viability, deterministic CLI commands).
-- `persona-interview`: main agent poses hypothetical situations, seeded by the
-  questionnaire categories, and records resumable notes; compilation writes
+- `persona-interview`: main agent poses hypothetical situations from every
+  profile, seeded by the questionnaire categories, and records resumable
+  notes in one shared interview that feeds every profile; compilation writes
   `human_profile.md`.
 - `persona-evidence`: background producer subagent splits an answer into
   evidence, extends it from memories and past sessions, places it in

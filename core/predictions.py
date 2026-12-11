@@ -128,32 +128,27 @@ def add(record: Any) -> dict[str, Any]:
             "type": "prediction", "id": str(uuid.uuid4()), "created_at": paths.utc_now(),
             "profile": record["profile"], "situation": situation["root"],
             "hypothetical": situation["hypothetical"], "prediction": record["prediction"].strip(),
-            "notes_lines": notes_lines(record["profile"]),
+            "notes_lines": notes_lines(),
             "author": record["author"], **({"model": record["model"]} if record.get("model") else {}),
         }
         paths.append_jsonl(ledger_path(), [row])
     return row
 
 
-def notes_path(profile: str) -> Path:
-    return paths.REPO_ROOT / "workspaces" / profile / "data" / "persona-interview-notes.md"
-
-
-def notes_lines(profile: str) -> int:
+def notes_lines() -> int:
     try:
-        return len(notes_path(profile).read_text(encoding="utf-8").splitlines())
+        return len(paths.INTERVIEW_NOTES_PATH.read_text(encoding="utf-8").splitlines())
     except OSError:
         return 0
 
 
-def _entry_heading(source: str, profile: str) -> str:
+def _entry_heading(source: str) -> str:
     local = _local_source(source)
     if local is None or local[1] is None:
         raise ValueError("source must be a notes path with a line range")
     path, first, _last = local
-    expected = notes_path(profile).resolve()
-    if path.resolve() != expected:
-        raise ValueError("source must identify this profile's interview notes")
+    if path.resolve() != paths.INTERVIEW_NOTES_PATH.resolve():
+        raise ValueError(f"source must identify the interview notes ({paths.INTERVIEW_NOTES_SOURCE})")
     lines = path.read_text(encoding="utf-8").splitlines()[:first]
     return next((line for line in reversed(lines) if line.startswith("## ")), "")
 
@@ -174,7 +169,7 @@ def check(prediction_id: str, source: str | None, verdict: str, learning: str) -
         if prediction["check"] is not None:
             raise ValueError("prediction already checked")
         if source:
-            if prediction["situation"] not in _entry_heading(source, prediction["profile"]):
+            if prediction["situation"] not in _entry_heading(source):
                 raise ValueError("the answer entry heading must name the situation root id")
             local = _local_source(source)
             if verdict != "void" and (local is None or local[1] is None or local[1] <= prediction.get("notes_lines", 0)):

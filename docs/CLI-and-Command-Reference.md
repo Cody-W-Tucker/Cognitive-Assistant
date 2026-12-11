@@ -22,37 +22,47 @@ Interview commands:
 - `interview seeds --profile P` lists the questionnaire categories, with their
   goals and questions, that seed situations. The questionnaire is a seed, not
   a checklist; nothing records which question an answer covered.
-- `interview skip --profile P --source NOTES:A-B --reason "WHY"` marks a notes
-  entry that holds nothing to file (a procedural aside), at
-  `$CA_HOME/ledger/interview-skips.jsonl`.
+- `interview skip --source NOTES:A-B --reason "WHY"` marks a notes entry that
+  holds nothing to file (a procedural aside), at
+  `$CA_HOME/ledger/interview-skips.jsonl`. `NOTES` must be the shared notes,
+  `workspaces/interview/data/persona-interview-notes.md`.
 
-An interview entry is filed once evidence cites it or it is skipped.
+One interview feeds every profile. An interview entry is filed once any
+evidence cites it or it is skipped, whichever profile the evidence serves.
 
 ## Next step
 
 `next [--profile P] [--stage S] [--predict ROOT] [--viability] [--json]` prints
 a deterministic step card with commands, the responsible agent, and an
 expanded prompt when needed. Repeat `next` after completing the card. `--json`
-returns the same card fields as JSON. Without `--profile`, the evidence and
-situations stages pick the first profile whose gate fails, and every card's
-`Then` names that profile. Evidence, situation-compass,
+returns the same card fields as JSON. Every card carries a `profile` field
+and prints a `Profile:` line when it is set; shared cards (evidence,
+comparison, pose-a-hypothetical) have an empty profile and serve every
+profile. Without `--profile`, the evidence, situations, and validate stages
+pick the first profile whose gate fails, and a per-profile card's `Then`
+names that profile. Evidence, situation-compass,
 situation-predict, and blind-test cards carry a fresh `author` ID (`dispatch-<uuid>`), also
 prepended to the prompt; the subagent sets it on every record it adds.
 
-- `next --stage interview` returns the main agent's pose-a-hypothetical card.
+- `next --stage interview` returns the main agent's shared pose-a-hypothetical
+  card, listing every profile's situations, unseeded categories, and
+  viability gaps.
 - `next --predict ROOT` returns the predictor card for a hypothetical
-  situation; the main agent dispatches it in the background while posing the
-  hypothetical.
-- `next --viability` returns the viability verifier card; the main agent
-  decides when to call it.
+  situation of any profile (the situation's own profile is used; no
+  `--profile` needed); the main agent dispatches it in the background while
+  posing the hypothetical.
+- `next --profile P --viability` returns the viability verifier card for
+  that profile; the main agent decides when to call it.
 
-Card order for a profile: the newest notes entry awaiting filing gets the
-evidence card; a prediction whose answer entry is filed gets the main agent's
-comparison card; a situation awaiting compile gets the compass-compile card;
-questionnaire categories that no situation (set-aside ones included) names get
-the seed card; a current `viable`
-verdict gets the situations gate; otherwise the main agent gets the
-pose-a-hypothetical card. Compile cards start with `compile prepare` whenever
+Discovery work is served first, whichever profile is unhealthy: the newest
+shared notes entry awaiting filing gets the evidence card; a prediction whose
+answer entry is filed gets the main agent's comparison card; a situation
+awaiting compile in any profile gets the compass-compile card; questionnaire
+categories of any profile that no situation (set-aside ones included) names
+get the seed card. Then, per profile: a current `viable` verdict gets the
+situations gate; otherwise the main agent gets the pose-a-hypothetical card.
+Viability, the situations gate, compile, the blind test, and skills stay per
+profile. Compile cards start with `compile prepare` whenever
 the latest run predates the current viable verdict.
 
 ## Evidence

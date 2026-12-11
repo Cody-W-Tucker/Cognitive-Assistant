@@ -10,7 +10,8 @@ The repository keeps process, workflow, and delivered outputs separate:
 workspaces/
   <profile>/
     artifacts/human_profile.md
-    data/                             gitignored interview notes and blind-test notes (`blind-test-notes.md`; see [CLI Reference](CLI-and-Command-Reference.md#blind-test))
+    data/                             gitignored blind-test notes (`blind-test-notes.md`; see [CLI Reference](CLI-and-Command-Reference.md#blind-test))
+  interview/data/                     gitignored shared interview notes (`persona-interview-notes.md`)
   skills/<category>/<slug>/SKILL.md   delivered skills
   alignment/artifacts/
     SOUL.md
@@ -20,6 +21,6 @@ workspaces/
 
 Operational tool skills are delivered at `workspaces/skills/tools/<tool>/SKILL.md`. Runtime situation records live separately at `$CA_HOME/ledger/`; `CA_HOME` defaults under `$XDG_DATA_HOME/cognitive-assistant`.
 
-Interview notes at `workspaces/<profile>/data/persona-interview-notes.md` are a sequence of entries, each beginning with a `## ` heading that names the situation root the hypothetical was about. Optional `### Follow-up` subsections belong to the surrounding entry. An entry is filed when evidence cites it, or when `interview skip` records that it holds nothing to file.
+One interview feeds every profile. Its gitignored notes at `workspaces/interview/data/persona-interview-notes.md` are a sequence of entries, each beginning with a `## ` heading that names the situation root the hypothetical was about, whichever profile that situation belongs to. Optional `### Follow-up` subsections belong to the surrounding entry. An entry is filed when any evidence cites it, or when `interview skip` records that it holds nothing to file.
 
 Use `python -m core doctor` to see missing or stale outputs and the next process gate. See [Situations and Compass](Situations-and-Compass.md).

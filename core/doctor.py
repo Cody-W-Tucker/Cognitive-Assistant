@@ -72,15 +72,15 @@ def _corrupt(path: Any, is_valid: Any = None) -> int:
             count += 1
     return count
 
-def _interview_gate(profiles: list[Any]) -> tuple[bool, str]:
-    missing = [p.name for p in profiles if not (p.data_dir / "persona-interview-notes.md").is_file() or not (p.data_dir / "persona-interview-notes.md").stat().st_size]
-    if missing:
-        return False, "missing/non-empty notes: " + ", ".join(missing)
+def _interview_gate() -> tuple[bool, str]:
+    notes = paths.INTERVIEW_NOTES_PATH
+    if not notes.is_file() or not notes.stat().st_size:
+        return False, f"missing/empty shared interview notes: {paths.INTERVIEW_NOTES_SOURCE}"
     from core.next_step import _uncovered_ranges
-    pending = [p.name for p in profiles if _uncovered_ranges(p.name)]
+    pending = _uncovered_ranges()
     if pending:
-        return False, "entries awaiting filing: " + ", ".join(pending)
-    return True, "interview notes present and every entry filed"
+        return False, f"entries awaiting filing: {len(pending)}"
+    return True, "shared interview notes present and every entry filed"
 
 
 def _invalid_skills() -> list[str]:
@@ -160,7 +160,7 @@ def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:
         details: list[str] = []
         healthy = True
         if stage == "interview":
-            healthy, detail = _interview_gate(profiles)
+            healthy, detail = _interview_gate()
             details.append(detail)
         elif stage == "evidence":
             from core.next_step import _uncovered_ranges
@@ -173,7 +173,7 @@ def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:
                     except (ValueError, KeyError):
                         failed += 1
                 linked = {i for s in situations if s.get("profile") in (None, p.name) for d in DIRECTIONS for i in s["compass"][d]["evidence"]}
-                pending = _uncovered_ranges(p.name)
+                pending = _uncovered_ranges()
                 details.append(f"{p.name}: {len(rows)}/{MIN_EVIDENCE_PER_PROFILE}, unlinked={sum(r['id'] not in linked for r in rows)}, unverified={sum(not r.get('verified') for r in rows)}, failed re-check={failed}, pending entries={len(pending)}")
                 healthy &= len(rows) >= MIN_EVIDENCE_PER_PROFILE and failed == 0 and not pending
         elif stage == "situations":

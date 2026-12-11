@@ -24,5 +24,6 @@ Decisions: [Python runtime](decisions/python-runtime.md),
 [harness-native design](decisions/harness-native.md),
 [interview row coverage](decisions/interview-row-coverage.md),
 [semantic compass grading](decisions/semantic-compass-grading.md),
-[interview and situation discovery loop](decisions/interview-situation-loop.md), and
+[interview and situation discovery loop](decisions/interview-situation-loop.md),
+[one interview for every profile](decisions/shared-interview.md), and
 [blind test of the compiled outputs](decisions/blind-soul-test.md).

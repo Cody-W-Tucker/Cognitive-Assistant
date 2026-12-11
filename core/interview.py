@@ -40,8 +40,8 @@ def seeds(profile: str) -> dict[str, list[str]]:
 def _stored_record(row: Any) -> dict[str, Any]:
     if not isinstance(row, dict):
         raise ValueError("record must be a JSON object")
-    if row.get("profile") not in list_profiles():
-        raise ValueError("profile must be a registered profile")
+    if row.get("profile") not in (None, *list_profiles()):
+        raise ValueError("profile must be a registered profile or null")
     if not isinstance(row.get("source"), str) or not row["source"].strip():
         raise ValueError("source must be a non-empty string")
     if not isinstance(row.get("reason"), str) or not row["reason"].strip():
@@ -62,21 +62,20 @@ def skips() -> list[dict[str, Any]]:
     return rows
 
 
-def skip(profile: str, source: str, reason: str) -> None:
+def skip(source: str, reason: str) -> None:
     if not reason.strip():
         raise ValueError("--reason must be non-empty")
     local = _local_source(source)
     if local is None or local[1] is None:
         raise ValueError("source must be a local notes path with a line range")
     source_path, first, last = local
-    expected = (paths.REPO_ROOT / "workspaces" / profile / "data" / "persona-interview-notes.md").resolve()
-    if source_path.resolve() != expected:
-        raise ValueError("source must identify this profile's interview notes")
+    if source_path.resolve() != paths.INTERVIEW_NOTES_PATH.resolve():
+        raise ValueError(f"source must identify the interview notes ({paths.INTERVIEW_NOTES_SOURCE})")
     lines = source_path.read_text(encoding="utf-8").splitlines()
     final = last if last is not None else first
     if first < 1 or final < first or final > len(lines):
         raise ValueError("source line range is outside the notes file")
-    paths.append_jsonl(skip_ledger_path(), [{"profile": profile, "source": source, "reason": reason.strip(), "created_at": paths.utc_now()}])
+    paths.append_jsonl(skip_ledger_path(), [{"profile": None, "source": source, "reason": reason.strip(), "created_at": paths.utc_now()}])
 
 
 def add_parsers(subparsers: argparse._SubParsersAction[Any]) -> None:
@@ -86,7 +85,6 @@ def add_parsers(subparsers: argparse._SubParsersAction[Any]) -> None:
     command.add_argument("--profile", required=True, choices=list_profiles())
     command.set_defaults(func=handle_seeds)
     command = commands.add_parser("skip", help="Mark a notes entry that holds no evidence.")
-    command.add_argument("--profile", required=True, choices=list_profiles())
     command.add_argument("--source", required=True)
     command.add_argument("--reason", required=True)
     command.set_defaults(func=handle_skip)
@@ -99,5 +97,5 @@ def handle_seeds(args: argparse.Namespace) -> None:
 
 
 def handle_skip(args: argparse.Namespace) -> None:
-    skip(args.profile, args.source, args.reason)
+    skip(args.source, args.reason)
     print("Recorded skipped entry.")
