@@ -72,6 +72,8 @@ def _validate_grade(record: dict[str, Any], allow_legacy: bool) -> None:
         return
     if not isinstance(record.get("grade"), int) or isinstance(record["grade"], bool) or record["grade"] not in range(4):
         raise ValueError("grade must be an integer from 0 to 3")
+    if not allow_legacy and record["grade"] > 0 and record.get("grade_reason") == "pending compilation":
+        raise ValueError('grade_reason "pending compilation" is reserved for ungraded records')
     if not isinstance(record.get("grade_reason"), str) or not record["grade_reason"].strip():
         raise ValueError("grade_reason must be a non-empty string")
 

@@ -274,7 +274,7 @@ def _situation_step(name: str) -> dict[str, Any]:
     if grade(row) < 0:
         return _compass_compile_card(name, row, evidence)
     direction = next(
-        (value for value in DIRECTIONS if row["compass"][value].get("status") == "needs research" or not row["compass"][value]["findings"]),
+        (value for value in DIRECTIONS if row["compass"][value].get("status") == "needs research" or not row["compass"][value]["findings"].strip()),
         None,
     )
     if direction:

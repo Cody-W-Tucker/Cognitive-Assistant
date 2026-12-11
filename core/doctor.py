@@ -115,7 +115,7 @@ def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:
             known = {r["id"] for r in evidence}
             fresh = [r for r in situations if r.get("profile") in (None, *(p.name for p in profiles))]
             stale = [r["id"] for r in fresh if stale_evidence_ids(r, known)]
-            good = [r for r in fresh if not stale_evidence_ids(r, known) and grade(r) >= HANDOFF_GRADE and all(r["compass"][d].get("status") in ("found", "none found") for d in DIRECTIONS)]
+            good = [r for r in fresh if not stale_evidence_ids(r, known) and grade(r) >= HANDOFF_GRADE and r.get("grade_reason") != "pending compilation" and all(r["compass"][d].get("status") in ("found", "none found") and r["compass"][d].get("findings", "").strip() for d in DIRECTIONS)]
             healthy = bool(good)
             details.append(f"{len(good)} current situation(s) at grade >= {HANDOFF_GRADE}")
             if stale:
