@@ -124,11 +124,12 @@ verifiers rests on each card issuing a fresh ID.
   root), `prediction`, and `author`. The situation must not be settled or set
   aside and must have no unchecked prediction; the main agent cannot predict.
   The CLI records how many lines the notes held when the prediction was made.
-- `prediction check ID --source NOTES:A-B --verdict matched|missed|void --learning TEXT`:
-  the main agent's comparison with the person's answer. The entry heading must
-  name the situation root. `matched` and `missed` require an entry that starts
-  after the notes as they stood at prediction time; otherwise record `void`,
-  which closes the prediction without counting. The comparison card only
+- `prediction check ID [--source NOTES:A-B] --verdict matched|missed|void --learning TEXT`:
+  the main agent's comparison with the person's answer. `matched` and `missed`
+  require an entry that starts after the notes as they stood at prediction time
+  and whose heading names the situation root; otherwise record `void`, which
+  closes the prediction without counting. Pass `--source` for the answered entry;
+  omit it when the person never answered this hypothetical. The comparison card only
   offers such later entries.
 - `prediction list [--profile P] [--json]`
 

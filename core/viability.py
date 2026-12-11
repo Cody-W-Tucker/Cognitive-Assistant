@@ -46,12 +46,27 @@ def producers(profile: str) -> set[str]:
     return {row["author"] for row in rows if isinstance(row.get("author"), str)} | {MAIN_AGENT}
 
 
+def _stored_record(row: Any) -> dict[str, Any]:
+    validated = validate(row)
+    if not isinstance(row.get("fingerprint"), str) or not row["fingerprint"].strip():
+        raise ValueError("stored record requires string fingerprint")
+    if not isinstance(row.get("id"), str) or not row["id"].strip():
+        raise ValueError("stored record requires string id")
+    if not isinstance(row.get("created_at"), str) or not row["created_at"].strip():
+        raise ValueError("stored record requires string created_at")
+    return validated
+
+
 def _records(profile: str) -> list[dict[str, Any]]:
-    return [
-        row for row in paths.read_jsonl(ledger_path())
-        if isinstance(row, dict) and row.get("profile") == profile
-        and row.get("verdict") in VERDICTS and isinstance(row.get("fingerprint"), str)
-    ]
+    rows = []
+    for row in paths.read_jsonl(ledger_path()):
+        try:
+            _stored_record(row)
+        except ValueError:
+            continue
+        if row.get("profile") == profile:
+            rows.append(row)
+    return rows
 
 
 def latest(profile: str) -> dict[str, Any] | None:

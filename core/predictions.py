@@ -18,6 +18,43 @@ VERDICTS = ("matched", "missed", "void")
 MAIN_AGENT = "main agent"
 
 
+def _stored_record(row: Any) -> dict[str, Any]:
+    if not isinstance(row, dict):
+        raise ValueError("record must be a JSON object")
+    kind = row.get("type")
+    if kind not in ("prediction", "check"):
+        raise ValueError("type must be prediction or check")
+    if not isinstance(row.get("id"), str) or not row["id"].strip():
+        raise ValueError("stored record requires string id")
+    if not isinstance(row.get("created_at"), str) or not row["created_at"].strip():
+        raise ValueError("stored record requires string created_at")
+    if kind == "prediction":
+        if row.get("profile") not in list_profiles():
+            raise ValueError("profile must be a registered profile")
+        for key in ("situation", "hypothetical", "prediction", "author"):
+            if not isinstance(row.get(key), str) or not row[key].strip():
+                raise ValueError(f"{key} must be a non-empty string")
+        if not isinstance(row.get("notes_lines"), int):
+            raise ValueError("notes_lines must be an int")
+    else:
+        if not isinstance(row.get("prediction"), str) or not row["prediction"].strip():
+            raise ValueError("check requires a prediction id")
+        if not isinstance(row.get("situation"), str) or not row["situation"].strip():
+            raise ValueError("check requires a situation root")
+        if row.get("verdict") not in VERDICTS:
+            raise ValueError(f"verdict must be one of {', '.join(VERDICTS)}")
+        if not isinstance(row.get("learning"), str) or not row["learning"].strip():
+            raise ValueError("learning must be non-empty")
+        if not isinstance(row.get("author"), str) or not row["author"].strip():
+            raise ValueError("author must be a non-empty string")
+        source = row.get("source")
+        if not isinstance(source, str):
+            raise ValueError("source must be a string")
+        if row.get("verdict") != "void" and not source.strip():
+            raise ValueError("source must be a non-empty string unless the verdict is void")
+    return row
+
+
 def ledger_path() -> Path:
     return paths.ca_home() / "ledger" / "predictions.jsonl"
 
@@ -27,10 +64,14 @@ def template() -> dict[str, Any]:
 
 
 def records() -> list[dict[str, Any]]:
-    return [
-        row for row in paths.read_jsonl(ledger_path())
-        if isinstance(row, dict) and row.get("type") in ("prediction", "check") and isinstance(row.get("id"), str)
-    ]
+    rows = []
+    for row in paths.read_jsonl(ledger_path()):
+        try:
+            _stored_record(row)
+        except ValueError:
+            continue
+        rows.append(row)
+    return rows
 
 
 def predictions(profile: str | None = None) -> list[dict[str, Any]]:
@@ -104,22 +145,27 @@ def _entry_heading(source: str, profile: str) -> str:
     return next((line for line in reversed(lines) if line.startswith("## ")), "")
 
 
-def check(prediction_id: str, source: str, verdict: str, learning: str) -> dict[str, Any]:
+def check(prediction_id: str, source: str | None, verdict: str, learning: str) -> dict[str, Any]:
     if verdict not in VERDICTS:
         raise ValueError(f"verdict must be one of {', '.join(VERDICTS)}")
     if not learning.strip():
         raise ValueError("learning must be non-empty")
+    if source is None or not source.strip():
+        if verdict != "void":
+            raise ValueError("source is required unless the verdict is void with no answer entry")
+        source = ""
     with paths.ledger_lock(ledger_path()):
         prediction = next((row for row in predictions() if row["id"] == prediction_id), None)
         if prediction is None:
             raise ValueError(f"unknown prediction: {prediction_id}")
         if prediction["check"] is not None:
             raise ValueError("prediction already checked")
-        if prediction["situation"] not in _entry_heading(source, prediction["profile"]):
-            raise ValueError("the answer entry heading must name the situation root id")
-        local = _local_source(source)
-        if verdict != "void" and (local is None or local[1] is None or local[1] <= prediction.get("notes_lines", 0)):
-            raise ValueError("the answer entry was written before the prediction; record --verdict void")
+        if source:
+            if prediction["situation"] not in _entry_heading(source, prediction["profile"]):
+                raise ValueError("the answer entry heading must name the situation root id")
+            local = _local_source(source)
+            if verdict != "void" and (local is None or local[1] is None or local[1] <= prediction.get("notes_lines", 0)):
+                raise ValueError("the answer entry was written before the prediction; record --verdict void")
         row = {
             "type": "check", "id": str(uuid.uuid4()), "created_at": paths.utc_now(),
             "prediction": prediction_id, "situation": prediction["situation"], "source": source,
@@ -138,7 +184,7 @@ def add_parsers(subparsers: argparse._SubParsersAction[Any]) -> None:
     command.set_defaults(func=handle_add)
     command = commands.add_parser("check")
     command.add_argument("id")
-    command.add_argument("--source", required=True)
+    command.add_argument("--source", required=False, default=None)
     command.add_argument("--verdict", required=True, choices=VERDICTS)
     command.add_argument("--learning", required=True)
     command.set_defaults(func=handle_check)

@@ -37,11 +37,29 @@ def seeds(profile: str) -> dict[str, list[str]]:
     return found
 
 
+def _stored_record(row: Any) -> dict[str, Any]:
+    if not isinstance(row, dict):
+        raise ValueError("record must be a JSON object")
+    if row.get("profile") not in list_profiles():
+        raise ValueError("profile must be a registered profile")
+    if not isinstance(row.get("source"), str) or not row["source"].strip():
+        raise ValueError("source must be a non-empty string")
+    if not isinstance(row.get("reason"), str) or not row["reason"].strip():
+        raise ValueError("reason must be a non-empty string")
+    if not isinstance(row.get("created_at"), str) or not row["created_at"].strip():
+        raise ValueError("stored record requires string created_at")
+    return row
+
+
 def skips() -> list[dict[str, Any]]:
-    return [
-        item for item in paths.read_jsonl(skip_ledger_path())
-        if isinstance(item, dict) and isinstance(item.get("source"), str) and item.get("profile") in list_profiles()
-    ]
+    rows = []
+    for item in paths.read_jsonl(skip_ledger_path()):
+        try:
+            _stored_record(item)
+        except ValueError:
+            continue
+        rows.append(item)
+    return rows
 
 
 def skip(profile: str, source: str, reason: str) -> None:
