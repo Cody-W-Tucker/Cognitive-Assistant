@@ -169,11 +169,13 @@ writes the stamped alignment spec.
 
 ## Blind test
 
-- `blind start --profile P` opens a run for the current compile stamp, with
+- `blind start --profile P` opens a run for the current compile stamp and a
+  digest of the files the soul predictor reads (SOUL, posture, spec, human
+  profile, and the profile's and tool skills), with
   one replay case per settled situation (its hypothetical and the matched
   answer).
 - `blind case [FILE|-]`: a held-out case writer's `profile`, `hypothetical`,
-  `categories`, and `author`. A run needs at least five held-out cases.
+  `categories`, and `author`. A run takes exactly five held-out cases.
 - `blind predict [FILE|-]`: `case`, `arm` (`soul` or `control`), `prediction`,
   and `author`. Each arm needs its own predictor, distinct from the case
   author. The CLI records the blind notes length at prediction time.
@@ -181,7 +183,8 @@ writes the stamped alignment spec.
   `missed`), `reason`, and `author`. The judge sees the two predictions as
   Prediction 1 and 2; the CLI maps them to arms by a hash of the case ID. A
   case is judged only once both predictions and the answer exist, and the
-  judge cannot be a case or prediction author.
+  judge cannot be a case or prediction author. No blind record may have the
+  main agent as author.
 - `blind show --profile P [--json]` reports the run, counts, and misses.
 
 Records are append-only at `$CA_HOME/ledger/blind.jsonl`. Held-out answers go
@@ -189,8 +192,8 @@ to `workspaces/P/data/blind-test-notes.md` under a heading naming the case ID,
 written after both predictions; they never enter the interview notes or the
 evidence ledger. The `validate` gate passes when the current run has five or
 more held-out cases, every case is judged, every soul prediction matched, and
-the soul arm matched more cases than the control. A new compile stamp needs a
-new run. `compile prepare` lists the last completed run's misses in the draft
+the soul arm matched more cases than the control. A new compile stamp or any
+change to the tested files needs a new run. `compile prepare` lists the last completed run's misses in the draft
 prompt.
 
 ## Skills and profiles

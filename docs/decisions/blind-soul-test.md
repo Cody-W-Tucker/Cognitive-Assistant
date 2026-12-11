@@ -20,8 +20,9 @@ shape the outputs under test.
 
 The test passes when every case matched and the outputs beat the control. A
 held-out miss goes back into the interview; a replay miss starts a fresh
-compile whose draft prompt lists the misses. Every new compile stamp needs a
-new run.
+compile whose draft prompt lists the misses. Any change to the compile stamp
+or to the files the predictor reads needs a new run, so a later skill rewrite
+is re-tested.
 
 ## Why
 
@@ -35,4 +36,7 @@ The person said:
 > able to predict my answers."
 
 The artifact-only predictor, held-out cases, unlabeled judging, and the
-control arm are what keep the test from being gamed.
+control arm are what keep the test from being gamed. The isolation is by
+prompt: a harness that injects memories or past sessions into every subagent
+can still leak context into a predictor, so run the predictors where that
+injection is off.

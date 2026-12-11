@@ -615,7 +615,7 @@ def _blind_cases_text(rows: list[dict[str, Any]]) -> str:
 def _blind_subagent(step: str, prompt_name: str, commands: list[str], **values: str) -> dict[str, Any]:
     return _card(
         "validate", step, "subagent running blind-test", commands,
-        _prompt(prompt_name, **values), "dispatch in the background, then run `python -m core next`", "blind-test",
+        _prompt(prompt_name, **values), "wait for it to return, then run `python -m core next`", "blind-test",
     )
 
 
@@ -644,6 +644,7 @@ def _validate_step(name: str) -> dict[str, Any]:
         return _blind_subagent(
             "write held-out hypotheticals", "blind-cases.md", ["python -m core blind case <case.json>"],
             profile=name, needed=str(blind.HELD_OUT - len(held_out)), cases=_blind_cases_text(rows),
+            earlier=_blind_cases_text(blind.earlier_held_out(name)),
             categories="\n".join(f"- {category}: {count} case(s)" for category, count in counts.items()),
         )
     for arm, prompt_name in (("soul", "blind-predict.md"), ("control", "blind-control.md")):
@@ -652,7 +653,7 @@ def _validate_step(name: str) -> dict[str, Any]:
             return _blind_subagent(
                 f"blind {arm} predictions", prompt_name, ["python -m core blind predict <prediction.json>"],
                 profile=name, cases=_blind_cases_text(missing), arm=arm,
-                artifacts="\n".join(f"- {path}" for path in _blind_artifacts(name)),
+                artifacts="\n".join(f"- {path}" for path in blind.artifacts(name)),
             )
     unanswered = [row for row in held_out if row["answer"] is None]
     if unanswered:
@@ -672,14 +673,11 @@ def _validate_step(name: str) -> dict[str, Any]:
         "blind-misses.md", profile=name, misses=misses,
         soul=str(result["soul_matched"]), control=str(result["control_matched"]), total=str(result["cases"]),
     )
-    return _card("validate", "learn from blind test misses", "main agent", [f"python -m core blind show --profile {name}"], prompt, "run `python -m core next`")
-
-
-def _blind_artifacts(name: str) -> list[Path]:
-    files = [paths.BOOTSTRAP_SOUL_PATH, paths.INTERACTION_POSTURE_PATH, paths.ALIGNMENT_SPEC_PATH, get_profile(name).human_profile_path]
-    for root in (paths.SKILLS_DIR / name, paths.SKILLS_DIR / "tools"):
-        files.extend(sorted(root.glob("*/SKILL.md")) if root.is_dir() else [])
-    return [path for path in files if path.is_file()]
+    return _card(
+        "validate", "learn from blind test misses", "main agent",
+        [f"python -m core blind show --profile {name}", f"python -m core compile prepare --profile {name}"],
+        prompt, "run `python -m core next`",
+    )
 
 
 def _skill_step(name: str) -> dict[str, Any]:

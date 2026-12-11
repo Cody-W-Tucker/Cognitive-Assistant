@@ -11,11 +11,11 @@ from pathlib import Path
 from typing import Any
 
 from core import paths
-from core.config import list_profiles
+from core.config import get_profile, list_profiles
 from core.doctor import current_stamp
 from core.evidence import _local_source, current_records as current_evidence
 from core.interview import seeds
-from core.predictions import matched_roots, predictions
+from core.predictions import MAIN_AGENT, matched_roots, predictions
 from core.situations import current_records as current_situations, state
 
 HELD_OUT = 5
@@ -45,10 +45,38 @@ def records() -> list[dict[str, Any]]:
     ]
 
 
+def artifacts(profile: str) -> list[Path]:
+    files = [paths.BOOTSTRAP_SOUL_PATH, paths.INTERACTION_POSTURE_PATH, paths.ALIGNMENT_SPEC_PATH, get_profile(profile).human_profile_path]
+    for root in (paths.SKILLS_DIR / profile, paths.SKILLS_DIR / "tools"):
+        files.extend(sorted(root.glob("*/SKILL.md")) if root.is_dir() else [])
+    return [path for path in files if path.is_file()]
+
+
+def artifact_digest(profile: str) -> str:
+    digest = hashlib.sha256()
+    for path in artifacts(profile):
+        digest.update(str(path).encode())
+        digest.update(path.read_bytes())
+    return digest.hexdigest()[:12]
+
+
 def current_run(profile: str) -> dict[str, Any] | None:
     stamp = current_stamp()
-    runs = [row for row in records() if row["type"] == "run" and row.get("profile") == profile and row.get("stamp") == stamp]
+    outputs = artifact_digest(profile)
+    runs = [
+        row for row in records()
+        if row["type"] == "run" and row.get("profile") == profile and row.get("stamp") == stamp and row.get("outputs") == outputs
+    ]
     return runs[-1] if runs else None
+
+
+def earlier_held_out(profile: str) -> list[dict[str, Any]]:
+    run = current_run(profile)
+    return [
+        row for row in records()
+        if row["type"] == "case" and row.get("profile") == profile and row.get("origin") == "held-out"
+        and row.get("run") != (run or {}).get("id")
+    ]
 
 
 def first_arm(case_id: str) -> str:
@@ -125,7 +153,10 @@ def start(profile: str) -> dict[str, Any]:
         known = {row["id"] for row in current_evidence()}
         matched = matched_roots()
         checks = {row["situation"]: row["check"] for row in predictions(profile) if row["check"] and row["check"]["verdict"] == "matched"}
-        run = {"type": "run", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "profile": profile, "stamp": current_stamp()}
+        run = {
+            "type": "run", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "profile": profile,
+            "stamp": current_stamp(), "outputs": artifact_digest(profile),
+        }
         rows = [run]
         for situation in current_situations():
             if situation.get("profile") != profile or state(situation, known, matched) != "settled":
@@ -146,6 +177,8 @@ def _require(record: Any, keys: tuple[str, ...]) -> dict[str, Any]:
     for key in keys:
         if not isinstance(record.get(key), str) or not record[key].strip():
             raise ValueError(f"{key} must be a non-empty string")
+    if record["author"] == MAIN_AGENT:
+        raise ValueError("blind test records come from subagents, not the main agent")
     return record
 
 
@@ -169,6 +202,8 @@ def add_case(record: Any) -> dict[str, Any]:
         run = current_run(profile)
         if run is None:
             raise ValueError("start a blind test run first")
+        if sum(row["origin"] == "held-out" for row in cases(profile)) >= HELD_OUT:
+            raise ValueError(f"this run already has {HELD_OUT} held-out cases")
         row = {
             "type": "case", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "run": run["id"],
             "profile": profile, "origin": "held-out", "hypothetical": record["hypothetical"].strip(),
