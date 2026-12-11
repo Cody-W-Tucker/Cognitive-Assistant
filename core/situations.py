@@ -125,7 +125,7 @@ def stale_evidence_ids(row: dict[str, Any], known: set[str] | None = None) -> li
 
 
 def _expanded(row: dict[str, Any]) -> dict[str, Any]:
-    records = {item["id"]: item for item in all_evidence()}
+    records = {item["id"]: item for item in current_evidence()}
     result = dict(row)
     result["compass"] = {
         direction: {
