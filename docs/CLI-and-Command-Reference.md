@@ -5,7 +5,7 @@ interface as `ca`. Runtime ledgers and compile runs live under `$CA_HOME`.
 
 ## Doctor
 
-`doctor [--stage interview|evidence|situations|compile|skills] [--profile P] [--json] [--stamp [--write]]`
+`doctor [--stage interview|evidence|situations|compile|validate|skills] [--profile P] [--json] [--stamp [--write]]`
 
 Stages are process gates. Overall mode reports every gate, current stage, corrupt evidence/situation
 ledger line counts, and the compile stamp.
@@ -166,6 +166,32 @@ prepared after that verdict.
 Add at least three `candidate-<label>.md` files there before synthesis.
 Alignment skeleton creates editable cue JSON; build validates all ten cues and
 writes the stamped alignment spec.
+
+## Blind test
+
+- `blind start --profile P` opens a run for the current compile stamp, with
+  one replay case per settled situation (its hypothetical and the matched
+  answer).
+- `blind case [FILE|-]`: a held-out case writer's `profile`, `hypothetical`,
+  `categories`, and `author`. A run needs at least five held-out cases.
+- `blind predict [FILE|-]`: `case`, `arm` (`soul` or `control`), `prediction`,
+  and `author`. Each arm needs its own predictor, distinct from the case
+  author. The CLI records the blind notes length at prediction time.
+- `blind judge [FILE|-]`: `case`, `first` and `second` (`matched` or
+  `missed`), `reason`, and `author`. The judge sees the two predictions as
+  Prediction 1 and 2; the CLI maps them to arms by a hash of the case ID. A
+  case is judged only once both predictions and the answer exist, and the
+  judge cannot be a case or prediction author.
+- `blind show --profile P [--json]` reports the run, counts, and misses.
+
+Records are append-only at `$CA_HOME/ledger/blind.jsonl`. Held-out answers go
+to `workspaces/P/data/blind-test-notes.md` under a heading naming the case ID,
+written after both predictions; they never enter the interview notes or the
+evidence ledger. The `validate` gate passes when the current run has five or
+more held-out cases, every case is judged, every soul prediction matched, and
+the soul arm matched more cases than the control. A new compile stamp needs a
+new run. `compile prepare` lists the last completed run's misses in the draft
+prompt.
 
 ## Skills and profiles
 

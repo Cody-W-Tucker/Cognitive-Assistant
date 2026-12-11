@@ -1,0 +1,273 @@
+"""Blind test: predict the person's answers from the compiled outputs alone."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+import uuid
+from pathlib import Path
+from typing import Any
+
+from core import paths
+from core.config import list_profiles
+from core.doctor import current_stamp
+from core.evidence import _local_source, current_records as current_evidence
+from core.interview import seeds
+from core.predictions import matched_roots, predictions
+from core.situations import current_records as current_situations, state
+
+HELD_OUT = 5
+ARMS = ("soul", "control")
+VERDICTS = ("matched", "missed")
+
+
+def ledger_path() -> Path:
+    return paths.ca_home() / "ledger" / "blind.jsonl"
+
+
+def notes_path(profile: str) -> Path:
+    return paths.REPO_ROOT / "workspaces" / profile / "data" / "blind-test-notes.md"
+
+
+def _notes(profile: str) -> list[str]:
+    try:
+        return notes_path(profile).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+
+
+def records() -> list[dict[str, Any]]:
+    return [
+        row for row in paths.read_jsonl(ledger_path())
+        if isinstance(row, dict) and isinstance(row.get("id"), str) and row.get("type") in ("run", "case", "prediction", "judgment")
+    ]
+
+
+def current_run(profile: str) -> dict[str, Any] | None:
+    stamp = current_stamp()
+    runs = [row for row in records() if row["type"] == "run" and row.get("profile") == profile and row.get("stamp") == stamp]
+    return runs[-1] if runs else None
+
+
+def first_arm(case_id: str) -> str:
+    return ARMS[int(hashlib.sha256(case_id.encode()).hexdigest(), 16) % 2]
+
+
+def cases(profile: str) -> list[dict[str, Any]]:
+    run = current_run(profile)
+    if run is None:
+        return []
+    rows = records()
+    found = []
+    for case in (row for row in rows if row["type"] == "case" and row.get("run") == run["id"]):
+        arms = {row["arm"]: row for row in rows if row["type"] == "prediction" and row.get("case") == case["id"]}
+        judgment = next((row for row in rows if row["type"] == "judgment" and row.get("case") == case["id"]), None)
+        found.append({**case, "predictions": arms, "judgment": judgment, "answer": answer(profile, case, arms)})
+    return found
+
+
+def answer(profile: str, case: dict[str, Any], arms: dict[str, dict[str, Any]]) -> str | None:
+    if case["origin"] == "replay":
+        local = _local_source(case["answer_source"])
+        if local is None or local[1] is None:
+            return None
+        try:
+            lines = local[0].read_text(encoding="utf-8").splitlines()
+        except OSError:
+            return None
+        return "\n".join(lines[local[1] - 1:local[2] or local[1]])
+    if set(arms) != set(ARMS):
+        return None
+    after = max(row["notes_lines"] for row in arms.values())
+    lines = _notes(profile)
+    starts = [index for index, line in enumerate(lines) if line.startswith("## ")]
+    for position, start in enumerate(starts):
+        if start + 1 > after and case["id"] in lines[start]:
+            end = starts[position + 1] if position + 1 < len(starts) else len(lines)
+            return "\n".join(lines[start:end]).strip()
+    return None
+
+
+def results(profile: str) -> dict[str, Any]:
+    rows = cases(profile)
+    judged = [row for row in rows if row["judgment"]]
+    soul = sum(row["judgment"]["soul"] == "matched" for row in judged)
+    control = sum(row["judgment"]["control"] == "matched" for row in judged)
+    held_out = sum(row["origin"] == "held-out" for row in rows)
+    passed = bool(rows) and held_out >= HELD_OUT and len(judged) == len(rows) and soul == len(rows) and soul > control
+    return {
+        "run": (current_run(profile) or {}).get("id"), "cases": len(rows), "held_out": held_out,
+        "judged": len(judged), "soul_matched": soul, "control_matched": control, "passed": passed,
+        "misses": [row for row in judged if row["judgment"]["soul"] != "matched"],
+    }
+
+
+def last_misses(profile: str) -> list[dict[str, Any]]:
+    rows = records()
+    runs = [row for row in rows if row["type"] == "run" and row.get("profile") == profile]
+    judged = {row["case"]: row for row in rows if row["type"] == "judgment"}
+    for run in reversed(runs):
+        run_cases = [row for row in rows if row["type"] == "case" and row.get("run") == run["id"]]
+        if run_cases and all(row["id"] in judged for row in run_cases):
+            return [
+                {**row, "reason": judged[row["id"]]["reason"]}
+                for row in run_cases if judged[row["id"]]["soul"] != "matched"
+            ]
+    return []
+
+
+def start(profile: str) -> dict[str, Any]:
+    with paths.ledger_lock(ledger_path()):
+        if current_run(profile):
+            raise ValueError("a blind test run already exists for the current compile stamp")
+        known = {row["id"] for row in current_evidence()}
+        matched = matched_roots()
+        checks = {row["situation"]: row["check"] for row in predictions(profile) if row["check"] and row["check"]["verdict"] == "matched"}
+        run = {"type": "run", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "profile": profile, "stamp": current_stamp()}
+        rows = [run]
+        for situation in current_situations():
+            if situation.get("profile") != profile or state(situation, known, matched) != "settled":
+                continue
+            rows.append({
+                "type": "case", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "run": run["id"],
+                "profile": profile, "origin": "replay", "situation": situation["root"],
+                "hypothetical": situation["hypothetical"], "categories": situation.get("categories", []),
+                "answer_source": checks[situation["root"]]["source"], "author": "cli",
+            })
+        paths.append_jsonl(ledger_path(), rows)
+    return run
+
+
+def _require(record: Any, keys: tuple[str, ...]) -> dict[str, Any]:
+    if not isinstance(record, dict):
+        raise ValueError("record must be a JSON object")
+    for key in keys:
+        if not isinstance(record.get(key), str) or not record[key].strip():
+            raise ValueError(f"{key} must be a non-empty string")
+    return record
+
+
+def _case(case_id: str) -> dict[str, Any]:
+    for profile in list_profiles():
+        found = next((row for row in cases(profile) if row["id"] == case_id), None)
+        if found:
+            return found
+    raise ValueError(f"case is not in a current blind test run: {case_id}")
+
+
+def add_case(record: Any) -> dict[str, Any]:
+    record = _require(record, ("profile", "hypothetical", "author"))
+    profile = record["profile"]
+    if profile not in list_profiles():
+        raise ValueError("profile must be a registered profile")
+    categories = record.get("categories")
+    if not isinstance(categories, list) or not categories or any(item not in seeds(profile) for item in categories):
+        raise ValueError("categories must name at least one questionnaire category of the profile")
+    with paths.ledger_lock(ledger_path()):
+        run = current_run(profile)
+        if run is None:
+            raise ValueError("start a blind test run first")
+        row = {
+            "type": "case", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "run": run["id"],
+            "profile": profile, "origin": "held-out", "hypothetical": record["hypothetical"].strip(),
+            "categories": categories, "author": record["author"],
+        }
+        paths.append_jsonl(ledger_path(), [row])
+    return row
+
+
+def add_prediction(record: Any) -> dict[str, Any]:
+    record = _require(record, ("case", "arm", "prediction", "author"))
+    if record["arm"] not in ARMS:
+        raise ValueError(f"arm must be one of {', '.join(ARMS)}")
+    with paths.ledger_lock(ledger_path()):
+        case = _case(record["case"])
+        if record["arm"] in case["predictions"]:
+            raise ValueError(f"case already has a {record['arm']} prediction")
+        if record["author"] in {case["author"], *(row["author"] for row in case["predictions"].values())}:
+            raise ValueError("each arm needs its own predictor, distinct from the case author")
+        row = {
+            "type": "prediction", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "case": case["id"],
+            "arm": record["arm"], "prediction": record["prediction"].strip(), "author": record["author"],
+            "notes_lines": len(_notes(case["profile"])),
+        }
+        paths.append_jsonl(ledger_path(), [row])
+    return row
+
+
+def add_judgment(record: Any) -> dict[str, Any]:
+    record = _require(record, ("case", "first", "second", "reason", "author"))
+    if record["first"] not in VERDICTS or record["second"] not in VERDICTS:
+        raise ValueError(f"first and second must be one of {', '.join(VERDICTS)}")
+    with paths.ledger_lock(ledger_path()):
+        case = _case(record["case"])
+        if case["judgment"]:
+            raise ValueError("case already judged")
+        if case["answer"] is None:
+            raise ValueError("case needs both predictions and the person's answer before judging")
+        if record["author"] in {case["author"], *(row["author"] for row in case["predictions"].values())}:
+            raise ValueError("the judge wrote this case or one of its predictions; dispatch a different subagent")
+        first = first_arm(case["id"])
+        second = ARMS[1 - ARMS.index(first)]
+        row = {
+            "type": "judgment", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "case": case["id"],
+            first: record["first"], second: record["second"], "reason": record["reason"].strip(), "author": record["author"],
+        }
+        paths.append_jsonl(ledger_path(), [row])
+    return row
+
+
+def add_parsers(subparsers: argparse._SubParsersAction[Any]) -> None:
+    parser = subparsers.add_parser("blind", help="Blind-test the compiled outputs against the person's answers.")
+    commands = parser.add_subparsers(dest="blind_command", required=True)
+    command = commands.add_parser("start")
+    command.add_argument("--profile", required=True, choices=list_profiles())
+    command.set_defaults(func=handle_start)
+    for name, func in (("case", handle_case), ("predict", handle_predict), ("judge", handle_judge)):
+        command = commands.add_parser(name)
+        command.add_argument("file", nargs="?", default="-")
+        command.set_defaults(func=func)
+    command = commands.add_parser("show")
+    command.add_argument("--profile", required=True, choices=list_profiles())
+    command.add_argument("--json", action="store_true")
+    command.set_defaults(func=handle_show)
+
+
+def _read(args: argparse.Namespace) -> Any:
+    text = sys.stdin.read() if args.file == "-" else Path(args.file).read_text(encoding="utf-8")
+    return json.loads(text)
+
+
+def handle_start(args: argparse.Namespace) -> None:
+    run = start(args.profile)
+    print(f"{run['id']} replay cases={len(cases(args.profile))}")
+
+
+def handle_case(args: argparse.Namespace) -> None:
+    print(add_case(_read(args))["id"])
+
+
+def handle_predict(args: argparse.Namespace) -> None:
+    row = add_prediction(_read(args))
+    print(f"{row['id']} arm={row['arm']}")
+
+
+def handle_judge(args: argparse.Namespace) -> None:
+    row = add_judgment(_read(args))
+    print(f"{row['id']} soul={row['soul']} control={row['control']}")
+
+
+def handle_show(args: argparse.Namespace) -> None:
+    result = results(args.profile)
+    if args.json:
+        print(json.dumps({**result, "cases": cases(args.profile)}, indent=2))
+        return
+    print(
+        f"run {result['run'] or 'none'}: {result['cases']} cases ({result['held_out']} held-out), "
+        f"{result['judged']} judged, soul {result['soul_matched']} matched, control {result['control_matched']} matched, "
+        f"{'PASS' if result['passed'] else 'not passed'}"
+    )
+    for row in result["misses"]:
+        print(f"- miss {row['id']} ({row['origin']}): {row['hypothetical']}")

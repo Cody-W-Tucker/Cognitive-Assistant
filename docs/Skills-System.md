@@ -35,6 +35,9 @@ human-invoked skills must also set `disable-model-invocation: true`. Optional
 - `situation-compass`: seeds situations from questionnaire categories; verifier
   subagents compile and grade each compass or set it aside, and record the
   viability verdict.
+- `blind-test`: case writer, blind predictors (compiled outputs only, or a
+  control with no knowledge of the person), and blind judge for the final
+  validate stage.
 - `persona-compile`: ensemble compile subagent creates profile and alignment
   artifacts.
 - `skill-enhance`: bounded subagent proposes a validated revision to one

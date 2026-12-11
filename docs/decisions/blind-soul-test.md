@@ -1,0 +1,38 @@
+# Blind test of the compiled outputs
+
+Decided 2026-12-11.
+
+## Decision
+
+After compile, a `validate` stage tests whether the compiled outputs (SOUL,
+interaction posture, alignment spec, human profile, and skills) predict the
+person. A predictor that reads only those outputs predicts the person's answer
+to each case; a control predictor that knows nothing about the person predicts
+the same cases. A blind judge, shown the two predictions unlabeled, records
+whether each was directionally true.
+
+Cases come from two sources. Replay cases are the settled situations'
+hypotheticals with their matched answers; because those answers shaped the
+outputs, passing them is a floor. Five held-out cases are new hypotheticals
+written by a separate subagent and posed to the person after both predictions
+are recorded; their answers stay in a separate notes file so they cannot
+shape the outputs under test.
+
+The test passes when every case matched and the outputs beat the control. A
+held-out miss goes back into the interview; a replay miss starts a fresh
+compile whose draft prompt lists the misses. Every new compile stamp needs a
+new run.
+
+## Why
+
+The person said:
+
+> "At some end point, we want a final pass that would have predicted
+> everything right, and that's the soul. The soul prompt with the skills should
+> be able to predict every hypothetical situation."
+
+> "if it got it right, and we're not just gaming the system, then it should be
+> able to predict my answers."
+
+The artifact-only predictor, held-out cases, unlabeled judging, and the
+control arm are what keep the test from being gamed.
