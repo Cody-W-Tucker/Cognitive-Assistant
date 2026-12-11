@@ -5,12 +5,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from typing import Any
 
 from core import paths, skill_engine
 from core.config import all_profiles, list_profiles
 from core.evidence import current_records as evidence_records, ledger_path as evidence_path, verify
 from core.evidence import _stored_record as _stored_evidence
+from core.interview import covered as covered_rows, rows as question_rows
 from core.situations import DIRECTIONS, current_records as situation_records, grade, ledger_path as situation_path, stale_evidence_ids
 from core.situations import _stored_record as _stored_situation
 
@@ -29,7 +31,7 @@ def current_stamp() -> str:
         except OSError:
             digest = "none"
         profile_hashes.append((profile.name, digest))
-    ids = sorted(row["id"] for row in situation_records() if grade(row) >= HANDOFF_GRADE)
+    ids = sorted(f"{row['id']}:{grade(row)}" for row in situation_records() if grade(row) >= HANDOFF_GRADE)
     ledger_hash = _digest("\n".join(ids).encode()) if ids else "none"
     values = dict(profile_hashes)
     return f"<!-- ca-compiled: existential={values.get('existential', 'none')} operational={values.get('operational', 'none')} ledger={ledger_hash} -->"
@@ -61,7 +63,17 @@ def _interview_gate(profiles: list[Any]) -> tuple[bool, str]:
     missing = [p.name for p in profiles if not (p.data_dir / "persona-interview-notes.md").is_file() or not (p.data_dir / "persona-interview-notes.md").stat().st_size]
     if missing:
         return False, "missing/non-empty notes: " + ", ".join(missing)
-    return True, "interview notes present for all selected profiles"
+    incomplete = [
+        f"{p.name} ({len(covered_rows(p.name))}/{len(question_rows(p.name))} rows)"
+        for p in profiles if len(covered_rows(p.name)) < len(question_rows(p.name))
+    ]
+    if incomplete:
+        return False, "uncovered question rows: " + ", ".join(incomplete)
+    from core.next_step import _uncovered_ranges
+    pending = [p.name for p in profiles if _uncovered_ranges(p.name)]
+    if pending:
+        return False, "entries missing evidence and coverage: " + ", ".join(pending)
+    return True, "interview notes present and all question rows covered"
 
 
 def _invalid_skills() -> list[str]:
@@ -86,6 +98,7 @@ def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:
             healthy, detail = _interview_gate(profiles)
             details.append(detail)
         elif stage == "evidence":
+            from core.next_step import _uncovered_ranges
             for p in profiles:
                 rows = [r for r in evidence if r.get("profile") in (None, p.name)]
                 failed = 0
@@ -95,19 +108,20 @@ def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:
                     except (ValueError, KeyError):
                         failed += 1
                 linked = {i for s in situations if s.get("profile") in (None, p.name) for d in DIRECTIONS for i in s["compass"][d]["evidence"]}
-                details.append(f"{p.name}: {len(rows)}/{MIN_EVIDENCE_PER_PROFILE}, unlinked={sum(r['id'] not in linked for r in rows)}, unverified={sum(not r.get('verified') for r in rows)}, failed re-check={failed}")
-                healthy &= len(rows) >= MIN_EVIDENCE_PER_PROFILE and failed == 0
+                pending = _uncovered_ranges(p.name)
+                details.append(f"{p.name}: {len(rows)}/{MIN_EVIDENCE_PER_PROFILE}, unlinked={sum(r['id'] not in linked for r in rows)}, unverified={sum(not r.get('verified') for r in rows)}, failed re-check={failed}, pending entries={len(pending)}")
+                healthy &= len(rows) >= MIN_EVIDENCE_PER_PROFILE and failed == 0 and not pending
         elif stage == "situations":
             known = {r["id"] for r in evidence}
             fresh = [r for r in situations if r.get("profile") in (None, *(p.name for p in profiles))]
             stale = [r["id"] for r in fresh if stale_evidence_ids(r, known)]
-            good = [r for r in fresh if not stale_evidence_ids(r, known) and grade(r) >= HANDOFF_GRADE]
+            good = [r for r in fresh if not stale_evidence_ids(r, known) and grade(r) >= HANDOFF_GRADE and r.get("grade_reason") != "pending compilation" and all(r["compass"][d].get("status") in ("found", "none found") and r["compass"][d].get("findings", "").strip() for d in DIRECTIONS)]
             healthy = bool(good)
             details.append(f"{len(good)} current situation(s) at grade >= {HANDOFF_GRADE}")
             if stale:
                 details.append("stale (superseded evidence, supersede the situation): " + ", ".join(stale))
-            thin = [r["id"] for r in fresh if any(not r["compass"][d]["evidence"] for d in DIRECTIONS)]
-            details.append("thin directions: " + (", ".join(thin) if thin else "none"))
+            ungraded = [r["id"] for r in fresh if grade(r) < 0]
+            details.append("ungraded: " + (", ".join(ungraded) if ungraded else "none"))
         elif stage == "compile":
             checks = []
             for p in profiles:
@@ -136,10 +150,14 @@ def add_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
     parser.add_argument("--profile", choices=list_profiles())
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--stamp", action="store_true")
+    parser.add_argument("--write", action="store_true")
 
 def handle_doctor(args: argparse.Namespace) -> int:
     stamp = current_stamp()
     if args.stamp:
+        if args.write:
+            stamp_files(stamp)
+            return 0
         print(stamp)
         return 0
     rows = stage_results(args.profile)
@@ -170,3 +188,18 @@ def handle_doctor(args: argparse.Namespace) -> int:
         else:
             print("Next: " + (instructions[next_stage] + " The main agent gates with `python -m core doctor --stage " + next_stage + "`." if next_stage in instructions else "Workflow complete."))
     return 0 if all(row["healthy"] for row in selected) else 1
+
+
+def stamp_files(stamp: str | None = None) -> None:
+    current = stamp or current_stamp()
+    marker = re.compile(r"^<!-- ca-compiled: .* -->$")
+    for file in (paths.INTERACTION_POSTURE_PATH, paths.BOOTSTRAP_SOUL_PATH, paths.ALIGNMENT_SPEC_PATH):
+        if not file.is_file():
+            print(f"skip missing artifact: {file}")
+            continue
+        content = file.read_text(encoding="utf-8", errors="replace")
+        lines = [line for line in content.splitlines() if not marker.fullmatch(line)]
+        while lines and not lines[-1].strip():
+            lines.pop()
+        lines.extend(["", current])
+        paths.atomic_write(file, "\n".join(lines) + "\n")

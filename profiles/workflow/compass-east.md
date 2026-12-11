@@ -5,4 +5,4 @@ Evidence IDs: {evidence_ids}
 Available evidence:
 {evidence}
 
-Find counterexamples, opposing pressures, breaking points, and the conditions where the reading stops holding. Search for disconfirming examples as hard as confirming ones. Return findings and evidence IDs. Record any new source through the persona-evidence CLI workflow.
+Find counterexamples, opposing pressures, breaking points, and the conditions where the reading stops holding. Search for disconfirming examples as hard as confirming ones. Return findings, evidence IDs, and status `found` or `none found`. Update only the East direction in a superseding situation record; keep the existing grade and grade_reason. Record any new source through the persona-evidence CLI workflow.

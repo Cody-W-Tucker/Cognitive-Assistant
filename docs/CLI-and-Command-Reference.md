@@ -5,13 +5,26 @@ interface as `ca`. Runtime ledgers and compile runs live under `$CA_HOME`.
 
 ## Doctor
 
-`doctor [--stage interview|evidence|situations|compile|skills] [--profile P] [--json] [--stamp]`
+`doctor [--stage interview|evidence|situations|compile|skills] [--profile P] [--json] [--stamp [--write]]`
 
 Stages are process gates. Overall mode reports every gate, current stage, corrupt evidence/situation
 ledger line counts, and the compile stamp.
 `--stage S` reports only that gate and exits 0 only when it passes. The `Next:`
 line points to `python -m core next`. Thresholds are constants in
 `core/doctor.py`.
+
+`doctor --stamp --write` replaces existing stamps in all three alignment
+artifacts and writes one current stamp as the last line (missing files are
+skipped with a notice).
+
+Interview coverage is append-only at `$CA_HOME/ledger/interview-coverage.jsonl`:
+
+- `interview rows --profile P` lists stable row IDs, category, goal, and element.
+- `interview answered --profile P --source NOTES:A-B --row ID [--row ID ...]`
+  records every questionnaire row substantively answered by an entry.
+- `interview answered --profile P --source NOTES:A-B --none --reason "WHY"`
+  records that an entry (skip, refusal, procedural aside) answers no row;
+  mutually exclusive with `--row`. A none record clears the entry without evidence.
 
 ## Next step
 
@@ -41,10 +54,16 @@ current claims are rejected; revisions use `supersedes`.
 - `situation handoff [--min-grade G] [--limit N] [--profile P] [--output FILE]`
 
 Compass directions hold evidence IDs, not copied quotes. IDs must refer to
-current evidence. Optional `skills` associates skills with a situation. Grades
-are computed from linked IDs: grade 2 needs South, three evidenced directions,
-and three total IDs; grade 3 needs all directions, two South IDs, and six total.
-Show and handoff expand IDs into their source and quote.
+current evidence. Each direction records `findings` and a status (`found`,
+`none found`, or `needs research`); `findings` must be non-empty when the
+status is `found` or `none found`. Every new record includes a `grade` integer
+from 0 to 3 and non-empty `grade_reason`; these are authored by the
+compass-compile subagent, not computed by the CLI. `grade_reason
+"pending compilation"` is reserved for ungraded drafts. Optional `skills` associates
+skills with a situation. Show and handoff expand IDs into their source and
+quote; IDs missing from current evidence expand to a
+`missing_from_current_evidence` marker instead and must be re-grounded in
+current IDs. Handoff includes the recorded grade reason.
 
 ## Compile and alignment
 

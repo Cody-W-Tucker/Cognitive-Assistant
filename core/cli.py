@@ -14,6 +14,7 @@ from core.compile import add_parsers as add_compile_parsers
 from core.alignment_spec import add_parsers as add_alignment_parsers
 from core.skills_cli import add_parsers as add_skill_parsers
 from core.next_step import add_parser as add_next_parser
+from core.interview import add_parsers as add_interview_parsers
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -23,6 +24,7 @@ def _build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
     add_situation_parsers(subparsers)
     add_evidence_parsers(subparsers)
+    add_interview_parsers(subparsers)
     add_compile_parsers(subparsers)
     add_alignment_parsers(subparsers)
     add_skill_parsers(subparsers)
@@ -39,7 +41,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
-    if args.command in {"situation", "evidence", "compile", "alignment-spec", "skill"}:
+    if args.command in {"situation", "evidence", "interview", "compile", "alignment-spec", "skill"}:
         try:
             args.func(args)
         except (OSError, ValueError) as error:

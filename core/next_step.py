@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import re
 from datetime import datetime
@@ -14,12 +13,12 @@ from core import paths, skill_engine
 from core.config import get_profile, list_profiles
 from core.doctor import HANDOFF_GRADE, STAGES, _invalid_skills, current_stamp, stage_results
 from core.evidence import current_records as evidence_records
+from core.interview import covered as covered_rows, rows as question_rows, records as coverage_records
 from core.situations import DIRECTIONS, current_records as situation_records, grade
 
 MIN_CANDIDATES = 3
-MIN_LINES_PER_EVIDENCE_DISPATCH = 1
-THIN_DIRECTIONS = ("north", "west", "east", "south")
 SOURCE_RANGE = re.compile(r"^(.*):(\d+)(?:-(\d+))?$")
+INTERVIEW_ENTRY_HEADING = re.compile(r"^## ")
 
 
 def _prompt(name: str, **values: str) -> str:
@@ -33,53 +32,97 @@ def _notes_path(name: str) -> Path:
     return paths.REPO_ROOT / "workspaces" / name / "data" / "persona-interview-notes.md"
 
 
-def _questions(name: str) -> list[dict[str, str]]:
-    questions = []
-    with get_profile(name).questions_csv.open(encoding="utf-8", errors="replace", newline="") as handle:
-        for row in csv.DictReader(handle):
-            category = next((value for key, value in row.items() if key and key.casefold() == "category"), "")
-            goal = next((value for key, value in row.items() if key and key.casefold() == "goal"), "")
-            for key, value in row.items():
-                if key and re.fullmatch(r"question\s*\d+", key.strip(), re.I) and value and value.strip():
-                    questions.append({"category": category, "goal": goal, "question": value.strip()})
-    return questions
+def _note_lines(name: str) -> tuple[Path, list[str]] | None:
+    note_path = _notes_path(name)
+    try:
+        text = note_path.read_text(encoding="utf-8", errors="replace")
+        resolved = note_path.resolve()
+    except OSError:
+        return None
+    lines = text.splitlines()
+    if not lines:
+        return None
+    return resolved, lines
+
+
+def _entry_ranges(lines: list[str]) -> list[tuple[int, int]]:
+    starts = [index for index, line in enumerate(lines) if INTERVIEW_ENTRY_HEADING.match(line)]
+    boundaries = starts if starts else [0]
+    entries: list[tuple[int, int]] = []
+    for index, start in enumerate(boundaries):
+        end = (boundaries[index + 1] - 1) if index + 1 < len(boundaries) else len(lines) - 1
+        while end >= start and not lines[end].strip():
+            end -= 1
+        if end >= start:
+            entries.append((start + 1, end + 1))
+    return entries
+
+
+def _source_bounds(source: str, resolved_notes: Path) -> tuple[int, int] | None:
+    match = SOURCE_RANGE.fullmatch(source)
+    if not match:
+        return None
+    source_path = Path(match.group(1))
+    if not source_path.is_absolute():
+        source_path = paths.REPO_ROOT / source_path
+    try:
+        if source_path.resolve() != resolved_notes:
+            return None
+    except OSError:
+        return None
+    first = int(match.group(2))
+    last = int(match.group(3)) if match.group(3) else first
+    return first, last
+
+
+def _evidence_bounds(resolved_notes: Path) -> list[tuple[int, int]]:
+    bounds: list[tuple[int, int]] = []
+    for row in evidence_records():
+        parsed = _source_bounds(row.get("source", ""), resolved_notes)
+        if parsed is not None:
+            bounds.append(parsed)
+    return bounds
+
+
+def _coverage_bounds(name: str, resolved_notes: Path) -> list[tuple[int, int]]:
+    bounds: list[tuple[int, int]] = []
+    for row in coverage_records():
+        if row.get("profile") != name:
+            continue
+        parsed = _source_bounds(row.get("source", ""), resolved_notes)
+        if parsed is not None:
+            bounds.append(parsed)
+    return bounds
+
+
+def _none_bounds(name: str, resolved_notes: Path) -> list[tuple[int, int]]:
+    bounds: list[tuple[int, int]] = []
+    for row in coverage_records():
+        if row.get("profile") != name or not row.get("none"):
+            continue
+        parsed = _source_bounds(row.get("source", ""), resolved_notes)
+        if parsed is not None:
+            bounds.append(parsed)
+    return bounds
+
+
+def _overlaps(entry: tuple[int, int], bounds: list[tuple[int, int]]) -> bool:
+    return any(first <= entry[1] and last >= entry[0] for first, last in bounds)
 
 
 def _uncovered_ranges(name: str) -> list[tuple[int, int]]:
-    note_path = _notes_path(name)
-    try:
-        line_count = len(note_path.read_text(encoding="utf-8", errors="replace").splitlines())
-        resolved_notes = note_path.resolve()
-    except OSError:
+    loaded = _note_lines(name)
+    if loaded is None:
         return []
-    covered: set[int] = set()
-    for row in evidence_records():
-        match = SOURCE_RANGE.fullmatch(row.get("source", ""))
-        if not match:
-            continue
-        source_path = Path(match.group(1))
-        if not source_path.is_absolute():
-            source_path = paths.REPO_ROOT / source_path
-        try:
-            if source_path.resolve() != resolved_notes:
-                continue
-        except OSError:
-            continue
-        first = int(match.group(2))
-        last = int(match.group(3)) if match.group(3) else first
-        covered.update(range(max(1, first), min(line_count, last) + 1))
-    uncovered = [number for number in range(1, line_count + 1) if number not in covered]
-    result: list[tuple[int, int]] = []
-    if not uncovered:
-        return result
-    first = previous = uncovered[0]
-    for number in uncovered[1:]:
-        if number != previous + 1:
-            result.append((first, previous))
-            first = number
-        previous = number
-    result.append((first, previous))
-    return [item for item in result if item[1] - item[0] + 1 >= MIN_LINES_PER_EVIDENCE_DISPATCH]
+    resolved, lines = loaded
+    entries = _entry_ranges(lines)
+    evidence = _evidence_bounds(resolved)
+    coverage = _coverage_bounds(name, resolved)
+    none = _none_bounds(name, resolved)
+    return [
+        entry for entry in entries
+        if not (_overlaps(entry, none) or (_overlaps(entry, evidence) and _overlaps(entry, coverage)))
+    ]
 
 
 def _card(
@@ -114,6 +157,9 @@ def _evidence_card(name: str, source_range: tuple[int, int]) -> dict[str, Any]:
             "python -m core evidence template",
             "python -m core evidence add <records.json>",
             "python -m core evidence check",
+            f"python -m core interview rows --profile {name}",
+            f"python -m core interview answered --profile {name} --source {source}:{first}-{last} --row <row-id> [--row <row-id> ...]",
+            f"python -m core interview answered --profile {name} --source {source}:{first}-{last} --none --reason \"<why no row applies>\"",
         ],
         prompt,
         "run `python -m core next`",
@@ -122,16 +168,23 @@ def _evidence_card(name: str, source_range: tuple[int, int]) -> dict[str, Any]:
 
 
 def _interview_card(name: str) -> dict[str, Any]:
-    notes = _notes_path(name)
-    text = notes.read_text(encoding="utf-8", errors="replace") if notes.is_file() else ""
-    question = next((item for item in _questions(name) if item["question"] not in text), None)
-    if question:
+    covered = covered_rows(name)
+    question_rows_list = question_rows(name)
+    uncovered = [row for row in question_rows_list if row["id"] not in covered]
+    if uncovered:
+        category = uncovered[0]["category"]
+        grouped = [row for row in uncovered if row["category"] == category]
+        question = "\n".join(f"- {row['goal']} / {row['element']}" for row in grouped)
+        raw = "\n".join(
+            f"- {value}" for row in grouped for key, value in row.items()
+            if re.fullmatch(r"question\s*\d+", key, re.I)
+        )
         prompt = _prompt(
             "interview.md",
             profile=name,
-            category=question["category"],
-            goal=question["goal"],
-            question=question["question"],
+            category=category,
+            goals_elements=question,
+            question=raw,
         )
         prompt += "\n\nFollow-up question bank:\n" + _prompt("followups.md")
         return _card(
@@ -171,18 +224,42 @@ def _evidence_listing(rows: list[dict[str, Any]]) -> str:
     return "\n".join(f"- {row['id']}: {row['claim']}" for row in rows) or "(none)"
 
 
+def _compass_compile_card(name: str, row: dict[str, Any], evidence: list[dict[str, Any]]) -> dict[str, Any]:
+    evidence_by_id = {item["id"]: item for item in evidence}
+    expanded = {
+        direction: {
+            **row["compass"][direction],
+            "evidence": [evidence_by_id[item] if item in evidence_by_id else {"id": item, "missing_from_current_evidence": True} for item in row["compass"][direction]["evidence"]],
+        }
+        for direction in DIRECTIONS
+    }
+    prompt = _prompt(
+        "compass-compile.md",
+        profile=name,
+        situation=json.dumps({**row, "compass": expanded}, indent=2),
+        evidence=_evidence_listing(evidence),
+    )
+    return _card(
+        "situations",
+        "compile the compass",
+        "subagent running situation-compass",
+        [f"python -m core situation show {row['id']}", "python -m core situation add <compiled-record.json>"],
+        prompt,
+        "run `python -m core next`",
+        "situation-compass",
+    )
+
+
 def _situation_step(name: str) -> dict[str, Any]:
     evidence = [row for row in evidence_records() if row.get("profile") in (None, name)]
-    situations = [
-        row for row in situation_records()
-        if row.get("profile") in (None, name) and grade(row) >= HANDOFF_GRADE
-    ]
+    rows = [row for row in situation_records() if row.get("profile") in (None, name)]
+    situations = [row for row in rows if grade(row) >= HANDOFF_GRADE]
     linked = {
         item for row in situation_records() if row.get("profile") in (None, name)
         for direction in DIRECTIONS for item in row["compass"][direction]["evidence"]
     }
     unlinked = [row for row in evidence if row["id"] not in linked]
-    if not situations:
+    if not rows:
         prompt = _prompt("compass.md", profile=name, evidence=_evidence_listing(unlinked))
         return _card(
             "situations",
@@ -193,14 +270,16 @@ def _situation_step(name: str) -> dict[str, Any]:
             "run `python -m core next`",
             "situation-compass",
         )
-    row = situations[0]
-    thin = next(
-        (direction for direction in THIN_DIRECTIONS if not row["compass"][direction]["evidence"]),
+    row = next((item for item in rows if grade(item) < 0 or item.get("grade_reason") == "pending compilation"), situations[0] if situations else rows[0])
+    if grade(row) < 0:
+        return _compass_compile_card(name, row, evidence)
+    direction = next(
+        (value for value in DIRECTIONS if row["compass"][value].get("status") == "needs research" or not row["compass"][value]["findings"].strip()),
         None,
     )
-    if thin:
+    if direction:
         prompt = _prompt(
-            f"compass-{thin}.md",
+            f"compass-{direction}.md",
             profile=name,
             situation_id=row["id"],
             situation_statement=row["summary"],
@@ -209,12 +288,25 @@ def _situation_step(name: str) -> dict[str, Any]:
         )
         return _card(
             "situations",
-            f"fill {thin} direction",
+            f"research {direction} direction",
             "subagent running situation-compass",
             [
                 f"python -m core situation show {row['id']}",
                 "python -m core situation add <updated-record.json>",
             ],
+            prompt,
+            "run `python -m core next`",
+            "situation-compass",
+        )
+    if row.get("grade_reason") == "pending compilation":
+        return _compass_compile_card(name, row, evidence)
+    if not situations:
+        prompt = _prompt("compass.md", profile=name, evidence=_evidence_listing(unlinked))
+        return _card(
+            "situations",
+            "create a situation",
+            "subagent running situation-compass",
+            ["python -m core situation template", "python -m core situation add <record.json>"],
             prompt,
             "run `python -m core next`",
             "situation-compass",
@@ -389,11 +481,10 @@ def _compile_stamps(name: str) -> dict[str, Any]:
             [f"python -m core doctor --stage compile --profile {name}"],
             None, "run `python -m core next`",
         )
-    prompt = _prompt("stamp.md", stamp=stamp, targets="\n".join(f"- {path}" for path in targets))
     return _card(
-        "compile", "stamp alignment artifacts", "subagent running persona-compile",
-        ["python -m core doctor --stamp"], prompt,
-        "run `python -m core doctor --stage compile`", "persona-compile",
+        "compile", "stamp alignment artifacts", "main agent",
+        ["python -m core doctor --stamp --write", f"python -m core doctor --stage compile --profile {name}"],
+        None, "run `python -m core next`",
     )
 
 
@@ -485,8 +576,9 @@ def _interview_profile() -> str | None:
             return name
     for name in profiles:
         notes = _notes_path(name)
-        text = notes.read_text(encoding="utf-8", errors="replace") if notes.is_file() else ""
-        if any(item["question"] not in text for item in _questions(name)):
+        if not notes.is_file() or not notes.stat().st_size:
+            return name
+        if len(covered_rows(name)) < len(question_rows(name)):
             return name
     return None
 
