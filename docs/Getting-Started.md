@@ -39,7 +39,7 @@ Drive the observable workflows with disposable state:
   without `--profile`; an answer appended to the shared notes gets the
   shared evidence card, then the comparison card; a compiler whose author wrote any record in the chain is
   rejected; grade 2 plus a matched prediction settles a situation; and
-  `next --viability` gives a verdict that goes stale when evidence,
+  `next --profile P --viability` gives a verdict that goes stale when evidence,
   situations, or predictions change.
 - Compile ensemble: with a current `viable` verdict, `compile prepare --profile P` writes a draft prompt;
   provide at least three candidates and run `compile synthesize`.

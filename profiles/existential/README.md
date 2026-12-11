@@ -10,8 +10,8 @@ The existential process runs inside the harness: the interview records notes,
 evidence and situations capture cited context, and the ensemble compile writes
 the profile and skills.
 
-1. Run the interview through `.agents/skills/persona-interview`; notes land under
-   `workspaces/existential/data/`.
+1. Run the interview through `.agents/skills/persona-interview`; notes land in the
+   shared interview notes (see [Workspaces and Generated Artifacts](../../docs/Workspaces-and-Generated-Artifacts.md)).
 2. Record atomic evidence and compass situations with the evidence and situation
    commands, then compile the profile and skills with
    `python -m core compile prepare|synthesize` and the `persona-compile` skill.

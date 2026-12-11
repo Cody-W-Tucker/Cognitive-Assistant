@@ -2,7 +2,7 @@ Repository inputs and compiled persona artifacts live here.
 
 - `<profile>/artifacts/` contains the interview-written human profile and
   compiled profile outputs.
-- `<profile>/data/` holds local, gitignored interview notes.
+- `<profile>/data/` holds local, gitignored blind-test notes; the shared interview notes live at `interview/data/`.
 - `alignment/artifacts/` contains compiled shared artifacts.
 - `skills/` is the single skill store.
 
