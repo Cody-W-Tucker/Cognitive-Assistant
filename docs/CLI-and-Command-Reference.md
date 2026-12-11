@@ -54,11 +54,15 @@ current claims are rejected; revisions use `supersedes`.
 
 Compass directions hold evidence IDs, not copied quotes. IDs must refer to
 current evidence. Each direction records `findings` and a status (`found`,
-`none found`, or `needs research`). Every new record includes a `grade` integer
+`none found`, or `needs research`); `findings` must be non-empty when the
+status is `found` or `none found`. Every new record includes a `grade` integer
 from 0 to 3 and non-empty `grade_reason`; these are authored by the
-compass-compile subagent, not computed by the CLI. Optional `skills` associates
+compass-compile subagent, not computed by the CLI. `grade_reason
+"pending compilation"` is reserved for ungraded drafts. Optional `skills` associates
 skills with a situation. Show and handoff expand IDs into their source and
-quote; handoff includes the recorded grade reason.
+quote; IDs missing from current evidence expand to a
+`missing_from_current_evidence` marker instead and must be re-grounded in
+current IDs. Handoff includes the recorded grade reason.
 
 ## Compile and alignment
 

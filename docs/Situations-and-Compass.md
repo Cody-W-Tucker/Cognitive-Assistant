@@ -46,6 +46,5 @@ self-report, aspiration, misassignment, or no observed action; grade 0 means no
 usable evidence. The CLI validates the grade as an integer from 0 to 3 but does
 not validate the semantic decision. Handoff defaults to grade 2.
 
-`situation show` and `situation handoff` expand each linked ID into source and
-quote. Use the handoff for downstream harness work; this repository does not
+`situation show` and `situation handoff` expand each linked ID as described in the [CLI reference](CLI-and-Command-Reference.md#situations), flagging IDs missing from current evidence instead of expanding them. Use the handoff for downstream harness work; this repository does not
 search sessions or call models.
