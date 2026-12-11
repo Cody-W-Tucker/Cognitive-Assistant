@@ -351,9 +351,13 @@ def handle_list(args: argparse.Namespace) -> None:
 
 
 def handle_show(args: argparse.Namespace) -> None:
-    row = next((item for item in stored_records() if item.get("id") == args.id), None)
-    if row is None:
+    stored = stored_records()
+    if not any(item.get("id") == args.id for item in stored):
         raise SystemExit(f"situation show: id not found: {args.id}")
+    root = root_id(args.id, stored)
+    row = next((item for item in current_records() if item["root"] == root), None)
+    if row is None:
+        raise SystemExit(f"situation show: no current record for root {root}")
     print(json.dumps(_expanded(row), indent=2))
 
 
@@ -458,7 +462,7 @@ def add_parsers(subparsers: argparse._SubParsersAction) -> None:
     command.add_argument("--state", choices=STATES)
     command.add_argument("--json", action="store_true")
     command.set_defaults(func=handle_list)
-    command = commands.add_parser("show")
+    command = commands.add_parser("show", help="Print the current record of the situation any of its ids (root or version) belongs to.")
     command.add_argument("id")
     command.set_defaults(func=handle_show)
     command = commands.add_parser("handoff")

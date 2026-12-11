@@ -103,7 +103,7 @@ current claims are rejected; revisions use `supersedes`.
 - `situation template`
 - `situation add [FILE|-]`
 - `situation list [--min-grade G] [--profile P] [--state S] [--json]`
-- `situation show ID`
+- `situation show ID`: prints the current record of the situation that ID belongs to, whether ID is its root or any earlier version, so its `id` is the one to supersede
 - `situation handoff [--min-grade G] [--limit N] [--profile P] [--output FILE]`
 
 Compass directions hold evidence IDs, not copied quotes. IDs must refer to
