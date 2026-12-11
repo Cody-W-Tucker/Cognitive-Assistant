@@ -252,7 +252,6 @@ def _ask_card() -> dict[str, Any]:
         prompt,
         "append the entry, then run `python -m core next --wave`",
         "persona-interview",
-        "",
     )
     card["profile"] = ""
     return card
@@ -285,7 +284,6 @@ def _predict_card(root: str, question: str = "") -> dict[str, Any]:
         prompt,
         "pose the question to the person while every predictor runs in the background",
         "situation-predict",
-        name,
     )
     card["profile"] = name
     return card
@@ -337,7 +335,6 @@ def _compare_card(entry: tuple[int, int], rows: list[dict[str, Any]]) -> dict[st
         prompt,
         "run `python -m core next`",
         "situation-compass",
-        "",
     )
     card["profile"] = ""
     return card
