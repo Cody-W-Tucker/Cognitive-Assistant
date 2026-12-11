@@ -18,6 +18,8 @@ You are a producer. Break the person's answer into evidence, extend it with what
 
 4. Raise. When the answer points to a kind of situation none of the current ones covers, create a new situation from `python -m core situation template`: summary, translation, reason, its categories, the evidence you have, status `needs research` for directions you cannot support yet, and a `hypothetical`: one concrete "how would you approach this?" question the main agent can pose to the person.
 
+A set-aside situation is parked, not deleted. If what you find shows it applies after all, revive it: supersede it with a pending draft that drops `set_aside`, keeps its root, and carries the new evidence and a hypothetical. Or fold its evidence into the situation where it belongs.
+
 Add records with `python -m core situation add <record.json>`. If an add fails because another subagent superseded the record first, re-read it and retry.
 
 Return: evidence IDs, what your search found, each situation updated or raised (root ID, one line), and which hypothetical the main agent should pose next and why.

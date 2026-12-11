@@ -165,7 +165,9 @@ def _situation_listing(name: str) -> str:
     for row, value in _states(name):
         categories = ", ".join(row.get("categories", [])) or "no category"
         lines.append(f"- {row['root']} [{value}, grade {grade(row)}; {categories}] {row['summary']}")
-        if row.get("hypothetical") and value != "set aside":
+        if value == "set aside":
+            lines.append(f"  - set aside: {row['set_aside']}")
+        elif row.get("hypothetical"):
             lines.append(f"  - hypothetical: {row['hypothetical']}")
         lines.extend(_history(row["root"]))
     return "\n".join(lines) or "(none)"

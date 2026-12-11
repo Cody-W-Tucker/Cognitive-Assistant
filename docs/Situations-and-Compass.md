@@ -28,7 +28,9 @@ directions `north`, `west`, `east`, and `south`. Each direction contains
 `needs research`; a direction can cite many evidence lines. New records carry
 `author`, the questionnaire `categories` the situation touches, and a
 `hypothetical`: the "how would you approach this?" question that tests it. A
-verifier's `set_aside` reason retires a situation that contributes nothing. Optional `skills` lists related skill slugs. Revisions append
+verifier's `set_aside` reason parks a situation: it contributes nothing to the compile, but any
+producer may revive it with a pending draft on the same root, or fold its evidence into another
+situation, when it turns out to fit. Optional `skills` lists related skill slugs. Revisions append
 with `supersedes`; old rows are not modified. Legacy records without grade
 remain ungraded until a compass-compile card supersedes them.
 

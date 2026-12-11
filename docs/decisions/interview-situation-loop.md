@@ -35,8 +35,16 @@ situation-compass, and situation-predict card issues a fresh author ID. The
 CLI rejects a compiled or set-aside situation whose author appears in its
 supersedes chain, filed evidence it cites, or predicted it; a prediction from the main agent, and a viability verdict
 whose author produced the profile's evidence, situations, or predictions.
-There is no backward compatibility: situations without categories or a
-hypothetical are recompiled.
+The CLI holds the structure and the loop: ledgers, states, author separation,
+and the order of cards. Subagents have the freedom inside it: what situations
+an answer points to, where evidence belongs, which set-aside situation to
+revive or fold into another, and what to ask next. Setting a situation aside
+parks it; it is never deleted.
+
+There is no backward compatibility before 1.0: situations without categories
+or a hypothetical are recompiled, and the person may restart the interview.
+From 1.0 on, ledger format changes ship with a migration that records how
+the old format was produced and updates it.
 
 ## Why
 
