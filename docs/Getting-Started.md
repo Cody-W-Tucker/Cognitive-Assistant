@@ -37,7 +37,7 @@ Drive the observable workflows with disposable state:
   hypothetical and give the main agent the shared pose card listing every
   profile's situations; `next --predict ROOT ROOT --question TEXT` gives one
   predictor card per root, each with its own author and the posed question,
-  without `--profile`; an answer appended to the shared notes under a heading
+  without `--profile`; an answer recorded with `interview add` under a heading
   naming both roots makes `next --wave` print the shared evidence card and one
   comparison card covering both predictions, ending with the pose card; a
   check by the prediction's own author is rejected; a compiler whose author

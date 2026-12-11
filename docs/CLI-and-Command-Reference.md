@@ -22,6 +22,19 @@ Interview commands:
 - `interview seeds --profile P` lists the questionnaire categories, with their
   goals and questions, that seed situations. The questionnaire is a seed, not
   a checklist; nothing records which question an answer covered.
+- `interview add [--root ROOT ...] --title TEXT --question TEXT --answer TEXT --reading TEXT [--without-prediction]`
+  appends a dated entry to the shared notes and prints its `NOTES:A-B` source.
+  The `## ` heading names the date, every root (an ID resolves to its root;
+  an unknown one is an error), and the title; the body holds `Question:`,
+  the answer quoted verbatim, and `Tentative reading:`. `--answer -` reads the
+  answer from stdin. It refuses while a predict card for a named root was
+  issued after that root's latest prediction, so an answer never lands before
+  its prediction; `--without-prediction` overrides that for a predictor that
+  returned without recording.
+- `interview follow-up --question TEXT --answer TEXT --reading TEXT` appends a
+  `### Follow-up` subsection to the last entry and prints the entry's source.
+  It refuses once that entry is filed (evidence or a skip cites it) or a
+  comparison cites it.
 - `interview skip --source NOTES:A-B --reason "WHY"` marks a notes entry that
   holds nothing to file (a procedural aside), at
   `$CA_HOME/ledger/interview-skips.jsonl`. `NOTES` must be the shared notes,

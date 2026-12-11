@@ -27,5 +27,6 @@ Decisions: [Python runtime](decisions/python-runtime.md),
 [interview and situation discovery loop](decisions/interview-situation-loop.md),
 [one interview for every profile](decisions/shared-interview.md),
 [parallel interview turns](decisions/parallel-interview.md),
-[blind test of the compiled outputs](decisions/blind-soul-test.md), and
-[lean main-agent context](decisions/lean-main-context.md).
+[blind test of the compiled outputs](decisions/blind-soul-test.md),
+[lean main-agent context](decisions/lean-main-context.md), and
+[interview notes written through the CLI](decisions/interview-notes-commands.md).
