@@ -51,8 +51,8 @@ Drive the observable workflows with disposable state:
   card; the question card lists only open situations, ranked, with
   suggestions recorded by `interview suggest`; two misses on the same
   hypothetical drop a situation from the list and put its compile card in the
-  wave; and the suggested next moves name viability after 8 questions without
-  a verdict.
+  wave; and the suggested next moves name viability after 8 questions since
+  the last verdict.
 - Compile ensemble: with a current `viable` verdict, `compile prepare --profile P` writes a draft prompt;
   provide at least three candidates and run `compile synthesize`.
 - Blind test: after compile, `next` starts a run, asks for five held-out

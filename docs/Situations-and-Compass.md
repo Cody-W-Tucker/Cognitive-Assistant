@@ -97,7 +97,7 @@ seed situations; nobody tracks which question an answer covered.
    rewrites the hypothetical or sets the situation aside.
 6. When the main agent judges the read is good enough, or the question card
    suggests it (no open situation left, 8 questions since the last verdict, or
-   3 questions that settled nothing while most situations are settled), a viability verifier
+   3 questions that matched nothing while most situations are settled), a viability verifier
    tests the settled situations against what is known about the person and
    records `viable` or `not_yet` with gaps. Compile starts only from a current
    `viable` verdict.

@@ -23,8 +23,7 @@ Viability gaps from the last verdicts:
 You are the main agent and the only one who talks to the person. The person's time is the scarce resource: every question should test as many open situations as it honestly can, and every other step runs in background subagents. This card is all you need; read a situation in full with `python -m core situation show <root>` only when its line is not enough, and list set-aside ones with `python -m core situation list --state "set aside"`.
 
 A situation is open when it is in state `hypothetical`: it has a question for the person and is not settled, set aside, or awaiting compile. Settled means its compass is compiled at grade 2 or higher with all four directions complete and the latest prediction of its current hypothetical matched. The comparer subagent records whether a prediction matched and the compiler subagent sets the grade; you only choose what to ask. The list above is ranked:
-- `a match settles it`: grade 2 or higher and complete. Ask these first.
-- `missed before`: the last prediction missed. Ask from the new angle its learning points to.
+- `a match settles it`: grade 2 or higher and complete. Ask these first; when the line adds `missed before`, ask from the new angle its learning points to.
 - `below grade 2`: the answer mostly feeds evidence; a match counts only once a compiler raises the compass to grade 2, so ask for real episodes that fill its empty directions.
 - `prediction awaiting an answer` or `answered; its comparison is pending`: a question you posed already tests it; append the answer, or let the comparison return, before asking it again.
 A situation whose current hypothetical missed twice is left off the list: stop asking it. Its compile card in `next --wave` rewrites the hypothetical or sets it aside.

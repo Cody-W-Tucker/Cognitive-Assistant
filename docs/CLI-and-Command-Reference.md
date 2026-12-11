@@ -71,9 +71,9 @@ its next question card.
   learning, the most recently changed situations, the evidence subagents'
   suggested next hypotheticals, unseeded categories, and viability gaps.
   Settled and set-aside situations appear only as counts. Open situations are
-  ranked: grade 2 or higher and complete first, then those whose last
-  prediction missed, then those below grade 2, then those a posed question is
-  already testing. A situation whose latest two non-void checks both missed
+  ranked: grade 2 or higher and complete first (those whose last prediction
+  missed after the rest), then those below grade 2, then those a posed
+  question is already testing. A situation whose latest two non-void checks both missed
   its current hypothetical is left off.
 - Suggested next moves are computed per profile from the ledgers: a situation
   that missed twice is named and sent to a compiler; without a current
