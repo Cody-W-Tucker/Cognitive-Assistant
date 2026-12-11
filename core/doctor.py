@@ -69,6 +69,10 @@ def _interview_gate(profiles: list[Any]) -> tuple[bool, str]:
     ]
     if incomplete:
         return False, "uncovered question rows: " + ", ".join(incomplete)
+    from core.next_step import _uncovered_ranges
+    pending = [p.name for p in profiles if _uncovered_ranges(p.name)]
+    if pending:
+        return False, "entries missing evidence and coverage: " + ", ".join(pending)
     return True, "interview notes present and all question rows covered"
 
 
@@ -94,6 +98,7 @@ def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:
             healthy, detail = _interview_gate(profiles)
             details.append(detail)
         elif stage == "evidence":
+            from core.next_step import _uncovered_ranges
             for p in profiles:
                 rows = [r for r in evidence if r.get("profile") in (None, p.name)]
                 failed = 0
@@ -103,8 +108,9 @@ def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:
                     except (ValueError, KeyError):
                         failed += 1
                 linked = {i for s in situations if s.get("profile") in (None, p.name) for d in DIRECTIONS for i in s["compass"][d]["evidence"]}
-                details.append(f"{p.name}: {len(rows)}/{MIN_EVIDENCE_PER_PROFILE}, unlinked={sum(r['id'] not in linked for r in rows)}, unverified={sum(not r.get('verified') for r in rows)}, failed re-check={failed}")
-                healthy &= len(rows) >= MIN_EVIDENCE_PER_PROFILE and failed == 0
+                pending = _uncovered_ranges(p.name)
+                details.append(f"{p.name}: {len(rows)}/{MIN_EVIDENCE_PER_PROFILE}, unlinked={sum(r['id'] not in linked for r in rows)}, unverified={sum(not r.get('verified') for r in rows)}, failed re-check={failed}, pending entries={len(pending)}")
+                healthy &= len(rows) >= MIN_EVIDENCE_PER_PROFILE and failed == 0 and not pending
         elif stage == "situations":
             known = {r["id"] for r in evidence}
             fresh = [r for r in situations if r.get("profile") in (None, *(p.name for p in profiles))]
