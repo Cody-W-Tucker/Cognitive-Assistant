@@ -337,9 +337,9 @@ def _advice(name: str, rows: list[dict[str, Any]]) -> list[str]:
         row["check"]["verdict"] == "matched" for row in recent
     )
     viability = f"run `python -m core next --profile {name} --viability`; a not_yet verdict names the gaps to ask next"
-    if settled and not ranked and not stuck:
+    if not ranked and not stuck:
         lines.append(f"{name}: no open situation is left: {viability}.")
-    elif settled and len(turns) >= VIABILITY_TURNS:
+    elif len(turns) >= VIABILITY_TURNS:
         lines.append(f"{name}: {len(turns)} questions since the last viability verdict: {viability}.")
     elif quiet and settled >= len(ranked):
         lines.append(f"{name}: the last {QUIET_TURNS} questions settled nothing and most situations are settled: {viability}.")
