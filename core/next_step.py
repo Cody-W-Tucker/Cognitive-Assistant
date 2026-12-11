@@ -287,6 +287,17 @@ def _situation_step(name: str) -> dict[str, Any]:
         )
     if row.get("grade_reason") == "pending compilation":
         return _compass_compile_card(name, row, evidence)
+    if not situations:
+        prompt = _prompt("compass.md", profile=name, evidence=_evidence_listing(unlinked))
+        return _card(
+            "situations",
+            "create a situation",
+            "subagent running situation-compass",
+            ["python -m core situation template", "python -m core situation add <record.json>"],
+            prompt,
+            "run `python -m core next`",
+            "situation-compass",
+        )
     return _card(
         "situations",
         "situation gate",
