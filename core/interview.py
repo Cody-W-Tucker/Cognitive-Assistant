@@ -1,4 +1,4 @@
-"""Questionnaire seeds and skipped interview entries."""
+"""Questionnaire seeds, skipped interview entries, and suggested next hypotheticals."""
 
 from __future__ import annotations
 
@@ -15,6 +15,10 @@ from core.evidence import _local_source
 
 def skip_ledger_path() -> Path:
     return paths.ca_home() / "ledger" / "interview-skips.jsonl"
+
+
+def suggestion_ledger_path() -> Path:
+    return paths.ca_home() / "ledger" / "interview-suggestions.jsonl"
 
 
 def _field(row: dict[str, str], name: str) -> str:
@@ -78,6 +82,26 @@ def skip(source: str, reason: str) -> None:
     paths.append_jsonl(skip_ledger_path(), [{"profile": None, "source": source, "reason": reason.strip(), "created_at": paths.utc_now()}])
 
 
+def suggestions() -> list[dict[str, Any]]:
+    return [
+        row for row in paths.read_jsonl(suggestion_ledger_path())
+        if isinstance(row, dict) and all(isinstance(row.get(key), str) and row[key].strip() for key in ("root", "reason", "author", "created_at"))
+    ]
+
+
+def suggest(root: str, reason: str, author: str) -> dict[str, Any]:
+    from core.situations import current_records
+
+    if not reason.strip() or not author.strip():
+        raise ValueError("--reason and --author must be non-empty")
+    situation = next((row for row in current_records() if root in (row["id"], row["root"])), None)
+    if situation is None:
+        raise ValueError(f"no current situation with id or root {root}")
+    row = {"root": situation["root"], "profile": situation["profile"], "reason": reason.strip(), "author": author.strip(), "created_at": paths.utc_now()}
+    paths.append_jsonl(suggestion_ledger_path(), [row])
+    return row
+
+
 def add_parsers(subparsers: argparse._SubParsersAction[Any]) -> None:
     parser = subparsers.add_parser("interview")
     commands = parser.add_subparsers(dest="interview_command", required=True)
@@ -88,6 +112,11 @@ def add_parsers(subparsers: argparse._SubParsersAction[Any]) -> None:
     command.add_argument("--source", required=True)
     command.add_argument("--reason", required=True)
     command.set_defaults(func=handle_skip)
+    command = commands.add_parser("suggest", help="Record the hypothetical the main agent should pose next.")
+    command.add_argument("--root", required=True)
+    command.add_argument("--reason", required=True)
+    command.add_argument("--author", required=True)
+    command.set_defaults(func=handle_suggest)
 
 
 def handle_seeds(args: argparse.Namespace) -> None:
@@ -99,3 +128,8 @@ def handle_seeds(args: argparse.Namespace) -> None:
 def handle_skip(args: argparse.Namespace) -> None:
     skip(args.source, args.reason)
     print("Recorded skipped entry.")
+
+
+def handle_suggest(args: argparse.Namespace) -> None:
+    row = suggest(args.root, args.reason, args.author)
+    print(f"Recorded suggestion for {row['root']}.")

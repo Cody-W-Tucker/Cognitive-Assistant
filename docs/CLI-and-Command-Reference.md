@@ -26,6 +26,11 @@ Interview commands:
   holds nothing to file (a procedural aside), at
   `$CA_HOME/ledger/interview-skips.jsonl`. `NOTES` must be the shared notes,
   `workspaces/interview/data/persona-interview-notes.md`.
+- `interview suggest --root ROOT --reason "WHY" --author AUTHOR` records the
+  open situation an evidence subagent thinks the main agent should ask about
+  next, at `$CA_HOME/ledger/interview-suggestions.jsonl`. The question card
+  lists the newest suggestions whose situation is still open and has not been
+  predicted since.
 
 One interview feeds every profile. An interview entry is filed once any
 evidence cites it or it is skipped, whichever profile the evidence serves.
@@ -35,19 +40,50 @@ evidence cites it or it is skipped, whichever profile the evidence serves.
 `next [--profile P] [--stage S] [--predict ROOT [ROOT ...]] [--question TEXT] [--wave] [--viability] [--json]`
 prints a deterministic step card with commands, the responsible agent, and an
 expanded prompt when needed. Repeat `next` after completing the card. `--json`
-returns the same card fields as JSON: one object for a single card, a list
-when `--wave` or several `--predict` roots print several cards. Every card carries a `profile` field
+returns the same card fields as JSON, including the full prompt: one object
+for a single card, a list when `--wave` or several `--predict` roots print
+several cards.
+
+A main agent card prints its commands and prompt. A subagent card prints only
+its card ID and a Dispatch line, which is all the main agent passes to the
+subagent; the prompt and commands are written to `$CA_HOME/cards/ID.json`.
+The ID is derived from what the card is for (an entry's line range, a
+comparison's predictions, a situation record, a predicted root with the notes
+length and question, a seed's categories, a viability fingerprint, or the
+prompt itself), so printing the same pending work again gives the same card
+and author. Every card carries a `profile` field
 and prints a `Profile:` line when it is set; shared cards (evidence,
 comparison, pose-a-hypothetical) have an empty profile and serve every
 profile. Without `--profile`, the evidence, situations, and validate stages
 pick the first profile whose gate fails, and a per-profile card's `Then`
 names that profile. Evidence, situation-compass,
-situation-predict, and blind-test cards carry a fresh `author` ID (`dispatch-<uuid>`), also
+situation-predict, and blind-test cards carry their own `author` ID (`dispatch-<uuid>`), also
 prepended to the prompt; the subagent sets it on every record it adds.
 
+`card ID` prints a subagent card's author, commands, and prompt, and marks the
+card claimed. A claimed card is never rewritten, and `next` prints it as
+running. Subagents return one line; what they record reaches the main agent on
+its next question card.
+
 - `next --stage interview` returns the main agent's shared pose-a-hypothetical
-  card, listing every profile's situations, unseeded categories, and
-  viability gaps.
+  card. It is a digest, not a dump: progress, suggested next moves, the open
+  (`hypothetical`) situations of every profile ranked with each one's last
+  learning, the most recently changed situations, the evidence subagents'
+  suggested next hypotheticals, unseeded categories, and viability gaps.
+  Settled and set-aside situations appear only as counts. Open situations are
+  ranked: grade 2 or higher and complete first, then those whose last
+  prediction missed, then those below grade 2, then those a posed question is
+  already testing. A situation whose latest two non-void checks both missed
+  its current hypothetical, since its current record was written, is left off.
+- Suggested next moves are computed per profile from the ledgers: a situation
+  that missed twice is named and sent to a compiler; without a current
+  `viable` verdict, viability is suggested when no open situation is left,
+  when 8 questions have been predicted since the last verdict, or when the
+  last 3 questions matched nothing and most situations are settled; when the
+  last 3 matched nothing otherwise, the card suggests changing direction; and
+  when every open situation is below grade 2, it suggests asking for real
+  episodes. The constants are in `core/next_step.py`. They advise; the main
+  agent decides.
 - `next --predict ROOT [ROOT ...] [--question TEXT]` returns one predictor
   card per root, each with its own author ID, for hypothetical situations of
   any profile (each situation's own profile is used; no `--profile` needed).
@@ -60,11 +96,11 @@ prepended to the prompt; the subagent sets it on every record it adds.
   evidence card for every unfiled notes entry and one comparison card per
   answered entry, covering every unchecked prediction that entry answers;
   when none of those are pending, a compass-compile card for every situation
-  awaiting compile and a seed card per profile with unseeded categories. It
-  always ends with the main agent's pose card. The main agent dispatches every
-  subagent card at once in the background. It lists all pending work, so it
-  repeats cards whose subagents are still running; do not dispatch those
-  twice.
+  awaiting compile or missed twice on its current hypothetical, and a seed
+  card per profile with unseeded categories. It always ends with the main
+  agent's pose card. The main agent dispatches every subagent card at once in
+  the background. It lists all pending work, so cards whose subagents are
+  still running reappear marked claimed; do not dispatch those twice.
 - `next --profile P --viability` returns the viability verifier card for
   that profile; the main agent decides when to call it.
 

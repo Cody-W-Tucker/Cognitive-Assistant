@@ -1,10 +1,10 @@
 # Workflow prompts
 
-These prompts provide repeatable instructions for cards printed by `python -m core next`. Every evidence, situation-compass, situation-predict, and blind-test card prepends a fresh `Author:` ID that the subagent sets on each record it adds; the CLI rejects a verifier whose ID produced what it verifies.
+These prompts provide repeatable instructions for cards printed by `python -m core next`. Every evidence, situation-compass, situation-predict, and blind-test card prepends a fresh `Author:` ID that the subagent sets on each record it adds; the CLI rejects a verifier whose ID produced what it verifies. The CLI writes each filled subagent prompt to `$CA_HOME/cards/` and the main agent dispatches only its ID; every subagent prompt asks for one line back, because what subagents record reaches the main agent on its next question card.
 
 | File | Use | Placeholders |
 |---|---|---|
-| interview.md | Main agent: pick a cluster of situations across profiles, pose one question, dispatch their predictors | `{notes}`, `{progress}`, `{situations}`, `{unseeded}`, `{gaps}` |
+| interview.md | Main agent: digest of open situations and suggested next moves; pick a cluster across profiles, pose one question, dispatch their predictors | `{notes}`, `{progress}`, `{suggest}`, `{open}`, `{recent}`, `{suggestions}`, `{unseeded}`, `{gaps}` |
 | seed.md | Producer: raise situations from unseeded questionnaire categories | `{profile}`, `{seeds}`, `{situations}` |
 | evidence.md | Producer: split an answer into evidence, extend it from other sources, place it in every profile's situations, raise new ones | `{source}`, `{start}`, `{end}`, `{situations}`, `{categories}` |
 | predict.md | Predictor: predict the person's answer for one situation a posed question tests, before seeing it | `{profile}`, `{root}`, `{hypothetical}`, `{question}`, `{situation}`, `{history}` |

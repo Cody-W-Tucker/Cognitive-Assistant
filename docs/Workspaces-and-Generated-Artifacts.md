@@ -19,7 +19,7 @@ workspaces/
     alignment_spec.md
 ```
 
-Operational tool skills are delivered at `workspaces/skills/tools/<tool>/SKILL.md`. Runtime situation records live separately at `$CA_HOME/ledger/`; `CA_HOME` defaults under `$XDG_DATA_HOME/cognitive-assistant`.
+Operational tool skills are delivered at `workspaces/skills/tools/<tool>/SKILL.md`. Runtime situation records live separately at `$CA_HOME/ledger/`, and the filled prompts of subagent cards at `$CA_HOME/cards/`; `CA_HOME` defaults under `$XDG_DATA_HOME/cognitive-assistant`.
 
 One interview feeds every profile. Its gitignored notes at `workspaces/interview/data/persona-interview-notes.md` are a sequence of entries, each beginning with a `## ` heading that names every situation root the posed question tested, whichever profiles those situations belong to. Optional `### Follow-up` subsections belong to the surrounding entry. An entry is filed when any evidence cites it, or when `interview skip` records that it holds nothing to file.
 

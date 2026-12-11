@@ -20,8 +20,8 @@ Assign a grade and explain it in `grade_reason`:
 - 1: mostly self-description or misassigned directions; an agent could not yet predict the approach.
 - 0: no usable evidence.
 
-Keep `hypothetical` as the question that would best test the compass now, writing one if the record has none. Change it only when the compass is still uncertain or the last prediction missed: a situation is settled once its grade is at least 2 and the latest prediction matched this exact hypothetical, so a changed question must be predicted again.
+Keep `hypothetical` as the question that would best test the compass now, writing one if the record has none. Change it only when the compass is still uncertain or the last prediction missed. When the latest two predictions of this exact hypothetical both missed, do not keep it: rewrite it from what the misses taught, or set the situation aside if the misses show it rests on a misreading. Remember a situation is settled once its grade is at least 2 and the latest prediction matched this exact hypothetical, so a changed question must be predicted again.
 
 Set the situation aside instead when it duplicates another situation or rests on a misreading. Setting aside parks it: it contributes nothing to the compile until a producer revives it or folds its evidence into another situation, which any later agent may do when it fits. To set it aside, add `set_aside` with the reason, grade `0`, and a grade_reason that is not `pending compilation`.
 
-Create a complete replacement JSON record from `python -m core situation show`, retaining its id as the `supersedes` value, then run `python -m core situation add <compiled-record.json>`. Return the new ID, grade, reason, hypothetical or set-aside reason, and a concise account of changes.
+Create a complete replacement JSON record from `python -m core situation show`, retaining its id as the `supersedes` value, then run `python -m core situation add <compiled-record.json>`. Return one line only: `<new id> grade <g>` or `<new id> set aside`, or the error that stopped you.

@@ -59,12 +59,17 @@ search sessions or call models.
 
 ## Discovery loop
 
+The main agent's context is the costly one, so subagents return one line and
+write everything else to the ledgers; the main agent sees their work as the
+digest on its next question card (see the
+[CLI reference](CLI-and-Command-Reference.md#next-step)).
+
 A situation is the compass plus a prediction. The questionnaire's categories
 seed situations; nobody tracks which question an answer covered.
 
 1. A seed subagent raises situations for categories that have none, each
    with a hypothetical question. These start in the `hypothetical` state.
-2. The main agent picks two to four open situations, across profiles, that
+2. The main agent picks two to four open situations (state `hypothetical`), across profiles, that
    one concrete question can test, dispatches a predictor subagent per
    situation in the background at once, and poses the question to the
    person. Each predictor predicts the direction of the answer for its own
@@ -86,8 +91,13 @@ seed situations; nobody tracks which question an answer covered.
 5. A separate compiler verifies each updated compass, grades it, and sharpens
    its hypothetical. A situation is settled when its compass is at grade 2 or
    higher and its latest prediction of its current hypothetical matched. One
-   answer can settle several situations at once.
-6. When the main agent judges the read is good enough, a viability verifier
+   answer can settle several situations at once. When the latest two
+   predictions of a situation's current hypothetical both missed, the question
+   card stops listing it and `next --wave` sends it to a compiler, which
+   rewrites the hypothetical or sets the situation aside.
+6. When the main agent judges the read is good enough, or the question card
+   suggests it (no open situation left, 8 questions since the last verdict, or
+   3 questions that settled nothing while most situations are settled), a viability verifier
    tests the settled situations against what is known about the person and
    records `viable` or `not_yet` with gaps. Compile starts only from a current
    `viable` verdict.

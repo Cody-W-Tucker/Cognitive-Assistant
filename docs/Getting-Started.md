@@ -45,6 +45,14 @@ Drive the observable workflows with disposable state:
   prediction settles a situation, so one answer can settle both; and
   `next --profile P --viability` gives a verdict that goes stale when evidence,
   situations, or predictions change.
+- Lean main context: every subagent card prints only a card ID and Dispatch
+  line; `card ID` prints the prompt with its author and marks it claimed, and
+  the next `--wave` shows it as running with the same ID instead of a new
+  card; the question card lists only open situations, ranked, with
+  suggestions recorded by `interview suggest`; two misses on the same
+  hypothetical drop a situation from the list and put its compile card in the
+  wave; and the suggested next moves name viability after 8 questions without
+  a verdict.
 - Compile ensemble: with a current `viable` verdict, `compile prepare --profile P` writes a draft prompt;
   provide at least three candidates and run `compile synthesize`.
 - Blind test: after compile, `next` starts a run, asks for five held-out

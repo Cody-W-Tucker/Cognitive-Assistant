@@ -10,4 +10,4 @@ It matched when it is directionally true: it got what the person would weigh, do
 
 Record one verdict per prediction with the commands on this card, using your author ID. The learning is one or two sentences on what the answer showed about that situation that the prediction did or did not capture; it guides the next predictor and the compass compiler.
 
-Return each prediction ID with its verdict and learning.
+The learnings reach the main agent from the ledger. Return one line only: `checked <n>: <m> matched, <k> missed, <v> void`, or the error that stopped you.

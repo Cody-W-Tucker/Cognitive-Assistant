@@ -23,7 +23,9 @@ human-invoked skills must also set `disable-model-invocation: true`. Optional
 - `persona-workflow`: main-agent orchestrator and stage gate owner; states
   when to use a subagent (every producing, predicting, comparing, and
   verifying step) and when not to (talking to the person, deciding when to
-  check viability, deterministic CLI commands).
+  check viability, deterministic CLI commands), and keeps the main agent's
+  context small: it passes each subagent only a card ID, and subagents return
+  one line.
 - `persona-interview`: main agent poses questions that each test several
   hypothetical situations across profiles, seeded by the questionnaire
   categories, dispatches each wave of background cards at once, and records
@@ -48,6 +50,8 @@ human-invoked skills must also set `disable-model-invocation: true`. Optional
   (`next`, `doctor`, and the stage commands).
 
 Workflow card prompts live in `profiles/workflow/`. The `next` command fills
-their placeholders from profile, note, and ledger state. Workflow skills live
+their placeholders from profile, note, and ledger state. A subagent's filled
+prompt is written to `$CA_HOME/cards/` and read with `python -m core card ID`;
+every subagent prompt ends by asking for one line back. Workflow skills live
 only in `.agents/skills/`; shipped workflow skills remain in
 `workspaces/skills/workflow/`.
