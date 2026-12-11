@@ -18,6 +18,13 @@ written by a separate subagent and posed to the person after both predictions
 are recorded; their answers stay in a separate notes file so they cannot
 shape the outputs under test.
 
+Held-out questions form a bank. A later run reuses earlier held-out questions
+whose recorded answers never entered the interview notes, so recompiling the
+same ledger against a new model is tested without asking the person anything
+new; only a short or leaked bank needs fresh questions. This serves the
+ledger's purpose: build it once, and let any later compile prove itself
+against it.
+
 The test passes when every case matched and the outputs beat the control. A
 held-out miss goes back into the interview; a replay miss starts a fresh
 compile whose draft prompt lists the misses. Any change to the compile stamp

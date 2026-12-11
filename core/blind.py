@@ -38,11 +38,23 @@ def _notes(profile: str) -> list[str]:
         return []
 
 
+def _stored_record(row: Any) -> dict[str, Any]:
+    if not isinstance(row, dict) or row.get("type") not in ("run", "case", "prediction", "judgment"):
+        raise ValueError("record must be a run, case, prediction, or judgment object")
+    for key in ("id", "created_at"):
+        if not isinstance(row.get(key), str) or not row[key].strip():
+            raise ValueError(f"stored record requires string {key}")
+    return row
+
+
 def records() -> list[dict[str, Any]]:
-    return [
-        row for row in paths.read_jsonl(ledger_path())
-        if isinstance(row, dict) and isinstance(row.get("id"), str) and row.get("type") in ("run", "case", "prediction", "judgment")
-    ]
+    rows = []
+    for row in paths.read_jsonl(ledger_path()):
+        try:
+            rows.append(_stored_record(row))
+        except ValueError:
+            continue
+    return rows
 
 
 def artifacts(profile: str) -> list[Path]:
@@ -96,6 +108,36 @@ def cases(profile: str) -> list[dict[str, Any]]:
     return found
 
 
+def _entry(profile: str, case_id: str, after: int) -> str | None:
+    lines = _notes(profile)
+    starts = [index for index, line in enumerate(lines) if line.startswith("## ")]
+    for position, start in enumerate(starts):
+        if start + 1 > after and case_id in lines[start]:
+            end = starts[position + 1] if position + 1 < len(starts) else len(lines)
+            return "\n".join(lines[start:end]).strip()
+    return None
+
+
+def _interview_text(profile: str) -> str:
+    try:
+        return (paths.REPO_ROOT / "workspaces" / profile / "data" / "persona-interview-notes.md").read_text(encoding="utf-8")
+    except OSError:
+        return ""
+
+
+def bank(profile: str) -> list[dict[str, Any]]:
+    leaked = _interview_text(profile)
+    found: dict[str, dict[str, Any]] = {}
+    for row in records():
+        if row["type"] != "case" or row.get("profile") != profile or row.get("origin") != "held-out":
+            continue
+        original = row.get("bank_of") or row["id"]
+        if original in found or original in leaked or _entry(profile, original, 0) is None:
+            continue
+        found[original] = {**row, "bank_of": original}
+    return list(found.values())
+
+
 def answer(profile: str, case: dict[str, Any], arms: dict[str, dict[str, Any]]) -> str | None:
     if case["origin"] == "replay":
         local = _local_source(case["answer_source"])
@@ -108,14 +150,9 @@ def answer(profile: str, case: dict[str, Any], arms: dict[str, dict[str, Any]]) 
         return "\n".join(lines[local[1] - 1:local[2] or local[1]])
     if set(arms) != set(ARMS):
         return None
-    after = max(row["notes_lines"] for row in arms.values())
-    lines = _notes(profile)
-    starts = [index for index, line in enumerate(lines) if line.startswith("## ")]
-    for position, start in enumerate(starts):
-        if start + 1 > after and case["id"] in lines[start]:
-            end = starts[position + 1] if position + 1 < len(starts) else len(lines)
-            return "\n".join(lines[start:end]).strip()
-    return None
+    if case.get("bank_of"):
+        return _entry(profile, case["bank_of"], 0)
+    return _entry(profile, case["id"], max(row["notes_lines"] for row in arms.values()))
 
 
 def results(profile: str) -> dict[str, Any]:
@@ -128,7 +165,7 @@ def results(profile: str) -> dict[str, Any]:
     return {
         "run": (current_run(profile) or {}).get("id"), "cases": len(rows), "held_out": held_out,
         "judged": len(judged), "soul_matched": soul, "control_matched": control, "passed": passed,
-        "misses": [row for row in judged if row["judgment"]["soul"] != "matched"],
+        "misses": [{**row, "id": row.get("bank_of") or row["id"]} for row in judged if row["judgment"]["soul"] != "matched"],
     }
 
 
@@ -166,6 +203,12 @@ def start(profile: str) -> dict[str, Any]:
                 "profile": profile, "origin": "replay", "situation": situation["root"],
                 "hypothetical": situation["hypothetical"], "categories": situation.get("categories", []),
                 "answer_source": checks[situation["root"]]["source"], "author": "cli",
+            })
+        for banked in bank(profile)[:HELD_OUT]:
+            rows.append({
+                "type": "case", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "run": run["id"],
+                "profile": profile, "origin": "held-out", "bank_of": banked["bank_of"],
+                "hypothetical": banked["hypothetical"], "categories": banked.get("categories", []), "author": "cli",
             })
         paths.append_jsonl(ledger_path(), rows)
     return run
@@ -277,7 +320,8 @@ def _read(args: argparse.Namespace) -> Any:
 
 def handle_start(args: argparse.Namespace) -> None:
     run = start(args.profile)
-    print(f"{run['id']} replay cases={len(cases(args.profile))}")
+    rows = cases(args.profile)
+    print(f"{run['id']} replay cases={sum(row['origin'] == 'replay' for row in rows)} banked held-out={sum(bool(row.get('bank_of')) for row in rows)}")
 
 
 def handle_case(args: argparse.Namespace) -> None:

@@ -171,11 +171,15 @@ writes the stamped alignment spec.
 
 - `blind start --profile P` opens a run for the current compile stamp and a
   digest of the files the soul predictor reads (SOUL, posture, spec, human
-  profile, and the profile's and tool skills), with
-  one replay case per settled situation (its hypothetical and the matched
-  answer).
+  profile, and the profile's and tool skills), with one replay case per
+  settled situation (its hypothetical and the matched answer) and up to five
+  held-out cases drawn from the bank: earlier held-out questions whose answers
+  are recorded and whose case ID appears nowhere in the interview notes.
+  Banked cases reuse their recorded answer, so a recompile against a new model
+  needs no new answers from the person unless the bank runs short.
 - `blind case [FILE|-]`: a held-out case writer's `profile`, `hypothetical`,
-  `categories`, and `author`. A run takes exactly five held-out cases.
+  `categories`, and `author`. A run takes exactly five held-out cases,
+  banked ones included.
 - `blind predict [FILE|-]`: `case`, `arm` (`soul` or `control`), `prediction`,
   and `author`. Each arm needs its own predictor, distinct from the case
   author. The CLI records the blind notes length at prediction time.
