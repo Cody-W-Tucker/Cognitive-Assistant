@@ -13,12 +13,28 @@ from core import paths, skill_engine
 from core.config import all_profiles, list_profiles
 from core.evidence import current_records as evidence_records, ledger_path as evidence_path, verify
 from core.evidence import _stored_record as _stored_evidence
-from core.predictions import matched_roots
+from core.predictions import ledger_path as predictions_path, matched_roots
 from core.situations import DIRECTIONS, SETTLED_GRADE, current_records as situation_records, grade, ledger_path as situation_path, stale_evidence_ids, state
 from core.situations import _stored_record as _stored_situation
-from core.viability import current as current_viability, status as viability_status
+from core.viability import current as current_viability, ledger_path as viability_path, status as viability_status
+from core.interview import skip_ledger_path as skips_path
 
 STAGES = ("interview", "evidence", "situations", "compile", "skills")
+
+
+def _stored_prediction(row: Any) -> None:
+    if not isinstance(row, dict) or row.get("type") not in ("prediction", "check") or not isinstance(row.get("id"), str):
+        raise ValueError("invalid prediction record")
+
+
+def _stored_viability(row: Any) -> None:
+    if not isinstance(row, dict) or row.get("profile") not in list_profiles() or row.get("verdict") not in ("viable", "not_yet") or not isinstance(row.get("fingerprint"), str):
+        raise ValueError("invalid viability record")
+
+
+def _stored_skip(row: Any) -> None:
+    if not isinstance(row, dict) or not isinstance(row.get("source"), str) or row.get("profile") not in list_profiles():
+        raise ValueError("invalid interview skip")
 MIN_EVIDENCE_PER_PROFILE = 3
 HANDOFF_GRADE = SETTLED_GRADE
 
@@ -201,7 +217,7 @@ def handle_doctor(args: argparse.Namespace) -> int:
             elif not row["healthy"]:
                 blocked = True
     selected = [r for r in rows if args.stage is None or r["stage"] == args.stage]
-    corrupt = {"evidence": _corrupt(evidence_path(), _stored_evidence), "situations": _corrupt(situation_path(), _stored_situation)}
+    corrupt = {"evidence": _corrupt(evidence_path(), _stored_evidence), "situations": _corrupt(situation_path(), _stored_situation), "predictions": _corrupt(predictions_path(), _stored_prediction), "viability": _corrupt(viability_path(), _stored_viability), "interview-skips": _corrupt(skips_path(), _stored_skip)}
     if args.json:
         print(json.dumps({"current_stage": current, "stages": selected, "corrupt_lines": corrupt, "stamp": stamp}, indent=2))
     else:
