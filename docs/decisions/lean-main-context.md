@@ -26,7 +26,8 @@ conversation needs.
   evidence, then situations a posed question is already testing.
 - When the latest two predictions of a situation's current hypothetical both
   missed, the card drops it, `next --wave` sends it to a compiler, and the
-  compiler rewrites the hypothetical or sets the situation aside.
+  compiler rewrites the hypothetical or sets the situation aside. The CLI
+  rejects a compiled record that keeps it, so the compile card cannot repeat.
 - Suggested next moves advise the main agent and never gate it: viability
   when no open situation is left, after 8 questions since the last verdict, or
   when the last 3 questions matched nothing while most situations are settled; a change

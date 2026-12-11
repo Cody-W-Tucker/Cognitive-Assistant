@@ -17,13 +17,12 @@ from core.doctor import STAGES, _invalid_skills, current_stamp, run_after_verdic
 from core.evidence import current_records as evidence_records
 from core.interview import seeds, skips as skip_records, suggestions as suggestion_records
 from core.predictions import matched_roots, predictions
-from core.situations import DIRECTIONS, SETTLED_GRADE, STATES, _complete as compass_complete, current_records as situation_records, grade, state
+from core.situations import DIRECTIONS, SETTLED_GRADE, STATES, _complete as compass_complete, current_records as situation_records, grade, missed_twice, state
 from core.viability import current as current_viability, fingerprint as viability_fingerprint, latest as latest_viability, status as viability_status
 
 MIN_CANDIDATES = 3
 VIABILITY_TURNS = 8
 QUIET_TURNS = 3
-STUCK_MISSES = 2
 RECENT = 6
 RETURN_PATHS = "\n\nReturn one line only: the paths you wrote, or the error that stopped you."
 SOURCE_RANGE = re.compile(r"^(.*):(\d+)(?:-(\d+))?$")
@@ -255,11 +254,7 @@ def _checked(rows: list[dict[str, Any]], root: str) -> list[dict[str, Any]]:
 
 
 def _stuck(row: dict[str, Any], rows: list[dict[str, Any]]) -> bool:
-    last = _checked(rows, row["root"])[-STUCK_MISSES:]
-    return len(last) == STUCK_MISSES and all(
-        item["check"]["verdict"] == "missed" and item["hypothetical"] == row["hypothetical"]
-        for item in last
-    )
+    return missed_twice(rows, row["root"], row["hypothetical"])
 
 
 def _stuck_rows(name: str, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -337,7 +332,7 @@ def _advice(name: str, rows: list[dict[str, Any]]) -> list[str]:
         row["check"]["verdict"] == "matched" for row in recent
     )
     viability = f"run `python -m core next --profile {name} --viability`; a not_yet verdict names the gaps to ask next"
-    if not ranked and not stuck:
+    if values and not ranked and not stuck and "awaiting compile" not in values:
         lines.append(f"{name}: no open situation is left: {viability}.")
     elif len(turns) >= VIABILITY_TURNS:
         lines.append(f"{name}: {len(turns)} questions since the last viability verdict: {viability}.")

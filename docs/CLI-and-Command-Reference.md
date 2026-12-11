@@ -178,6 +178,8 @@ At add time the CLI enforces:
 - A record cannot supersede another profile's situation.
 - A compiled record sets every direction `found` or `none found`.
 - A set-aside record has grade 0 and a non-pending `grade_reason`.
+- A compiled record cannot keep a hypothetical whose latest two non-void
+  predictions both missed; the compiler rewrites it or sets the situation aside.
 
 These checks compare recorded author IDs; separation of producers and
 verifiers rests on each card issuing a fresh ID.
