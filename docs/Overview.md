@@ -7,7 +7,7 @@ them replayable across models. See [STRATEGY.md](../STRATEGY.md) for its purpose
 
 ```text
 .agents/skills/persona-workflow -> stage subagents -> CLI stage gates
-  interview -> evidence -> situations -> ensemble compile
+  interview -> evidence -> situations -> ensemble compile -> blind-test validate
   skills / alignment spec -----------------------> delivered artifacts
 
 evidence ledger -> situation compass clusters -> handoff

@@ -23,3 +23,5 @@ A set-aside situation is parked, not deleted. If what you find shows it applies 
 Add records with `python -m core situation add <record.json>`. If an add fails because another subagent superseded the record first, re-read it and retry.
 
 Return: evidence IDs, what your search found, each situation updated or raised (root ID, one line), and which hypothetical the main agent should pose next and why.
+
+Never read `workspaces/{profile}/data/blind-test-notes.md`: those answers test the outputs and must not shape them.

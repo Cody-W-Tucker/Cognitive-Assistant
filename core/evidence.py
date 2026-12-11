@@ -77,6 +77,10 @@ def verify(source: str, quote: str) -> bool:
         raise ValueError(f"quote not found verbatim in {source}")
     return True
 
+def _blind_notes(source: str) -> bool:
+    local = _local_source(source)
+    return local is not None and local[0].name == "blind-test-notes.md"
+
 def validate(record: Any) -> dict[str, Any]:
     if not isinstance(record, dict):
         raise ValueError("record must be a JSON object")
@@ -104,6 +108,8 @@ def add(record: Any) -> list[dict[str, Any]]:
         row = validate(value)
         if "author" not in row:
             raise ValueError("new evidence requires author")
+        if _blind_notes(row["source"]):
+            raise ValueError("blind test answers cannot become evidence")
         validated.append((row, verify(row["source"], row["quote"])))
     with paths.ledger_lock(ledger_path()):
         current = current_records()

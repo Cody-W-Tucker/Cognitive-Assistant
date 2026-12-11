@@ -5,7 +5,7 @@ description: Use when the person asks to build, resume, or replay their persona,
 
 ## When to use a subagent
 
-- The main agent talks to the person, poses hypotheticals, appends interview entries, compares each prediction with the person's answer, decides when to call the viability check, and runs deterministic CLI commands (`next`, `doctor`, `prediction check`, `compile prepare`, `compile synthesize`, `doctor --stamp --write`).
+- The main agent talks to the person, poses hypotheticals, appends interview entries, compares each prediction with the person's answer, decides when to call the viability check, and runs deterministic CLI commands (`next`, `doctor`, `prediction check`, `blind start`, `compile prepare`, `compile synthesize`, `doctor --stamp --write`).
 - Every producing step (seeding situations, filing and extending evidence, raising situations, predicting an answer, drafting candidates) and every verifying step (compiling a compass, setting a situation aside, the viability verdict) is its own subagent, dispatched with the card's Prompt verbatim.
 - The subagent that produced something never verifies it. Each evidence, situation-compass, and situation-predict card carries a fresh `Author:` ID; never reuse a subagent session across cards, and give a verifier the records and ledgers, not the producer's reasoning.
 
@@ -16,4 +16,5 @@ description: Use when the person asks to build, resume, or replay their persona,
 3. When an evidence subagent returns, read the situations it updated or raised and its suggested next hypothetical. When a prediction and its answer are both in, `next` gives the comparison card: record whether the prediction was directionally true and what it taught. Pass that learning into the next hypothetical you choose.
 4. Before dispatching compile or viability cards, wait for running evidence subagents to return.
 5. A situation is settled when its compass is compiled at grade 2 or higher and its latest prediction of its current hypothetical matched. When you judge agents could predict the person across these situations, run `next --viability` and dispatch the verifier; `not_yet` gaps become your next hypotheticals. `next` reaches compile only after a current `viable` verdict.
-6. Gate each stage with `python -m core doctor --stage <stage>` and repeat `next` until complete. Return IDs, paths, and gate results.
+6. After compile, the validate stage runs the blind test: `blind start`, held-out hypotheticals from a case writer, blind predictions from the compiled outputs and from a control, the held-out questions posed to the person (answers go only to the blind test notes), and a blind judge. It passes when every case matches and the outputs beat the control; misses go back into the interview or a fresh compile.
+7. Gate each stage with `python -m core doctor --stage <stage>` and repeat `next` until complete. Return IDs, paths, and gate results.

@@ -19,7 +19,7 @@ from core.situations import _stored_record as _stored_situation
 from core.viability import _stored_record as _stored_viability, current as current_viability, ledger_path as viability_path, status as viability_status
 from core.interview import _stored_record as _stored_skip, skip_ledger_path as skips_path
 
-STAGES = ("interview", "evidence", "situations", "compile", "skills")
+STAGES = ("interview", "evidence", "situations", "compile", "validate", "skills")
 MIN_EVIDENCE_PER_PROFILE = 3
 HANDOFF_GRADE = SETTLED_GRADE
 
@@ -136,6 +136,21 @@ def _compile_gate(profiles: list[Any]) -> tuple[bool, list[str]]:
     return healthy, checks
 
 
+def _validate_gate(profiles: list[Any]) -> tuple[bool, list[str]]:
+    from core.blind import results
+
+    healthy = True
+    details: list[str] = []
+    for p in profiles:
+        result = results(p.name)
+        healthy &= result["passed"]
+        details.append(
+            f"{p.name}: blind test {'passed' if result['passed'] else 'not passed'}; {result['cases']} cases "
+            f"({result['held_out']} held-out), {result['judged']} judged, soul {result['soul_matched']} vs control {result['control_matched']} matched"
+        )
+    return healthy, details
+
+
 def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:
     profiles = [p for p in all_profiles() if profile_name is None or p.name == profile_name]
     evidence = evidence_records()
@@ -166,6 +181,9 @@ def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:
             details.extend(found)
         elif stage == "compile":
             healthy, found = _compile_gate(profiles)
+            details.extend(found)
+        elif stage == "validate":
+            healthy, found = _validate_gate(profiles)
             details.extend(found)
         else:
             invalid = _invalid_skills()
@@ -202,7 +220,9 @@ def handle_doctor(args: argparse.Namespace) -> int:
             elif not row["healthy"]:
                 blocked = True
     selected = [r for r in rows if args.stage is None or r["stage"] == args.stage]
-    corrupt = {"evidence": _corrupt(evidence_path(), _stored_evidence), "situations": _corrupt(situation_path(), _stored_situation), "predictions": _corrupt(predictions_path(), _stored_prediction), "viability": _corrupt(viability_path(), _stored_viability), "interview-skips": _corrupt(skips_path(), _stored_skip)}
+    from core.blind import _stored_record as _stored_blind, ledger_path as blind_path
+
+    corrupt = {"evidence": _corrupt(evidence_path(), _stored_evidence), "situations": _corrupt(situation_path(), _stored_situation), "predictions": _corrupt(predictions_path(), _stored_prediction), "viability": _corrupt(viability_path(), _stored_viability), "interview-skips": _corrupt(skips_path(), _stored_skip), "blind": _corrupt(blind_path(), _stored_blind)}
     if args.json:
         print(json.dumps({"current_stage": current, "stages": selected, "corrupt_lines": corrupt, "stamp": stamp}, indent=2))
     else:
@@ -212,7 +232,7 @@ def handle_doctor(args: argparse.Namespace) -> int:
         print("Corrupt ledger lines: " + ", ".join(f"{k}={v}" for k, v in corrupt.items()))
         gate_passed = args.stage is not None and all(row["healthy"] for row in selected)
         next_stage = current if args.stage is None or gate_passed else args.stage
-        instructions = {"interview":"Run `python -m core next`.", "evidence":"Run `python -m core next`.", "situations":"Run `python -m core next`.", "compile":"Run `python -m core next`.", "skills":"Run `python -m core next`."}
+        instructions = {"interview":"Run `python -m core next`.", "evidence":"Run `python -m core next`.", "situations":"Run `python -m core next`.", "compile":"Run `python -m core next`.", "validate":"Run `python -m core next`.", "skills":"Run `python -m core next`."}
         if gate_passed:
             print(f"Gate passed: {args.stage}. Rerun `python -m core next` for the next step.")
         else:

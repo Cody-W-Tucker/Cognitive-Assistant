@@ -42,6 +42,10 @@ Drive the observable workflows with disposable state:
   situations, or predictions change.
 - Compile ensemble: with a current `viable` verdict, `compile prepare --profile P` writes a draft prompt;
   provide at least three candidates and run `compile synthesize`.
+- Blind test: after compile, `next` starts a run, asks for five held-out
+  hypotheticals, soul and control predictions, the person's held-out answers,
+  and a blind judge; `doctor --stage validate` passes only when every case
+  matched and the outputs beat the control.
 - Alignment spec: create cues with `alignment-spec skeleton`, then validate and
   render with `alignment-spec build --cues FILE`.
 - Skills: `skill list`, `skill review SLUG`, and `skill diff SLUG FILE` report

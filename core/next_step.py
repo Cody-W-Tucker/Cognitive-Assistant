@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
 
-from core import paths, skill_engine
+from core import blind, paths, skill_engine
 from core.config import get_profile, list_profiles
 from core.doctor import STAGES, _invalid_skills, current_stamp, run_after_verdict, stage_results
 from core.evidence import current_records as evidence_records
@@ -22,7 +22,7 @@ from core.viability import current as current_viability, status as viability_sta
 MIN_CANDIDATES = 3
 SOURCE_RANGE = re.compile(r"^(.*):(\d+)(?:-(\d+))?$")
 INTERVIEW_ENTRY_HEADING = re.compile(r"^## ")
-RECORDING_SKILLS = ("persona-evidence", "situation-compass", "situation-predict")
+RECORDING_SKILLS = ("persona-evidence", "situation-compass", "situation-predict", "blind-test")
 
 
 def _prompt(name: str, **values: str) -> str:
@@ -608,6 +608,78 @@ def _compile_step(name: str) -> dict[str, Any]:
     return _compile_stamps(name)
 
 
+def _blind_cases_text(rows: list[dict[str, Any]]) -> str:
+    return "\n".join(f"- {row['id']}: {row['hypothetical']}" for row in rows) or "(none)"
+
+
+def _blind_subagent(step: str, prompt_name: str, commands: list[str], **values: str) -> dict[str, Any]:
+    return _card(
+        "validate", step, "subagent running blind-test", commands,
+        _prompt(prompt_name, **values), "wait for it to return, then run `python -m core next`", "blind-test",
+    )
+
+
+def _blind_judge_text(rows: list[dict[str, Any]]) -> str:
+    blocks = []
+    for row in rows:
+        first = blind.first_arm(row["id"])
+        second = blind.ARMS[1 - blind.ARMS.index(first)]
+        blocks.append(
+            f"## Case {row['id']}\nHypothetical: {row['hypothetical']}\n\nPrediction 1: {row['predictions'][first]['prediction']}\n\n"
+            f"Prediction 2: {row['predictions'][second]['prediction']}\n\nThe person's answer:\n{row['answer']}"
+        )
+    return "\n\n".join(blocks)
+
+
+def _validate_step(name: str) -> dict[str, Any]:
+    if blind.current_run(name) is None:
+        return _card("validate", "start the blind test", "main agent", [f"python -m core blind start --profile {name}"], None, "run `python -m core next`")
+    rows = blind.cases(name)
+    held_out = [row for row in rows if row["origin"] == "held-out"]
+    if len(held_out) < blind.HELD_OUT:
+        counts = {category: 0 for category in seeds(name)}
+        for row in rows:
+            for category in row.get("categories", []):
+                counts[category] = counts.get(category, 0) + 1
+        return _blind_subagent(
+            "write held-out hypotheticals", "blind-cases.md", ["python -m core blind case <case.json>"],
+            profile=name, needed=str(blind.HELD_OUT - len(held_out)), cases=_blind_cases_text(rows),
+            earlier=_blind_cases_text(blind.earlier_held_out(name)),
+            categories="\n".join(f"- {category}: {count} case(s)" for category, count in counts.items()),
+        )
+    for arm, prompt_name in (("soul", "blind-predict.md"), ("control", "blind-control.md")):
+        missing = [row for row in rows if arm not in row["predictions"]]
+        if missing:
+            return _blind_subagent(
+                f"blind {arm} predictions", prompt_name, ["python -m core blind predict <prediction.json>"],
+                profile=name, cases=_blind_cases_text(missing), arm=arm,
+                artifacts="\n".join(f"- {path}" for path in blind.artifacts(name)),
+            )
+    unanswered = [row for row in held_out if row["answer"] is None]
+    if unanswered:
+        prompt = _prompt("blind-ask.md", profile=name, cases=_blind_cases_text(unanswered), notes=str(blind.notes_path(name)))
+        return _card("validate", "pose held-out hypotheticals", "main agent", [], prompt, "run `python -m core next`")
+    unjudged = [row for row in rows if row["judgment"] is None]
+    if unjudged:
+        return _blind_subagent(
+            "judge blind predictions", "blind-judge.md", ["python -m core blind judge <judgment.json>"],
+            profile=name, cases=_blind_judge_text(unjudged),
+        )
+    result = blind.results(name)
+    if result["passed"]:
+        return _card("validate", "blind test gate", "main agent", [f"python -m core doctor --stage validate --profile {name}"], None, "run `python -m core next`")
+    misses = "\n".join(f"- {row['id']} ({row['origin']}): {row['hypothetical']}\n  {row['judgment']['reason']}" for row in result["misses"]) or "(none)"
+    prompt = _prompt(
+        "blind-misses.md", profile=name, misses=misses,
+        soul=str(result["soul_matched"]), control=str(result["control_matched"]), total=str(result["cases"]),
+    )
+    return _card(
+        "validate", "learn from blind test misses", "main agent",
+        [f"python -m core blind show --profile {name}", f"python -m core compile prepare --profile {name}"],
+        prompt, "run `python -m core next`",
+    )
+
+
 def _skill_step(name: str) -> dict[str, Any]:
     invalid = _invalid_skills()
     if invalid:
@@ -662,6 +734,7 @@ STAGE_STEPS: dict[str, Callable[[str], dict[str, Any]]] = {
     "evidence": _evidence_step,
     "situations": _situation_step,
     "compile": _compile_step,
+    "validate": _validate_step,
     "skills": _skill_step,
     "complete": _complete_step,
 }
@@ -714,7 +787,7 @@ def _unhealthy_profile(stage: str) -> str | None:
 def _profile_for_stage(stage: str, requested: str | None) -> str:
     if requested:
         return requested
-    if stage in {"evidence", "situations"}:
+    if stage in {"evidence", "situations", "validate"}:
         selected = _unhealthy_profile(stage)
         if selected:
             return selected

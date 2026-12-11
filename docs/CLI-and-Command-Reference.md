@@ -5,7 +5,7 @@ interface as `ca`. Runtime ledgers and compile runs live under `$CA_HOME`.
 
 ## Doctor
 
-`doctor [--stage interview|evidence|situations|compile|skills] [--profile P] [--json] [--stamp [--write]]`
+`doctor [--stage interview|evidence|situations|compile|validate|skills] [--profile P] [--json] [--stamp [--write]]`
 
 Stages are process gates. Overall mode reports every gate, current stage, corrupt evidence/situation
 ledger line counts, and the compile stamp.
@@ -35,8 +35,8 @@ a deterministic step card with commands, the responsible agent, and an
 expanded prompt when needed. Repeat `next` after completing the card. `--json`
 returns the same card fields as JSON. Without `--profile`, the evidence and
 situations stages pick the first profile whose gate fails, and every card's
-`Then` names that profile. Evidence, situation-compass, and
-situation-predict cards carry a fresh `author` ID (`dispatch-<uuid>`), also
+`Then` names that profile. Evidence, situation-compass,
+situation-predict, and blind-test cards carry a fresh `author` ID (`dispatch-<uuid>`), also
 prepended to the prompt; the subagent sets it on every record it adds.
 
 - `next --stage interview` returns the main agent's pose-a-hypothetical card.
@@ -59,7 +59,9 @@ the latest run predates the current viable verdict.
 
 - `evidence template`
 - `evidence add [FILE|-]` accepts one JSON object or a list; stdin is default.
-  New records require `author`.
+  New records require `author`. Sources in the blind test notes
+  (`workspaces/P/data/blind-test-notes.md`) are rejected: blind test answers
+  cannot become evidence.
 - `evidence list [--profile P] [--unlinked] [--json]`
 - `evidence show ID`
 - `evidence check [ID ...]`
@@ -166,6 +168,41 @@ prepared after that verdict.
 Add at least three `candidate-<label>.md` files there before synthesis.
 Alignment skeleton creates editable cue JSON; build validates all ten cues and
 writes the stamped alignment spec.
+
+## Blind test
+
+- `blind start --profile P` opens a run for the current compile stamp and a
+  digest of the files the soul predictor reads (SOUL, posture, spec, human
+  profile, and the profile's and tool skills), with one replay case per
+  settled situation (its hypothetical and the matched answer) and up to five
+  held-out cases drawn from the bank: earlier held-out questions whose answers
+  are recorded, whose case ID appears nowhere in the interview notes, that
+  the outputs never missed, and whose answer contains no current evidence
+  quote of 20 or more characters. `evidence add` rejects the blind test notes as a source.
+  Banked cases reuse their recorded answer, so a recompile against a new model
+  needs no new answers from the person unless the bank runs short.
+- `blind case [FILE|-]`: a held-out case writer's `profile`, `hypothetical`,
+  `categories`, and `author`. A run takes exactly five held-out cases,
+  banked ones included.
+- `blind predict [FILE|-]`: `case`, `arm` (`soul` or `control`), `prediction`,
+  and `author`. Each arm needs its own predictor, distinct from the case
+  author. The CLI records the blind notes length at prediction time.
+- `blind judge [FILE|-]`: `case`, `first` and `second` (`matched` or
+  `missed`), `reason`, and `author`. The judge sees the two predictions as
+  Prediction 1 and 2; the CLI maps them to arms by a hash of the case ID. A
+  case is judged only once both predictions and the answer exist, and the
+  judge cannot be a case or prediction author. No blind record may have the
+  main agent as author.
+- `blind show --profile P [--json]` reports the run, counts, and misses.
+
+Records are append-only at `$CA_HOME/ledger/blind.jsonl`. Held-out answers go
+to `workspaces/P/data/blind-test-notes.md` under a heading naming the case ID,
+written after both predictions; they never enter the interview notes or the
+evidence ledger. The `validate` gate passes when the current run has five or
+more held-out cases, every case is judged, every soul prediction matched, and
+the soul arm matched more cases than the control. A new compile stamp or any
+change to the tested files needs a new run. `compile prepare` lists the last completed run's misses in the draft
+prompt.
 
 ## Skills and profiles
 
