@@ -13,6 +13,15 @@ ledger line counts, and the compile stamp.
 line points to `python -m core next`. Thresholds are constants in
 `core/doctor.py`.
 
+`doctor --stamp --write` replaces existing stamps in all three alignment
+artifacts and writes one current stamp as the last line.
+
+Interview coverage is append-only at `$CA_HOME/ledger/interview-coverage.jsonl`:
+
+- `interview rows --profile P` lists stable row IDs, category, goal, and element.
+- `interview answered --profile P --source NOTES:A-B --row ID [--row ID ...]`
+  records every questionnaire row substantively answered by an entry.
+
 ## Next step
 
 `next [--profile P] [--stage S] [--json]` prints a deterministic step card with

@@ -14,6 +14,6 @@ These prompts provide repeatable instructions for cards printed by `python -m co
 | drafter.md | Draft a compile candidate | `{profile}`, `{draft_prompt}`, `{run_dir}`, `{remaining}`, `{labels}` |
 | synthesis.md | Synthesize the human profile | `{profile}`, `{synthesis_prompt}`, `{human_profile}` |
 | alignment-cues.md | Fill alignment cues | `{profile}`, `{cues}` |
-| stamp.md | Apply a current compile stamp | `{stamp}`, `{targets}` |
+| stamp.md | Deterministic compile stamping | No placeholders |
 | skill-enhance.md | Improve a shipped skill | `{profile}`, `{skill}`, `{evidence}` |
 | followups.md | Interview follow-up question bank | No placeholders |

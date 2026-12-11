@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import re
 from datetime import datetime
@@ -14,6 +13,7 @@ from core import paths, skill_engine
 from core.config import get_profile, list_profiles
 from core.doctor import HANDOFF_GRADE, STAGES, _invalid_skills, current_stamp, stage_results
 from core.evidence import current_records as evidence_records
+from core.interview import covered as covered_rows, rows as question_rows, records as coverage_records
 from core.situations import DIRECTIONS, current_records as situation_records, grade
 
 MIN_CANDIDATES = 3
@@ -33,19 +33,7 @@ def _notes_path(name: str) -> Path:
     return paths.REPO_ROOT / "workspaces" / name / "data" / "persona-interview-notes.md"
 
 
-def _questions(name: str) -> list[dict[str, str]]:
-    questions = []
-    with get_profile(name).questions_csv.open(encoding="utf-8", errors="replace", newline="") as handle:
-        for row in csv.DictReader(handle):
-            category = next((value for key, value in row.items() if key and key.casefold() == "category"), "")
-            goal = next((value for key, value in row.items() if key and key.casefold() == "goal"), "")
-            for key, value in row.items():
-                if key and re.fullmatch(r"question\s*\d+", key.strip(), re.I) and value and value.strip():
-                    questions.append({"category": category, "goal": goal, "question": value.strip()})
-    return questions
-
-
-def _uncovered_ranges(name: str) -> list[tuple[int, int]]:
+def _uncovered_ranges(name: str) -> list[tuple[int, int]]:  # noqa: C901, PLR0912
     note_path = _notes_path(name)
     try:
         lines = note_path.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -65,7 +53,7 @@ def _uncovered_ranges(name: str) -> list[tuple[int, int]]:
             end -= 1
         if end >= start:
             entries.append((start + 1, end + 1))
-    covered: list[tuple[int, int]] = []
+    evidence_ranges: list[tuple[int, int]] = []
     for row in evidence_records():
         match = SOURCE_RANGE.fullmatch(row.get("source", ""))
         if not match:
@@ -80,10 +68,31 @@ def _uncovered_ranges(name: str) -> list[tuple[int, int]]:
             continue
         first = int(match.group(2))
         last = int(match.group(3)) if match.group(3) else first
-        covered.append((first, last))
+        evidence_ranges.append((first, last))
+    coverage_ranges: list[tuple[int, int]] = []
+    for row in coverage_records():
+        if row.get("profile") != name:
+            continue
+        match = SOURCE_RANGE.fullmatch(row.get("source", ""))
+        if not match:
+            continue
+        source_path = Path(match.group(1))
+        if not source_path.is_absolute():
+            source_path = paths.REPO_ROOT / source_path
+        try:
+            if source_path.resolve() != resolved_notes:
+                continue
+        except OSError:
+            continue
+        first = int(match.group(2))
+        last = int(match.group(3)) if match.group(3) else first
+        coverage_ranges.append((first, last))
     return [
         entry for entry in entries
-        if not any(first <= entry[1] and last >= entry[0] for first, last in covered)
+        if not (
+            any(first <= entry[1] and last >= entry[0] for first, last in evidence_ranges)
+            and any(first <= entry[1] and last >= entry[0] for first, last in coverage_ranges)
+        )
     ]
 
 
@@ -119,6 +128,8 @@ def _evidence_card(name: str, source_range: tuple[int, int]) -> dict[str, Any]:
             "python -m core evidence template",
             "python -m core evidence add <records.json>",
             "python -m core evidence check",
+            f"python -m core interview rows --profile {name}",
+            f"python -m core interview answered --profile {name} --source {source}:{first}-{last} --row <row-id> [--row <row-id> ...]",
         ],
         prompt,
         "run `python -m core next`",
@@ -127,16 +138,23 @@ def _evidence_card(name: str, source_range: tuple[int, int]) -> dict[str, Any]:
 
 
 def _interview_card(name: str) -> dict[str, Any]:
-    notes = _notes_path(name)
-    text = notes.read_text(encoding="utf-8", errors="replace") if notes.is_file() else ""
-    question = next((item for item in _questions(name) if item["question"] not in text), None)
-    if question:
+    covered = covered_rows(name)
+    question_rows_list = question_rows(name)
+    uncovered = [row for row in question_rows_list if row["id"] not in covered]
+    if uncovered:
+        category = uncovered[0]["category"]
+        grouped = [row for row in uncovered if row["category"] == category]
+        question = "\n".join(f"- {row['goal']} / {row['element']}" for row in grouped)
+        raw = "\n".join(
+            f"- {value}" for row in grouped for key, value in row.items()
+            if re.fullmatch(r"question\s*\d+", key, re.I)
+        )
         prompt = _prompt(
             "interview.md",
             profile=name,
-            category=question["category"],
-            goal=question["goal"],
-            question=question["question"],
+            category=category,
+            goals_elements=question,
+            question=raw,
         )
         prompt += "\n\nFollow-up question bank:\n" + _prompt("followups.md")
         return _card(
@@ -394,11 +412,10 @@ def _compile_stamps(name: str) -> dict[str, Any]:
             [f"python -m core doctor --stage compile --profile {name}"],
             None, "run `python -m core next`",
         )
-    prompt = _prompt("stamp.md", stamp=stamp, targets="\n".join(f"- {path}" for path in targets))
     return _card(
-        "compile", "stamp alignment artifacts", "subagent running persona-compile",
-        ["python -m core doctor --stamp"], prompt,
-        "run `python -m core doctor --stage compile`", "persona-compile",
+        "compile", "stamp alignment artifacts", "main agent",
+        ["python -m core doctor --stamp --write", f"python -m core doctor --stage compile --profile {name}"],
+        None, "run `python -m core next`",
     )
 
 
@@ -490,8 +507,9 @@ def _interview_profile() -> str | None:
             return name
     for name in profiles:
         notes = _notes_path(name)
-        text = notes.read_text(encoding="utf-8", errors="replace") if notes.is_file() else ""
-        if any(item["question"] not in text for item in _questions(name)):
+        if not notes.is_file() or not notes.stat().st_size:
+            return name
+        if len(covered_rows(name)) < len(question_rows(name)):
             return name
     return None
 

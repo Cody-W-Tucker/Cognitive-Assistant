@@ -5,12 +5,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from typing import Any
 
 from core import paths, skill_engine
 from core.config import all_profiles, list_profiles
 from core.evidence import current_records as evidence_records, ledger_path as evidence_path, verify
 from core.evidence import _stored_record as _stored_evidence
+from core.interview import covered as covered_rows, rows as question_rows
 from core.situations import DIRECTIONS, current_records as situation_records, grade, ledger_path as situation_path, stale_evidence_ids
 from core.situations import _stored_record as _stored_situation
 
@@ -61,7 +63,13 @@ def _interview_gate(profiles: list[Any]) -> tuple[bool, str]:
     missing = [p.name for p in profiles if not (p.data_dir / "persona-interview-notes.md").is_file() or not (p.data_dir / "persona-interview-notes.md").stat().st_size]
     if missing:
         return False, "missing/non-empty notes: " + ", ".join(missing)
-    return True, "interview notes present for all selected profiles"
+    incomplete = [
+        f"{p.name} ({len(covered_rows(p.name))}/{len(question_rows(p.name))} rows)"
+        for p in profiles if len(covered_rows(p.name)) < len(question_rows(p.name))
+    ]
+    if incomplete:
+        return False, "uncovered question rows: " + ", ".join(incomplete)
+    return True, "interview notes present and all question rows covered"
 
 
 def _invalid_skills() -> list[str]:
@@ -136,10 +144,14 @@ def add_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
     parser.add_argument("--profile", choices=list_profiles())
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--stamp", action="store_true")
+    parser.add_argument("--write", action="store_true")
 
 def handle_doctor(args: argparse.Namespace) -> int:
     stamp = current_stamp()
     if args.stamp:
+        if args.write:
+            stamp_files(stamp)
+            return 0
         print(stamp)
         return 0
     rows = stage_results(args.profile)
@@ -170,3 +182,15 @@ def handle_doctor(args: argparse.Namespace) -> int:
         else:
             print("Next: " + (instructions[next_stage] + " The main agent gates with `python -m core doctor --stage " + next_stage + "`." if next_stage in instructions else "Workflow complete."))
     return 0 if all(row["healthy"] for row in selected) else 1
+
+
+def stamp_files(stamp: str | None = None) -> None:
+    current = stamp or current_stamp()
+    marker = re.compile(r"^<!-- ca-compiled: .* -->$")
+    for file in (paths.INTERACTION_POSTURE_PATH, paths.BOOTSTRAP_SOUL_PATH, paths.ALIGNMENT_SPEC_PATH):
+        content = file.read_text(encoding="utf-8", errors="replace")
+        lines = [line for line in content.splitlines() if not marker.fullmatch(line)]
+        while lines and not lines[-1].strip():
+            lines.pop()
+        lines.extend(["", current])
+        paths.atomic_write(file, "\n".join(lines) + "\n")
