@@ -225,7 +225,7 @@ def _evidence_card(source_range: tuple[int, int]) -> dict[str, Any]:
             f"python -m core interview skip --source {source}:{first}-{last} --reason \"<why the entry holds no evidence>\"",
         ],
         prompt,
-        "dispatch in the background without waiting, then run `python -m core next --stage interview` to pose the next hypothetical",
+        "dispatch in the background without waiting, then run `python -m core next --wave` and dispatch every card it prints at once before taking its question card",
         "persona-evidence",
         "",
     )
