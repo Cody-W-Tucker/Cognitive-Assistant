@@ -50,10 +50,12 @@ current claims are rejected; revisions use `supersedes`.
 - `situation handoff [--min-grade G] [--limit N] [--profile P] [--output FILE]`
 
 Compass directions hold evidence IDs, not copied quotes. IDs must refer to
-current evidence. Optional `skills` associates skills with a situation. Grades
-are computed from linked IDs: grade 2 needs South, three evidenced directions,
-and three total IDs; grade 3 needs all directions, two South IDs, and six total.
-Show and handoff expand IDs into their source and quote.
+current evidence. Each direction records `findings` and a status (`found`,
+`none found`, or `needs research`). Every new record includes a `grade` integer
+from 0 to 3 and non-empty `grade_reason`; these are authored by the
+compass-compile subagent, not computed by the CLI. Optional `skills` associates
+skills with a situation. Show and handoff expand IDs into their source and
+quote; handoff includes the recorded grade reason.
 
 ## Compile and alignment
 

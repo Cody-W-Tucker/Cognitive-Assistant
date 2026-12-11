@@ -1,12 +1,7 @@
 """Append-only situation evidence ledger and downstream handoff.
 
-Records contain id, created_at, profile, summary, translation, compass (north,
-west, east, south; each has findings and evidence with source/quote), computed
-grade, reason, model, and optional supersedes. Grade is deterministic: 0 has no
-evidence; 1 has evidence but lacks either South or three evidenced directions;
-2 requires South, three evidenced directions, and three total quotes; 3
-requires all directions, South with two quotes, and six total quotes. Missing
-South caps the grade at 1 because observed follow-through is decisive.
+Records contain id, created_at, profile, summary, translation, compass, grade,
+grade_reason, reason, model, and optional supersedes.
 """
 
 from __future__ import annotations
@@ -37,8 +32,10 @@ def template() -> dict[str, Any]:
         "summary": "",
         "translation": "",
         "compass": {
-            direction: {"findings": "", "evidence": []} for direction in DIRECTIONS
+            direction: {"findings": "", "evidence": [], "status": "needs research"} for direction in DIRECTIONS
         },
+        "grade": 0,
+        "grade_reason": "pending compilation",
         "reason": "",
         "model": "",
     }
@@ -49,8 +46,10 @@ def _validate_compass(compass: Any) -> None:
         raise ValueError("compass must contain exactly north, west, east, south")
     for direction in DIRECTIONS:
         value = compass[direction]
-        if not isinstance(value, dict) or not isinstance(value.get("findings"), str) or not value["findings"].strip():
-            raise ValueError(f"{direction} must contain non-empty string findings and evidence")
+        if not isinstance(value, dict) or not isinstance(value.get("findings"), str):
+            raise ValueError(f"{direction} must contain findings, evidence, and status")
+        if value.get("status") not in (None, "found", "none found", "needs research"):
+            raise ValueError(f"{direction}.status must be found, none found, or needs research")
         evidence = value.get("evidence")
         if not isinstance(evidence, list):
             raise ValueError(f"{direction}.evidence must be a list")
@@ -63,6 +62,15 @@ def _validate_evidence_links(compass: dict[str, Any], known: set[str]) -> None:
         for evidence_id in compass[direction]["evidence"]:
             if evidence_id not in known:
                 raise ValueError(f"unknown current evidence id: {evidence_id}")
+
+
+def _validate_grade(record: dict[str, Any], allow_legacy: bool) -> None:
+    if allow_legacy and "grade_reason" not in record:
+        return
+    if not isinstance(record.get("grade"), int) or isinstance(record["grade"], bool) or record["grade"] not in range(4):
+        raise ValueError("grade must be an integer from 0 to 3")
+    if not isinstance(record.get("grade_reason"), str) or not record["grade_reason"].strip():
+        raise ValueError("grade_reason must be a non-empty string")
 
 
 def validate(record: Any, *, allow_superseded: bool = False) -> dict[str, Any]:
@@ -96,21 +104,19 @@ def validate(record: Any, *, allow_superseded: bool = False) -> dict[str, Any]:
         not isinstance(record["supersedes"], str) or not record["supersedes"].strip()
     ):
         raise ValueError("supersedes must be an id string")
+    if "grade" in record or "grade_reason" in record:
+        _validate_grade(record, allow_superseded)
+    elif not allow_superseded:
+        raise ValueError("grade and grade_reason are required")
+    if not allow_superseded and any("status" not in compass[direction] for direction in DIRECTIONS):
+        raise ValueError("every direction requires a status")
     return record
 
 
 def grade(record: dict[str, Any]) -> int:
-    counts = [len(record["compass"][direction]["evidence"]) for direction in DIRECTIONS]
-    total = sum(counts)
-    covered = sum(count > 0 for count in counts)
-    south = counts[-1]
-    if total == 0:
-        return 0
-    if south == 0 or covered < 3 or total < 3:
-        return 1
-    if covered == 4 and south >= 2 and total >= 6:
-        return 3
-    return 2
+    value = record.get("grade")
+    reason = record.get("grade_reason")
+    return value if isinstance(value, int) and not isinstance(value, bool) and isinstance(reason, str) and reason.strip() else -1
 
 
 def stale_evidence_ids(row: dict[str, Any], known: set[str] | None = None) -> list[str]:
@@ -136,7 +142,6 @@ def _stored_record(row: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("stored record requires string id")
     if not isinstance(row.get("created_at"), str) or not row["created_at"].strip():
         raise ValueError("stored record requires string created_at")
-    row["grade"] = grade(row)
     return row
 
 
@@ -177,14 +182,8 @@ def handle_add(args: argparse.Namespace) -> None:
                         )
                 record["id"] = str(uuid.uuid4())
                 record["created_at"] = utc_now()
-                record["grade"] = grade(record)
                 append_jsonl(ledger_path(), [record])
-        thin = [
-            direction
-            for direction in DIRECTIONS
-            if not record["compass"][direction]["evidence"]
-        ]
-        print(f"{record['id']} grade={record['grade']} thin={','.join(thin) or 'none'}")
+        print(f"{record['id']} grade={record['grade']}")
     except (OSError, json.JSONDecodeError, ValueError) as error:
         raise SystemExit(f"situation add: {error}") from error
 
@@ -194,7 +193,7 @@ def _selected(args: argparse.Namespace) -> list[dict[str, Any]]:
     if args.profile:
         rows = [row for row in rows if row.get("profile") in (None, args.profile)]
     if args.min_grade is not None:
-        rows = [row for row in rows if row.get("grade", 0) >= args.min_grade]
+        rows = [row for row in rows if grade(row) >= args.min_grade]
     return sorted(rows, key=lambda row: row.get("created_at", ""), reverse=True)
 
 
@@ -206,7 +205,7 @@ def handle_list(args: argparse.Namespace) -> None:
     print("ID  GRADE  PROFILE  SUMMARY")
     for row in rows:
         print(
-            f"{row['id']}  {row['grade']}  {row.get('profile') or '-'}  {row['summary']}"
+            f"{row['id']}  {grade(row)}  {row.get('profile') or '-'}  {row['summary']}"
         )
 
 
@@ -233,7 +232,7 @@ def _handoff(args: argparse.Namespace) -> str:
     known = {item["id"] for item in current_evidence()}
     fresh = [row for row in all_rows if not stale_evidence_ids(row, known)]
     stale = len(all_rows) - len(fresh)
-    eligible = [row for row in fresh if row.get("grade", 0) >= args.min_grade]
+    eligible = [row for row in fresh if grade(row) >= args.min_grade]
     excluded = len(fresh) - len(eligible)
     recurrence: dict[str, int] = {}
     for row in fresh:
@@ -272,7 +271,8 @@ def _handoff(args: argparse.Namespace) -> str:
         lines.extend(
             [
                 "",
-                f"## {row['id']} (grade {row['grade']})",
+                f"## {row['id']} (grade {grade(row)})",
+                f"Grade reason: {row['grade_reason']}",
                 row["summary"],
                 f"Translation: {row['translation']}",
                 f"Why: {row['reason']}",

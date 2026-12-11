@@ -17,7 +17,7 @@ Start with [Overview](Overview.md), then [Getting Started](Getting-Started.md).
 | [Skills System](Skills-System.md) | Skill store and workflow skills |
 | [Alignment Artifacts](Alignment-Artifacts.md) | Compiled artifacts and freshness stamp |
 | [Workspaces](Workspaces-and-Generated-Artifacts.md) | Repository outputs and runtime ledger |
-| [Situations and Compass](Situations-and-Compass.md) | Evidence schema, grades and handoff |
+| [Situations and Compass](Situations-and-Compass.md) | Evidence schema, semantic grades and handoff |
 | [Nix Packaging](Nix-Packaging-and-Distribution.md) | Flake outputs and downstream use |
 
 Decisions: [Python runtime](decisions/python-runtime.md) and

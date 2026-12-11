@@ -18,20 +18,33 @@ rejected. Use `evidence check` to re-verify records after source drift.
 
 ## Situation record
 
-Each row receives an ID, timestamp, and computed grade. It includes nullable
-profile, summary, translation, reason, model, and compass directions `north`,
-`west`, `east`, and `south`. Each direction contains string `findings` and an
-array of current evidence IDs. Optional `skills` lists related skill slugs.
-Revisions append with `supersedes`; old rows are not modified.
+Each row receives an ID and timestamp. It includes nullable profile, summary,
+translation, reason, model, a grade from 0 to 3 with `grade_reason`, and compass
+directions `north`, `west`, `east`, and `south`. Each direction contains
+`findings`, current evidence IDs, and status `found`, `none found`, or
+`needs research`. Optional `skills` lists related skill slugs. Revisions append
+with `supersedes`; old rows are not modified. Legacy records without grade
+remain ungraded until a compass-compile card supersedes them.
 
-## Grade
+## Semantic compilation
 
-Grade is computed from linked evidence IDs, never from an input grade. Grade 0
-means no IDs; grade 1 means South is absent, fewer than three directions have
-evidence, or fewer than three IDs are linked. Grade 2 requires South, at least
-three evidenced directions, and three IDs total. Grade 3 requires all four
-directions, at least two South IDs, and six IDs total. Missing South caps grade
-at 1. Handoff defaults to grade 2.
+The CLI validates record shape, current evidence IDs, supersedes, append-only
+history, and staleness. It does not assess direction fit or calculate grades.
+The harness dispatches a compass-compile subagent to verify and relocate
+misfiled evidence, rewrite direction findings, set statuses, and assign a grade
+with a written reason. The prompt's rubric distinguishes semantic evidence:
+North is origin context, constraints, and goals in play; West is recurrence
+across separate cases; East is counterexamples, opposing pressures, and limits;
+South is concrete actions, choices, and outcomes afterwards. Values,
+self-description, and aspirations do not establish South.
+
+Grade 3 requires all four semantically valid directions, real East
+counterexamples or limits, at least two concrete South actions, and evidence
+from more than one independent moment. Grade 2 requires at least one concrete
+South action and three semantically valid directions. Grade 1 covers mostly
+self-report, aspiration, misassignment, or no observed action; grade 0 means no
+usable evidence. The CLI validates the grade as an integer from 0 to 3 but does
+not validate the semantic decision. Handoff defaults to grade 2.
 
 `situation show` and `situation handoff` expand each linked ID into source and
 quote. Use the handoff for downstream harness work; this repository does not

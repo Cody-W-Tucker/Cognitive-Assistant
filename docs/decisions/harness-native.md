@@ -14,8 +14,10 @@ deterministic ledger and diagnostic support.
   persona artifacts.
 - `doctor` reports missing or stale inputs and suggests the next skill.
 
-The situation ledger is append-only under CA home. Handoff excludes records
-below grade 2. The downstream learning loop remains outside this repository.
+The situation ledger is append-only under CA home. The harness dispatches a
+compass compiler to assess semantic direction fit and assign the grade;
+handoff excludes records below grade 2. The downstream learning loop remains
+outside this repository.
 
 ## Why
 

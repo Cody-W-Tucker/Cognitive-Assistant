@@ -31,7 +31,7 @@ def current_stamp() -> str:
         except OSError:
             digest = "none"
         profile_hashes.append((profile.name, digest))
-    ids = sorted(row["id"] for row in situation_records() if grade(row) >= HANDOFF_GRADE)
+    ids = sorted(f"{row['id']}:{grade(row)}" for row in situation_records() if grade(row) >= HANDOFF_GRADE)
     ledger_hash = _digest("\n".join(ids).encode()) if ids else "none"
     values = dict(profile_hashes)
     return f"<!-- ca-compiled: existential={values.get('existential', 'none')} operational={values.get('operational', 'none')} ledger={ledger_hash} -->"
@@ -115,13 +115,13 @@ def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:
             known = {r["id"] for r in evidence}
             fresh = [r for r in situations if r.get("profile") in (None, *(p.name for p in profiles))]
             stale = [r["id"] for r in fresh if stale_evidence_ids(r, known)]
-            good = [r for r in fresh if not stale_evidence_ids(r, known) and grade(r) >= HANDOFF_GRADE]
+            good = [r for r in fresh if not stale_evidence_ids(r, known) and grade(r) >= HANDOFF_GRADE and all(r["compass"][d].get("status") in ("found", "none found") for d in DIRECTIONS)]
             healthy = bool(good)
             details.append(f"{len(good)} current situation(s) at grade >= {HANDOFF_GRADE}")
             if stale:
                 details.append("stale (superseded evidence, supersede the situation): " + ", ".join(stale))
-            thin = [r["id"] for r in fresh if any(not r["compass"][d]["evidence"] for d in DIRECTIONS)]
-            details.append("thin directions: " + (", ".join(thin) if thin else "none"))
+            ungraded = [r["id"] for r in fresh if grade(r) < 0]
+            details.append("ungraded: " + (", ".join(ungraded) if ungraded else "none"))
         elif stage == "compile":
             checks = []
             for p in profiles:

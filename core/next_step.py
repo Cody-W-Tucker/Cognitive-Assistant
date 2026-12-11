@@ -17,7 +17,6 @@ from core.interview import covered as covered_rows, rows as question_rows, recor
 from core.situations import DIRECTIONS, current_records as situation_records, grade
 
 MIN_CANDIDATES = 3
-THIN_DIRECTIONS = ("north", "west", "east", "south")
 SOURCE_RANGE = re.compile(r"^(.*):(\d+)(?:-(\d+))?$")
 INTERVIEW_ENTRY_HEADING = re.compile(r"^## ")
 
@@ -212,18 +211,42 @@ def _evidence_listing(rows: list[dict[str, Any]]) -> str:
     return "\n".join(f"- {row['id']}: {row['claim']}" for row in rows) or "(none)"
 
 
+def _compass_compile_card(name: str, row: dict[str, Any], evidence: list[dict[str, Any]]) -> dict[str, Any]:
+    evidence_by_id = {item["id"]: item for item in evidence}
+    expanded = {
+        direction: {
+            **row["compass"][direction],
+            "evidence": [evidence_by_id[item] for item in row["compass"][direction]["evidence"] if item in evidence_by_id],
+        }
+        for direction in DIRECTIONS
+    }
+    prompt = _prompt(
+        "compass-compile.md",
+        profile=name,
+        situation=json.dumps({**row, "compass": expanded}, indent=2),
+        evidence=_evidence_listing(evidence),
+    )
+    return _card(
+        "situations",
+        "compile the compass",
+        "subagent running situation-compass",
+        [f"python -m core situation show {row['id']}", "python -m core situation add <compiled-record.json>"],
+        prompt,
+        "run `python -m core next`",
+        "situation-compass",
+    )
+
+
 def _situation_step(name: str) -> dict[str, Any]:
     evidence = [row for row in evidence_records() if row.get("profile") in (None, name)]
-    situations = [
-        row for row in situation_records()
-        if row.get("profile") in (None, name) and grade(row) >= HANDOFF_GRADE
-    ]
+    rows = [row for row in situation_records() if row.get("profile") in (None, name)]
+    situations = [row for row in rows if grade(row) >= HANDOFF_GRADE]
     linked = {
         item for row in situation_records() if row.get("profile") in (None, name)
         for direction in DIRECTIONS for item in row["compass"][direction]["evidence"]
     }
     unlinked = [row for row in evidence if row["id"] not in linked]
-    if not situations:
+    if not rows:
         prompt = _prompt("compass.md", profile=name, evidence=_evidence_listing(unlinked))
         return _card(
             "situations",
@@ -234,14 +257,16 @@ def _situation_step(name: str) -> dict[str, Any]:
             "run `python -m core next`",
             "situation-compass",
         )
-    row = situations[0]
-    thin = next(
-        (direction for direction in THIN_DIRECTIONS if not row["compass"][direction]["evidence"]),
+    row = next((item for item in rows if grade(item) < 0 or item.get("grade_reason") == "pending compilation"), situations[0] if situations else rows[0])
+    if grade(row) < 0:
+        return _compass_compile_card(name, row, evidence)
+    direction = next(
+        (value for value in DIRECTIONS if row["compass"][value].get("status") == "needs research" or not row["compass"][value]["findings"]),
         None,
     )
-    if thin:
+    if direction:
         prompt = _prompt(
-            f"compass-{thin}.md",
+            f"compass-{direction}.md",
             profile=name,
             situation_id=row["id"],
             situation_statement=row["summary"],
@@ -250,7 +275,7 @@ def _situation_step(name: str) -> dict[str, Any]:
         )
         return _card(
             "situations",
-            f"fill {thin} direction",
+            f"research {direction} direction",
             "subagent running situation-compass",
             [
                 f"python -m core situation show {row['id']}",
@@ -260,6 +285,8 @@ def _situation_step(name: str) -> dict[str, Any]:
             "run `python -m core next`",
             "situation-compass",
         )
+    if row.get("grade_reason") == "pending compilation":
+        return _compass_compile_card(name, row, evidence)
     return _card(
         "situations",
         "situation gate",

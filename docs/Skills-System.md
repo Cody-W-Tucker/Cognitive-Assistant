@@ -24,7 +24,8 @@ human-invoked skills must also set `disable-model-invocation: true`. Optional
 - `persona-interview`: main agent interviews the person and records resumable
   notes; compilation writes `human_profile.md`.
 - `persona-evidence`: bounded subagent creates atomic, cited evidence.
-- `situation-compass`: bounded subagent clusters evidence IDs.
+- `situation-compass`: direction subagents gather evidence; a separate
+  compass-compile subagent semantically checks and grades the compass.
 - `persona-compile`: ensemble compile subagent creates profile and alignment
   artifacts.
 - `skill-enhance`: bounded subagent proposes a validated revision to one

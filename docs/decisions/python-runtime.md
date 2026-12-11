@@ -1,7 +1,7 @@
 # Python runtime decisions
 
 The Python CLI is intentionally limited to deterministic support for the
-harness workflow: `situation` validates, grades and stores append-only records
+harness workflow: `situation` validates and stores append-only records
 under CA home; `doctor` reports missing or stale inputs and suggests the next
 workflow skill. `list-profiles` prints registered profile names.
 
