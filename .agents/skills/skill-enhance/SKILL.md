@@ -4,4 +4,4 @@ description: Use when a `next` card names a shipped skill to repair or revise fr
 ---
 
 ## Steps
-Run `python -m core next --stage skills`; the card Prompt is your instruction. Apply the improvement and run `python -m core doctor --stage skills`. Return changed paths and gate result.
+Your dispatch names a card: run `python -m core card <id>` once and follow what it prints; that is your instruction. Apply the improvement, run `python -m core doctor --stage skills`, and return the one line the card asks for.

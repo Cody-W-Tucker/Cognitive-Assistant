@@ -18,4 +18,4 @@ Record exactly one verdict with `python -m core viability template` and `python 
 - `viable` with the reason, naming the episodes you tested against.
 - `not_yet` with `gaps`: each gap is a situation to raise or a hypothetical to pose, phrased so the main agent can use it directly.
 
-The verdict goes stale automatically when evidence, situations, or predictions change. Return the verdict, reason, and gaps.
+The verdict goes stale automatically when evidence, situations, or predictions change. The gaps reach the main agent on its next question card. Return one line only: `viable` or `not_yet`, or the error that stopped you.

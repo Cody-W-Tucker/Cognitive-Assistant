@@ -4,4 +4,4 @@ description: Use when a `next` card is in the compile stage, or the person asks 
 ---
 
 ## Steps
-Run `python -m core next --stage compile`; the card Prompt is your instruction. Complete the card, run its gate command, and repeat `next` until compile passes. Return artifact paths and gate result.
+Your dispatch names a card: run `python -m core card <id>` once and follow what it prints; that is your instruction. Complete it and return the one line it asks for.

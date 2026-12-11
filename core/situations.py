@@ -25,6 +25,7 @@ DIRECTIONS = ("north", "west", "east", "south")
 PROFILES = tuple(list_profiles())
 PENDING = "pending compilation"
 SETTLED_GRADE = 2
+STUCK_MISSES = 2
 STATES = ("hypothetical", "awaiting compile", "settled", "set aside")
 
 
@@ -187,6 +188,16 @@ def _prediction_authors(root: str) -> set[str]:
     return {row["author"] for row in predictions() if row["situation"] == root}
 
 
+def missed_twice(predictions: list[dict[str, Any]], root: str, hypothetical: str) -> bool:
+    checked = sorted(
+        (row for row in predictions if row["situation"] == root and row["check"] and row["check"]["verdict"] != "void"),
+        key=lambda row: row["check"]["created_at"],
+    )[-STUCK_MISSES:]
+    return len(checked) == STUCK_MISSES and all(
+        row["check"]["verdict"] == "missed" and row["hypothetical"] == hypothetical for row in checked
+    )
+
+
 def root_id(record_id: str, rows: list[dict[str, Any]]) -> str:
     by_id = {row["id"]: row for row in rows}
     current = record_id
@@ -247,6 +258,10 @@ def check_new(record: dict[str, Any], stored: list[dict[str, Any]], evidence: di
     elif not is_pending(record):
         if not _complete(record):
             raise ValueError("a compiled record needs every direction found or none found, with findings")
+        from core.predictions import predictions
+
+        if missed_twice(predictions(), root_id(record["supersedes"], stored), record["hypothetical"]):
+            raise ValueError("the latest two predictions of this hypothetical missed; rewrite the hypothetical or set the situation aside")
 
 
 def stored_records() -> list[dict[str, Any]]:

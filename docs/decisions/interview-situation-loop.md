@@ -19,8 +19,9 @@ evidence, extends it from memories, past sessions, and any other source it can
 search, places each line in the right direction of every situation it applies
 to, and raises new situations when the answer points somewhere uncovered.
 
-The main agent compares each prediction with the answer and records whether it
-was directionally true, with what it taught. The prediction is not shown to the
+A comparer subagent compares each prediction with the answer and records whether it
+was directionally true, with what it taught (moved from the main agent by
+[parallel interview turns](parallel-interview.md)). The prediction is not shown to the
 person. A separate compiler verifies each compass. A situation is settled when
 its compass is at grade 2 or higher and its latest prediction of its current hypothetical matched. A
 person's account of how they would approach a situation can support South.

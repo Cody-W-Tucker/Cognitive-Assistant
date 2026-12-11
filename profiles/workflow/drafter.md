@@ -4,3 +4,5 @@ Candidates still needed: {remaining}. Labels already used: {labels}.
 Use the source evidence, preserve uncertainty, and write a complete human profile.
 
 Never read `workspaces/{profile}/data/blind-test-notes.md`: those answers test the outputs and must not shape them.
+
+Return one line only: the path you wrote, or the error that stopped you.

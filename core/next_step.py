@@ -3,23 +3,28 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
-import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
 
 from core import blind, paths, skill_engine
+from core.cards import issue as issue_card
 from core.config import get_profile, list_profiles
 from core.doctor import STAGES, _invalid_skills, current_stamp, run_after_verdict, stage_results
 from core.evidence import current_records as evidence_records
-from core.interview import seeds, skips as skip_records
+from core.interview import seeds, skips as skip_records, suggestions as suggestion_records
 from core.predictions import matched_roots, predictions
-from core.situations import DIRECTIONS, STATES, current_records as situation_records, grade, state
-from core.viability import current as current_viability, status as viability_status
+from core.situations import DIRECTIONS, SETTLED_GRADE, STATES, _complete as compass_complete, current_records as situation_records, grade, missed_twice, state
+from core.viability import current as current_viability, fingerprint as viability_fingerprint, latest as latest_viability, status as viability_status
 
 MIN_CANDIDATES = 3
+VIABILITY_TURNS = 8
+QUIET_TURNS = 3
+RECENT = 6
+RETURN_PATHS = "\n\nReturn one line only: the paths you wrote, or the error that stopped you."
 SOURCE_RANGE = re.compile(r"^(.*):(\d+)(?:-(\d+))?$")
 INTERVIEW_ENTRY_HEADING = re.compile(r"^## ")
 RECORDING_SKILLS = ("persona-evidence", "situation-compass", "situation-predict", "blind-test")
@@ -115,21 +120,32 @@ def _card(
     then: str,
     skill: str = "",
 ) -> dict[str, Any]:
-    author = f"dispatch-{uuid.uuid4()}" if skill in RECORDING_SKILLS else ""
-    commands = [command.replace("<your author>", author) for command in commands] if author else commands
-    if author and prompt is not None:
-        prompt = f"Author: {author}\nSet `author` to this value on every record you add.\n\n{prompt}"
     return {
         "stage": stage,
         "step": step,
         "profile": None,
         "who": who,
         "skill": skill,
-        "author": author,
+        "author": "",
         "commands": commands,
         "prompt": prompt,
         "then": then,
+        "key": "",
+        "card": "",
+        "claimed_at": None,
     }
+
+
+def _digest(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()[:12]
+
+
+def _issue(card: dict[str, Any]) -> dict[str, Any]:
+    if not card["who"].startswith("subagent") or card["prompt"] is None:
+        return card
+    key = card["key"] or f"{card['stage']}:{card['step']}:{card['profile']}:{_digest(card['prompt'])}"
+    row = issue_card(key, card["skill"], card["profile"] or "", card["commands"], card["prompt"], card["skill"] in RECORDING_SKILLS)
+    return {**card, "key": key, "card": row["id"], "author": row["author"], "commands": row["commands"], "claimed_at": row["claimed_at"]}
 
 
 def _mine(row: dict[str, Any], name: str) -> bool:
@@ -221,26 +237,136 @@ def _evidence_card(source_range: tuple[int, int]) -> dict[str, Any]:
             "python -m core situation template",
             "python -m core situation add <record.json>",
             f"python -m core interview skip --source {source}:{first}-{last} --reason \"<why the entry holds no evidence>\"",
+            "python -m core interview suggest --root <root> --reason \"<why ask it next>\" --author <your author>",
         ],
         prompt,
         "dispatch in the background without waiting, then run `python -m core next --wave` and dispatch every card it prints at once before taking its question card",
         "persona-evidence",
     )
+    card["key"] = f"evidence:{first}-{last}"
     card["profile"] = ""
     return card
 
 
+def _checked(rows: list[dict[str, Any]], root: str) -> list[dict[str, Any]]:
+    found = [row for row in rows if row["situation"] == root and row["check"] and row["check"]["verdict"] != "void"]
+    return sorted(found, key=lambda row: row["check"]["created_at"])
+
+
+def _stuck(row: dict[str, Any], rows: list[dict[str, Any]]) -> bool:
+    return missed_twice(rows, row["root"], row["hypothetical"])
+
+
+def _stuck_rows(name: str, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [row for row, value in _states(name) if value == "hypothetical" and _stuck(row, rows)]
+
+
+def _open_rows(name: str, rows: list[dict[str, Any]]) -> list[tuple[int, dict[str, Any], str]]:
+    waiting = {row["situation"]: _answer_entry(row) is not None for row in rows if row["check"] is None}
+    ranked = []
+    for row, value in _states(name):
+        if value != "hypothetical" or _stuck(row, rows):
+            continue
+        checked = _checked(rows, row["root"])
+        missed = bool(checked) and checked[-1]["check"]["verdict"] == "missed"
+        if row["root"] in waiting:
+            ranked.append((3, row, "answered; its comparison is pending" if waiting[row["root"]] else "prediction awaiting an answer"))
+        elif grade(row) >= SETTLED_GRADE and compass_complete(row):
+            ranked.append((1, row, "a match settles it; missed before") if missed else (0, row, "a match settles it"))
+        else:
+            ranked.append((2, row, "below grade 2: the answer feeds evidence; a match counts once compiled at grade 2"))
+    return sorted(ranked, key=lambda item: item[0])
+
+
+def _open_listing(rows: list[dict[str, Any]]) -> str:
+    lines = []
+    for name in list_profiles():
+        for _rank, row, tag in _open_rows(name, rows):
+            lines.append(f"- {row['root']} [{name}, grade {grade(row)}; {tag}] {row['hypothetical']}")
+            checked = _checked(rows, row["root"])
+            if checked:
+                lines.append(f"  last check {checked[-1]['check']['verdict']}: {checked[-1]['check']['learning']}")
+    return "\n".join(lines) or "(none)"
+
+
+def _recent_listing() -> str:
+    known = {row["id"] for row in evidence_records()}
+    matched = matched_roots()
+    latest = sorted(situation_records(), key=lambda row: row.get("created_at", ""), reverse=True)[:RECENT]
+    return "\n".join(
+        f"- {row['root']} ({row['profile']}): {state(row, known, matched)}, grade {grade(row)}" for row in latest
+    ) or "(none)"
+
+
+def _suggestion_listing(rows: list[dict[str, Any]]) -> str:
+    open_roots = {row["root"] for name in list_profiles() for _rank, row, _tag in _open_rows(name, rows)}
+    asked = {}
+    for row in rows:
+        asked[row["situation"]] = max(asked.get(row["situation"], ""), row["created_at"])
+    fresh = [
+        row for row in suggestion_records()
+        if row["root"] in open_roots and row["created_at"] > asked.get(row["root"], "")
+    ]
+    return "\n".join(f"- {row['root']}: {row['reason']}" for row in reversed(fresh[-4:])) or "(none)"
+
+
+def _advice(name: str, rows: list[dict[str, Any]]) -> list[str]:
+    lines = []
+    stuck = _stuck_rows(name, rows)
+    if stuck:
+        lines.append(
+            f"{name}: {', '.join(row['root'] for row in stuck)} missed twice on the same hypothetical. "
+            "Stop asking it; its compile card in `next --wave` rewrites the hypothetical or sets it aside."
+        )
+    if viability_status(name) == "viable":
+        return lines
+    values = [value for _row, value in _states(name)]
+    settled = values.count("settled")
+    ranked = _open_rows(name, rows)
+    verdict = latest_viability(name)
+    since = verdict["created_at"] if verdict else ""
+    mine = [row for row in rows if row["profile"] == name]
+    turns = sorted({row["notes_lines"] for row in mine if row["created_at"] > since})
+    recent = [row for row in mine if row["notes_lines"] in turns[-QUIET_TURNS:]]
+    quiet = len(turns) >= QUIET_TURNS and all(row["check"] for row in recent) and not any(
+        row["check"]["verdict"] == "matched" for row in recent
+    )
+    viability = f"run `python -m core next --profile {name} --viability`; a not_yet verdict names the gaps to ask next"
+    if values and not ranked and not stuck and "awaiting compile" not in values:
+        lines.append(f"{name}: no open situation is left: {viability}.")
+    elif len(turns) >= VIABILITY_TURNS:
+        lines.append(f"{name}: {len(turns)} questions since the last viability verdict: {viability}.")
+    elif quiet and settled >= len(ranked):
+        lines.append(f"{name}: the last {QUIET_TURNS} questions settled nothing and most situations are settled: {viability}.")
+    elif quiet:
+        lines.append(
+            f"{name}: the last {QUIET_TURNS} questions matched nothing. Change direction: ask about open situations "
+            "no prediction has tried, a viability gap, or an unseeded category."
+        )
+    if ranked and all(rank == 2 for rank, _row, _tag in ranked):
+        lines.append(
+            f"{name}: every open situation is below grade 2. Ask for real episodes that would fill their empty "
+            "directions; matches will not settle them until they are compiled at grade 2."
+        )
+    return lines
+
+
 def _ask_card() -> dict[str, Any]:
+    rows = predictions()
     gaps = []
     for name in list_profiles():
         verdict = current_viability(name)
         if verdict and verdict["verdict"] == "not_yet":
             gaps.extend(f"- {name}: {gap}" for gap in verdict.get("gaps", []))
+    advice = [line for name in list_profiles() for line in _advice(name, rows)]
     prompt = _prompt(
         "interview.md",
         notes=paths.INTERVIEW_NOTES_SOURCE,
         progress=_shared_progress(),
-        situations=_by_profile(_situation_listing),
+        suggest="\n".join(f"- {line}" for line in advice) or "(none: keep asking)",
+        open=_open_listing(rows),
+        recent=_recent_listing(),
+        suggestions=_suggestion_listing(rows),
         unseeded="\n".join(f"- {name}: {', '.join(_unseeded(name)) or '(none)'}" for name in list_profiles()),
         gaps="\n".join(gaps) or "(none)",
     )
@@ -285,6 +411,7 @@ def _predict_card(root: str, question: str = "") -> dict[str, Any]:
         "pose the question to the person while every predictor runs in the background",
         "situation-predict",
     )
+    card["key"] = f"predict:{row['id']}:{len((_note_lines() or (None, []))[1])}:{_digest(question or row['hypothetical'])}"
     card["profile"] = name
     return card
 
@@ -336,6 +463,7 @@ def _compare_card(entry: tuple[int, int], rows: list[dict[str, Any]]) -> dict[st
         "run `python -m core next`",
         "situation-compass",
     )
+    card["key"] = f"compare:{source}:{','.join(row['id'] for row in rows)}"
     card["profile"] = ""
     return card
 
@@ -356,6 +484,7 @@ def _seed_card(name: str, categories: list[str]) -> dict[str, Any]:
         "run `python -m core next`",
         "situation-compass",
     )
+    card["key"] = f"seed:{name}:{','.join(categories)}"
     card["profile"] = name
     return card
 
@@ -378,12 +507,14 @@ def _wave() -> list[dict[str, Any]]:
     cards.extend(_compare_card(entry, rows) for entry, rows in answered.items())
     if cards:
         return cards
+    rows = predictions()
     for name in list_profiles():
         evidence = [row for row in evidence_records() if _mine(row, name)]
         cards.extend(
             _compass_compile_card(name, row, evidence)
             for row, value in _states(name) if value == "awaiting compile"
         )
+        cards.extend(_compass_compile_card(name, row, evidence) for row in _stuck_rows(name, rows))
     return cards + _seed_cards()
 
 
@@ -421,6 +552,7 @@ def _compass_compile_card(name: str, row: dict[str, Any], evidence: list[dict[st
         "run `python -m core next`",
         "situation-compass",
     )
+    card["key"] = f"compile:{row['id']}"
     card["profile"] = name
     return card
 
@@ -447,6 +579,7 @@ def _viability_card(name: str, evidence: list[dict[str, Any]]) -> dict[str, Any]
         "run `python -m core next`",
         "situation-compass",
     )
+    card["key"] = f"viability:{name}:{viability_fingerprint(name)}"
     card["profile"] = name
     return card
 
@@ -555,6 +688,7 @@ def _compile_alignment(name: str, human_profile: Path) -> dict[str, Any] | None:
                 seed.read_text(encoding="utf-8")
                 + f"\n\nWrite `{target}` using both profile artifacts listed in the seed. "
                 + f"Use `{human_profile}` as the profile currently being compiled."
+                + RETURN_PATHS
             )
             return _card(
                 "compile", label, "subagent running persona-compile", [], prompt,
@@ -573,6 +707,7 @@ def _compile_profile_skills(name: str, human_profile: Path) -> dict[str, Any] | 
             template
             + f"\n\nRead `{human_profile}` and save each resulting SKILL.md under "
             + f"`workspaces/skills/{name}/<slug>/SKILL.md`."
+            + RETURN_PATHS
         )
         return _card(
             "compile", "create profile skills", "subagent running persona-compile", [],
@@ -593,6 +728,7 @@ def _compile_tool_skills(name: str, human_profile: Path) -> dict[str, Any] | Non
             template
             + "\n\nRead `workspaces/operational/artifacts/human_profile.md` and save each "
             + "tool skill at `workspaces/skills/tools/<tool>/SKILL.md`."
+            + RETURN_PATHS
         )
         return _card(
             "compile", "create operational tool skills",
@@ -842,7 +978,7 @@ def _finish(card: dict[str, Any], name: str) -> dict[str, Any]:
         card["profile"] = name
     if card["profile"]:
         card["then"] = card["then"].replace("python -m core next", f"python -m core next --profile {card['profile']}")
-    return card
+    return _issue(card)
 
 
 def next_cards(
@@ -900,8 +1036,14 @@ def _print_card(card: dict[str, Any]) -> None:
         print(f"Profile: {card['profile']}")
     if card["skill"]:
         print(f"Skill: {card['skill']}")
-    if card["author"]:
-        print(f"Author: {card['author']}")
+    if card["card"]:
+        if card["claimed_at"]:
+            print(f"Card: {card['card']} (claimed {card['claimed_at']}; its subagent is running. Dispatch it again only if that subagent returned without finishing)")
+        else:
+            print(f"Card: {card['card']}")
+            print(f"Dispatch: run the {card['skill'] or 'named'} skill with this prompt and nothing else: \"Run `python -m core card {card['card']}` and follow it. Return only the one line it asks for.\"")
+        print("Then: " + card["then"])
+        return
     if card["commands"]:
         print("Do:")
     for index, command in enumerate(card["commands"], 1):
@@ -922,7 +1064,8 @@ def handle_next(args: argparse.Namespace) -> int:
         print(json.dumps(cards if many else cards[0], indent=2))
         return 0
     if many:
-        print(f"# {len(cards)} cards. Dispatch every subagent card at once in the background; the main agent card is yours.\n")
+        running = sum(bool(card["claimed_at"]) for card in cards)
+        print(f"# {len(cards)} cards, {running} already running. Dispatch every other subagent card at once in the background with its Dispatch line; the main agent card is yours.\n")
     for index, card in enumerate(cards):
         if index:
             print("\n---\n")

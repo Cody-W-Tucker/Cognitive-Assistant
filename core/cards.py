@@ -1,0 +1,84 @@
+"""Subagent cards kept under CA home, so the main agent dispatches an ID instead of a prompt."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import uuid
+from pathlib import Path
+from typing import Any
+
+from core import paths
+
+
+def cards_dir() -> Path:
+    return paths.ca_home() / "cards"
+
+
+def card_id(key: str) -> str:
+    return hashlib.sha256(key.encode()).hexdigest()[:12]
+
+
+def _path(identifier: str) -> Path:
+    return cards_dir() / f"{identifier}.json"
+
+
+def load(identifier: str) -> dict[str, Any] | None:
+    try:
+        row = json.loads(_path(identifier).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return row if isinstance(row, dict) else None
+
+
+def _body(row: dict[str, Any]) -> str:
+    lines = []
+    if row["author"]:
+        lines += [f"Author: {row['author']}", "Set `author` to this value on every record you add.", ""]
+    if row["commands"]:
+        lines.append("Commands:")
+        lines += [f"{index}. `{command}`" for index, command in enumerate(row["commands"], 1)]
+        lines.append("")
+    lines.append(row["prompt"])
+    return "\n".join(lines)
+
+
+def issue(key: str, skill: str, profile: str, commands: list[str], prompt: str, recording: bool) -> dict[str, Any]:
+    """Write the card for `key`, keeping its author once issued and its content once claimed."""
+    identifier = card_id(key)
+    with paths.ledger_lock(cards_dir() / "cards"):
+        existing = load(identifier)
+        if existing is not None and existing.get("claimed_at"):
+            return existing
+        author = existing["author"] if existing is not None else (f"dispatch-{uuid.uuid4()}" if recording else "")
+        row = {
+            "id": identifier, "key": key, "skill": skill, "profile": profile, "author": author,
+            "commands": [command.replace("<your author>", author) for command in commands] if author else commands,
+            "prompt": prompt,
+            "issued_at": existing["issued_at"] if existing is not None else paths.utc_now(),
+            "claimed_at": None,
+        }
+        paths.atomic_write(_path(identifier), json.dumps(row, indent=2) + "\n")
+    return row
+
+
+def claim(identifier: str) -> str:
+    with paths.ledger_lock(cards_dir() / "cards"):
+        row = load(identifier)
+        if row is None:
+            raise ValueError(f"unknown card: {identifier}")
+        if not row.get("claimed_at"):
+            row["claimed_at"] = paths.utc_now()
+            paths.atomic_write(_path(identifier), json.dumps(row, indent=2) + "\n")
+    return _body(row)
+
+
+def add_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
+    parser = subparsers.add_parser("card", help="Print a subagent card by ID and mark it claimed.")
+    parser.add_argument("id")
+    parser.set_defaults(func=handle_card)
+
+
+def handle_card(args: argparse.Namespace) -> None:
+    print(claim(args.id))

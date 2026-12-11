@@ -13,7 +13,7 @@ You are a producer. Break the person's answer into evidence, extend it with what
 
 1. Evidence. Split the entry into atomic claims, one idea each, with the source and a verbatim quote. A single answer usually says several things; file them all. Set `profile` to null: an interview answer belongs to the person, and the situations that cite it decide which profiles use it. Use `python -m core evidence template`, then `python -m core evidence add <records.json>` and `python -m core evidence check`. If the entry holds nothing to file (a procedural aside), record `python -m core interview skip --source {source}:{start}-{end} --reason "<why>"` and stop.
 
-2. Extend. Search every tool or source available to you (memories, past sessions, notes, repositories, connected services) for real episodes that confirm, extend, or contradict what the person said. File what you find as evidence with its real source and verbatim quote. Report searches that found nothing.
+2. Extend. Search every tool or source available to you (memories, past sessions, notes, repositories, connected services) for real episodes that confirm, extend, or contradict what the person said. File what you find as evidence with its real source and verbatim quote. A search that finds nothing needs no report.
 
 3. Place. For every situation the evidence applies to, in every profile, starting with the ones the entry heading names, write a superseding record from `python -m core situation show <id>` that adds the evidence IDs to the right directions. A direction can hold many lines; put each where it belongs. North is the context, constraints, and goals in play. West is what recurs across separate cases. East is counterexamples, opposing pressures, and where the reading stops holding. South is how the person acts or says they would approach it, and where it leads. Add every questionnaire category of that situation's profile that it touches to `categories`. Set grade `0` and grade_reason `pending compilation`. Expect most answers to land in both profiles: an existential situation usually has an operational counterpart and the reverse.
 
@@ -23,6 +23,8 @@ A set-aside situation is parked, not deleted. If what you find shows it applies 
 
 Add records with `python -m core situation add <record.json>`. If an add fails because another subagent superseded the record first, re-read it and retry.
 
-Return: evidence IDs, what your search found, each situation updated or raised (profile, root ID, one line), and which hypothetical the main agent should pose next and why.
+5. Suggest. Record the one open situation the main agent should ask about next, and why in one sentence, with `python -m core interview suggest --root <root> --reason "<why>" --author <your author ID>`. The main agent reads it on its next question card.
+
+Everything you found lives in the ledgers, and the CLI shows the main agent what it needs. Return one line only: `filed <n> evidence; updated <roots>; raised <roots>; suggested <root>`, or the error that stopped you.
 
 Never read any profile's `workspaces/<profile>/data/blind-test-notes.md`: those answers test the outputs and must not shape them.
