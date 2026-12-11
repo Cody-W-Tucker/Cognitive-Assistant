@@ -5,7 +5,7 @@ interface as `ca`. Runtime ledgers and compile runs live under `$CA_HOME`.
 
 ## Doctor
 
-`doctor [--stage interview|evidence|situations|compile|skills] [--profile P] [--json] [--stamp]`
+`doctor [--stage interview|evidence|situations|compile|skills] [--profile P] [--json] [--stamp [--write]]`
 
 Stages are process gates. Overall mode reports every gate, current stage, corrupt evidence/situation
 ledger line counts, and the compile stamp.
