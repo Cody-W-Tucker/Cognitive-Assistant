@@ -3,7 +3,8 @@
 
 The checkout (or package) carries the bootstrap artifacts: skills under
 ``workspaces/skills/<group>/<slug>/SKILL.md`` and the alignment layer (SOUL,
-interaction posture, alignment spec). Per-profile paths live on
+interaction posture, alignment spec) and the shared interview notes, which
+every profile reads. Per-profile paths live on
 ``core.config.LayerProfile``. Runtime state lives under CA home, which
 ``$CA_HOME`` overrides.
 """
@@ -31,6 +32,9 @@ ALIGNMENT_ARTIFACTS_DIR = REPO_ROOT / "workspaces" / "alignment" / "artifacts"
 BOOTSTRAP_SOUL_PATH = ALIGNMENT_ARTIFACTS_DIR / "SOUL.md"
 INTERACTION_POSTURE_PATH = ALIGNMENT_ARTIFACTS_DIR / "INTERACTION_POSTURE.md"
 ALIGNMENT_SPEC_PATH = ALIGNMENT_ARTIFACTS_DIR / "alignment_spec.md"
+# One interview feeds every profile: its answers are filed into each profile's situations.
+INTERVIEW_NOTES_SOURCE = "workspaces/interview/data/persona-interview-notes.md"
+INTERVIEW_NOTES_PATH = REPO_ROOT / INTERVIEW_NOTES_SOURCE
 
 
 def ca_home() -> Path:
