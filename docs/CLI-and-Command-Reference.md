@@ -17,25 +17,49 @@ line points to `python -m core next`. Thresholds are constants in
 artifacts and writes one current stamp as the last line (missing files are
 skipped with a notice).
 
-Interview coverage is append-only at `$CA_HOME/ledger/interview-coverage.jsonl`:
+Interview commands:
 
-- `interview rows --profile P` lists stable row IDs, category, goal, and element.
-- `interview answered --profile P --source NOTES:A-B --row ID [--row ID ...]`
-  records every questionnaire row substantively answered by an entry.
-- `interview answered --profile P --source NOTES:A-B --none --reason "WHY"`
-  records that an entry (skip, refusal, procedural aside) answers no row;
-  mutually exclusive with `--row`. A none record clears the entry without evidence.
+- `interview seeds --profile P` lists the questionnaire categories, with their
+  goals and questions, that seed situations. The questionnaire is a seed, not
+  a checklist; nothing records which question an answer covered.
+- `interview skip --profile P --source NOTES:A-B --reason "WHY"` marks a notes
+  entry that holds nothing to file (a procedural aside), at
+  `$CA_HOME/ledger/interview-skips.jsonl`.
+
+An interview entry is filed once evidence cites it or it is skipped.
 
 ## Next step
 
-`next [--profile P] [--stage S] [--json]` prints a deterministic step card with
-commands, the responsible agent, and an expanded prompt when needed. Repeat
-`next` after completing the card. `--json` returns the same card fields as JSON.
+`next [--profile P] [--stage S] [--predict ROOT] [--viability] [--json]` prints
+a deterministic step card with commands, the responsible agent, and an
+expanded prompt when needed. Repeat `next` after completing the card. `--json`
+returns the same card fields as JSON. Without `--profile`, the evidence and
+situations stages pick the first profile whose gate fails, and every card's
+`Then` names that profile. Evidence, situation-compass, and
+situation-predict cards carry a fresh `author` ID (`dispatch-<uuid>`), also
+prepended to the prompt; the subagent sets it on every record it adds.
+
+- `next --stage interview` returns the main agent's pose-a-hypothetical card.
+- `next --predict ROOT` returns the predictor card for a hypothetical
+  situation; the main agent dispatches it in the background while posing the
+  hypothetical.
+- `next --viability` returns the viability verifier card; the main agent
+  decides when to call it.
+
+Card order for a profile: the newest notes entry awaiting filing gets the
+evidence card; a prediction whose answer entry is filed gets the main agent's
+comparison card; a situation awaiting compile gets the compass-compile card;
+questionnaire categories that no situation (set-aside ones included) names get
+the seed card; a current `viable`
+verdict gets the situations gate; otherwise the main agent gets the
+pose-a-hypothetical card. Compile cards start with `compile prepare` whenever
+the latest run predates the current viable verdict.
 
 ## Evidence
 
 - `evidence template`
 - `evidence add [FILE|-]` accepts one JSON object or a list; stdin is default.
+  New records require `author`.
 - `evidence list [--profile P] [--unlinked] [--json]`
 - `evidence show ID`
 - `evidence check [ID ...]`
@@ -49,7 +73,7 @@ current claims are rejected; revisions use `supersedes`.
 
 - `situation template`
 - `situation add [FILE|-]`
-- `situation list [--min-grade G] [--profile P] [--json]`
+- `situation list [--min-grade G] [--profile P] [--state S] [--json]`
 - `situation show ID`
 - `situation handoff [--min-grade G] [--limit N] [--profile P] [--output FILE]`
 
@@ -65,6 +89,69 @@ quote; IDs missing from current evidence expand to a
 `missing_from_current_evidence` marker instead and must be re-grounded in
 current IDs. Handoff includes the recorded grade reason.
 
+New records require `author`, a `profile`, a `hypothetical` (the "how would
+you approach this?" question for the person) unless set aside, and
+`categories` naming at least one questionnaire category of that profile.
+`set_aside` holds a verifier's reason. A situation's stable identity is its
+`root`: the first record of its supersedes chain, shown by `situation list`.
+The CLI reports each current situation's state from recorded fields:
+
+- `set aside`.
+- `awaiting compile`: a draft with evidence, a record citing superseded
+  evidence, a record without a hypothetical, or a compiled record with a
+  direction still `needs research`.
+- `settled`: compiled at grade 2 or higher with every direction `found` or
+  `none found`, and the latest non-void check for its root `matched` a
+  prediction of the record's current hypothetical.
+- `hypothetical`: everything else; it needs the person's answer.
+
+At add time the CLI enforces:
+
+- A graded or set-aside record supersedes the record it verifies. Its
+  `author` appears nowhere in that record's supersedes chain, filed none of the
+  evidence it cites, and made no prediction for the situation.
+- A record cannot supersede another profile's situation.
+- A compiled record sets every direction `found` or `none found`.
+- A set-aside record has grade 0 and a non-pending `grade_reason`.
+
+These checks compare recorded author IDs; separation of producers and
+verifiers rests on each card issuing a fresh ID.
+
+## Predictions
+
+- `prediction template`
+- `prediction add [FILE|-]`: a predictor's `profile`, `situation` (ID or
+  root), `prediction`, and `author`. The situation must not be settled or set
+  aside and must have no unchecked prediction; the main agent cannot predict.
+  The CLI records how many lines the notes held when the prediction was made.
+- `prediction check ID [--source NOTES:A-B] --verdict matched|missed|void --learning TEXT`:
+  the main agent's comparison with the person's answer. `matched` and `missed`
+  require an entry that starts after the notes as they stood at prediction time
+  and whose heading names the situation root; otherwise record `void`, which
+  closes the prediction without counting. Pass `--source` for the answered entry;
+  omit it when the person never answered this hypothetical. The comparison card only
+  offers such later entries.
+- `prediction list [--profile P] [--json]`
+
+Predictions and checks are append-only at `$CA_HOME/ledger/predictions.jsonl`.
+A prediction is matched when it was directionally true; learnings appear on
+the next pose, predictor, and compile cards.
+
+## Viability
+
+- `viability template`
+- `viability add [FILE|-]`
+- `viability show --profile P [--json]`
+
+Verdicts are append-only at `$CA_HOME/ledger/viability.jsonl`: `profile`,
+`verdict` (`viable` or `not_yet`), `reason`, `gaps` (required for `not_yet`),
+and `author`. The CLI stamps a fingerprint of the profile's current evidence,
+situations, and prediction records; a verdict is current only while that
+fingerprint matches. Add rejects the main agent and any author who produced the
+profile's evidence, situations, or predictions, and rejects `viable` unless at
+least one situation is settled, none is awaiting compile, and no answered
+prediction awaits comparison.
+
 ## Compile and alignment
 
 - `compile prepare --profile P`
@@ -72,7 +159,10 @@ current IDs. Handoff includes the recorded grade reason.
 - `alignment-spec skeleton [--output FILE]`
 - `alignment-spec build --cues FILE`
 
-Prepare writes `draft-prompt.md` in a new `$CA_HOME/compile/P/<run-id>/`.
+Prepare requires a current `viable` verdict and writes `draft-prompt.md` in a
+new `$CA_HOME/compile/P/<run-id>/`, grouping each settled situation under the
+questionnaire categories it names and listing other evidence separately. The compile gate accepts only a run
+prepared after that verdict.
 Add at least three `candidate-<label>.md` files there before synthesis.
 Alignment skeleton creates editable cue JSON; build validates all ten cues and
 writes the stamped alignment spec.

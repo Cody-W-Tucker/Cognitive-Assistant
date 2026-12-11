@@ -17,7 +17,7 @@ def ledger_path() -> Path:
     return paths.ca_home() / "ledger" / "evidence.jsonl"
 
 def template() -> dict[str, Any]:
-    return {"profile": None, "claim": "", "source": "", "quote": "", "model": ""}
+    return {"profile": None, "claim": "", "source": "", "quote": "", "author": "", "model": ""}
 
 def _stored_record(row: dict[str, Any]) -> dict[str, Any]:
     validate(row)
@@ -88,8 +88,9 @@ def validate(record: Any) -> dict[str, Any]:
     for key in ("source", "quote"):
         if not isinstance(record.get(key), str) or not record[key].strip():
             raise ValueError(f"{key} must be a non-empty string")
-    if "model" in record and (not isinstance(record["model"], str) or not record["model"].strip()):
-        raise ValueError("model must be a non-empty string")
+    for key in ("model", "author"):
+        if key in record and (not isinstance(record[key], str) or not record[key].strip()):
+            raise ValueError(f"{key} must be a non-empty string")
     if "supersedes" in record and (
         not isinstance(record["supersedes"], str) or not record["supersedes"].strip()
     ):
@@ -101,6 +102,8 @@ def add(record: Any) -> list[dict[str, Any]]:
     validated: list[tuple[dict[str, Any], bool]] = []
     for value in inputs:
         row = validate(value)
+        if "author" not in row:
+            raise ValueError("new evidence requires author")
         validated.append((row, verify(row["source"], row["quote"])))
     with paths.ledger_lock(ledger_path()):
         current = current_records()

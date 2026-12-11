@@ -20,6 +20,6 @@ workspaces/
 
 Operational tool skills are delivered at `workspaces/skills/tools/<tool>/SKILL.md`. Runtime situation records live separately at `$CA_HOME/ledger/`; `CA_HOME` defaults under `$XDG_DATA_HOME/cognitive-assistant`.
 
-Interview notes at `workspaces/<profile>/data/persona-interview-notes.md` are a sequence of entries, each beginning with a `## ` heading. Optional `### Follow-up` subsections belong to the surrounding entry. An entry is complete when evidence overlaps it and the coverage ledger records the questionnaire rows it substantively answered, or when the coverage ledger records an explicit `--none` entry for it (skip, refusal, or procedural aside, which needs no evidence).
+Interview notes at `workspaces/<profile>/data/persona-interview-notes.md` are a sequence of entries, each beginning with a `## ` heading that names the situation root the hypothetical was about. Optional `### Follow-up` subsections belong to the surrounding entry. An entry is filed when evidence cites it, or when `interview skip` records that it holds nothing to file.
 
 Use `python -m core doctor` to see missing or stale outputs and the next process gate. See [Situations and Compass](Situations-and-Compass.md).

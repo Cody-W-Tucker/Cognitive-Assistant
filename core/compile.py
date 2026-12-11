@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import re
 import uuid
 from pathlib import Path
@@ -12,65 +11,55 @@ from typing import Any
 from core import paths
 from core.config import get_profile, list_profiles
 from core.evidence import current_records
-from core.situations import DIRECTIONS, current_records as current_situations, grade, stale_evidence_ids
+from core.interview import seeds
+from core.predictions import matched_roots
+from core.situations import DIRECTIONS, current_records as current_situations, grade, state
+from core.viability import current as current_viability
 
 ENSEMBLE_MIN = 3
 
+def _situation_block(situation: dict[str, Any], by_id: dict[str, dict[str, Any]]) -> str:
+    lines = [f"### {situation['summary']} (grade {grade(situation)})", f"Translation: {situation['translation']}"]
+    for direction in DIRECTIONS:
+        lines.append(f"{direction.title()}: {situation['compass'][direction]['findings']}")
+        lines.extend(
+            f"- [{direction}] {by_id[item]['claim']}: {by_id[item]['quote']}"
+            for item in situation["compass"][direction]["evidence"] if item in by_id
+        )
+    return "\n".join(lines)
+
+
 def prepare(profile_name: str) -> Path:
     profile = get_profile(profile_name)
-    run = paths.ca_home() / "compile" / profile_name / str(uuid.uuid4())
-    run.mkdir(parents=True)
-    categories: dict[str, str] = {}
-    try:
-        with profile.questions_csv.open(encoding="utf-8", newline="") as handle:
-            try:
-                reader = csv.DictReader(handle)
-                for row in reader:
-                    category = next((v for k, v in row.items() if isinstance(k, str) and k.casefold() == "category"), "")
-                    if category:
-                        text = " ".join(value for value in row.values() if isinstance(value, str) and value)
-                        categories[category] = f"{categories[category]} {text}" if category in categories else text
-            except csv.Error as error:
-                raise ValueError(f"malformed questions csv: {error}") from error
-    except OSError:
-        pass
-    categorized: dict[str, list[str]] = {name: [] for name in categories}
-
-    def place(text: str) -> str:
-        words = set(re.findall(r"[a-z]{4,}", text.casefold()))
-        stop = {"that", "with", "from", "this", "what", "when", "they", "their", "about", "your"}
-        words -= stop
-        scores = {name: len(words & set(re.findall(r"[a-z]{4,}", context.casefold())) - stop) for name, context in categories.items()}
-        best = max(scores, key=scores.get) if scores else "Unplaced"
-        return best if scores.get(best, 0) else "Unplaced"
-
-    evidence = current_records()
-    evidence.sort(key=lambda row: (not row.get("verified", False), row.get("created_at", "")))
-    for row in evidence:
-        if row.get("profile") not in (None, profile_name):
-            continue
-        target = place(row["claim"] + " " + row["quote"])
-        categorized.setdefault(target, []).append(f"- Claim: {row['claim']}\n  Source: {row['source']}\n  Quote: {row['quote']}")
+    if (current_viability(profile_name) or {}).get("verdict") != "viable":
+        raise ValueError(f"{profile_name} has no current viable verdict; run `python -m core next`")
+    material = seeds(profile_name)
+    evidence = [row for row in current_records() if row.get("profile") in (None, profile_name)]
     by_id = {row["id"]: row for row in evidence}
     known = set(by_id)
-    for situation in current_situations():
-        if situation.get("profile") not in (None, profile_name) or grade(situation) < 2 or stale_evidence_ids(situation, known):
-            continue
-        for direction in DIRECTIONS:
-            for evidence_id in situation["compass"][direction]["evidence"]:
-                row = by_id.get(evidence_id)
-                if row:
-                    target = place(row["claim"] + " " + row["quote"])
-                    categorized.setdefault(target, []).append(f"- [{direction}] {row['claim']}: {row['quote']}")
-    categorized.setdefault("Unplaced", [])
-    context = "\n\n".join(
-        f"## {category}\n\n{categories.get(category, 'Claims and quotes not deterministically placed in a questionnaire category.')}\n\n"
-        + ("\n".join(items) if items else "(No evidence placed.)")
-        for category, items in categorized.items()
-    )
-    prompt = profile.prompt("initial_template.md").replace("{context}", context)
+    matched = matched_roots()
+    settled = [
+        row for row in current_situations()
+        if row.get("profile") == profile_name and state(row, known, matched) == "settled"
+    ]
+    placed: dict[str, list[str]] = {category: [] for category in material}
+    cited: set[str] = set()
+    for situation in settled:
+        block = _situation_block(situation, by_id)
+        for category in situation.get("categories", []):
+            placed.setdefault(category, []).append(block)
+        cited.update(item for direction in DIRECTIONS for item in situation["compass"][direction]["evidence"])
+    sections = [
+        f"## {category}\n\n" + "\n".join(f"- {line}" for line in material.get(category, [])) + "\n\n"
+        + ("\n\n".join(blocks) if blocks else "(No settled situation.)")
+        for category, blocks in placed.items()
+    ]
+    other = [f"- Claim: {row['claim']}\n  Source: {row['source']}\n  Quote: {row['quote']}" for row in evidence if row["id"] not in cited]
+    sections.append("## Evidence outside settled situations\n\n" + ("\n".join(other) or "(none)"))
+    run = paths.ca_home() / "compile" / profile_name / str(uuid.uuid4())
+    run.mkdir(parents=True)
     target = run / "draft-prompt.md"
-    target.write_text(prompt, encoding="utf-8")
+    target.write_text(profile.prompt("initial_template.md").replace("{context}", "\n\n".join(sections)), encoding="utf-8")
     print(run)
     return run
 

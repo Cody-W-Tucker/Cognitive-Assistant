@@ -1,6 +1,6 @@
 # Interview topic bank
 
-Use these as follow-ups to the combined category question composed per `interview.md` from the designed questions in `profiles/<profile>/questions.csv`. Pick the follow-up that ties the person's answer to a recent concrete example. The compile stage finds the strengths in what they describe.
+Use these as follow-ups to the hypothetical posed per `interview.md`. Pick the follow-up that ties the person's answer to a recent concrete example. Record answers in `### Follow-up` subsections inside the entry.
 
 ## Translation of the person's words
 

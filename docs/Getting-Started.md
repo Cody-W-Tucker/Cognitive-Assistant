@@ -33,7 +33,14 @@ Drive the observable workflows with disposable state:
 - Evidence and situation ledgers: use `evidence template/add/list/check` and
   `situation template/add/list/show/handoff`; malformed or unverified local
   quotes are handled as specified in the [CLI reference](CLI-and-Command-Reference.md).
-- Compile ensemble: `compile prepare --profile P` writes a draft prompt;
+- Discovery loop: a fresh profile gets the seed card; seeded situations are
+  hypothetical and give the main agent the pose card; `next --predict ROOT`
+  gives the predictor card; a filed answer gets the evidence card, then the
+  comparison card; a compiler whose author wrote any record in the chain is
+  rejected; grade 2 plus a matched prediction settles a situation; and
+  `next --viability` gives a verdict that goes stale when evidence,
+  situations, or predictions change.
+- Compile ensemble: with a current `viable` verdict, `compile prepare --profile P` writes a draft prompt;
   provide at least three candidates and run `compile synthesize`.
 - Alignment spec: create cues with `alignment-spec skeleton`, then validate and
   render with `alignment-spec build --cues FILE`.

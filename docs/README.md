@@ -20,5 +20,8 @@ Start with [Overview](Overview.md), then [Getting Started](Getting-Started.md).
 | [Situations and Compass](Situations-and-Compass.md) | Evidence schema, semantic grades and handoff |
 | [Nix Packaging](Nix-Packaging-and-Distribution.md) | Flake outputs and downstream use |
 
-Decisions: [Python runtime](decisions/python-runtime.md) and
-[harness-native design](decisions/harness-native.md).
+Decisions: [Python runtime](decisions/python-runtime.md),
+[harness-native design](decisions/harness-native.md),
+[interview row coverage](decisions/interview-row-coverage.md),
+[semantic compass grading](decisions/semantic-compass-grading.md), and
+[interview and situation discovery loop](decisions/interview-situation-loop.md).

@@ -20,12 +20,21 @@ human-invoked skills must also set `disable-model-invocation: true`. Optional
 
 ## Loop skills
 
-- `persona-workflow`: main-agent orchestrator and stage gate owner.
-- `persona-interview`: main agent interviews the person and records resumable
-  notes; compilation writes `human_profile.md`.
-- `persona-evidence`: bounded subagent creates atomic, cited evidence.
-- `situation-compass`: direction subagents gather evidence; a separate
-  compass-compile subagent semantically checks and grades the compass.
+- `persona-workflow`: main-agent orchestrator and stage gate owner; states
+  when to use a subagent (every producing, predicting, and verifying step) and
+  when not to (talking to the person, comparing predictions with answers,
+  deciding when to check viability, deterministic CLI commands).
+- `persona-interview`: main agent poses hypothetical situations, seeded by the
+  questionnaire categories, and records resumable notes; compilation writes
+  `human_profile.md`.
+- `persona-evidence`: background producer subagent splits an answer into
+  evidence, extends it from memories and past sessions, places it in
+  situations, and raises new ones.
+- `situation-predict`: background subagent predicts the person's answer to a
+  hypothetical before seeing it.
+- `situation-compass`: seeds situations from questionnaire categories; verifier
+  subagents compile and grade each compass or set it aside, and record the
+  viability verdict.
 - `persona-compile`: ensemble compile subagent creates profile and alignment
   artifacts.
 - `skill-enhance`: bounded subagent proposes a validated revision to one

@@ -26,7 +26,7 @@ diffs shipped skills, and gates stages through `doctor`. Situations below grade
 - `workspaces/<profile>/`: delivered artifacts and gitignored local data.
 - `workspaces/skills/`: shipped skills.
 - `workspaces/alignment/artifacts/`: compiled shared artifacts.
-- `$CA_HOME/ledger/`: append-only evidence and situation records; compile run inputs.
+- `$CA_HOME/ledger/`: append-only ledgers (see [Situations and Compass](Situations-and-Compass.md)); compile run inputs.
 - `checks/`: project checks.
 
 See [Getting Started](Getting-Started.md) for the agent workflow.
