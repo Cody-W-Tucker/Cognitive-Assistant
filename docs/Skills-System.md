@@ -21,21 +21,22 @@ human-invoked skills must also set `disable-model-invocation: true`. Optional
 ## Loop skills
 
 - `persona-workflow`: main-agent orchestrator and stage gate owner; states
-  when to use a subagent (every producing, predicting, and verifying step) and
-  when not to (talking to the person, comparing predictions with answers,
-  deciding when to check viability, deterministic CLI commands).
-- `persona-interview`: main agent poses hypothetical situations from every
-  profile, seeded by the questionnaire categories, and records resumable
-  notes in one shared interview that feeds every profile; compilation writes
+  when to use a subagent (every producing, predicting, comparing, and
+  verifying step) and when not to (talking to the person, deciding when to
+  check viability, deterministic CLI commands).
+- `persona-interview`: main agent poses questions that each test several
+  hypothetical situations across profiles, seeded by the questionnaire
+  categories, dispatches each wave of background cards at once, and records
+  resumable notes in one shared interview that feeds every profile; compilation writes
   `human_profile.md`.
 - `persona-evidence`: background producer subagent splits an answer into
   evidence, extends it from memories and past sessions, places it in
   situations, and raises new ones.
-- `situation-predict`: background subagent predicts the person's answer to a
-  hypothetical before seeing it.
+- `situation-predict`: background subagent predicts the person's answer for
+  one situation a posed question tests, before seeing it.
 - `situation-compass`: seeds situations from questionnaire categories; verifier
-  subagents compile and grade each compass or set it aside, and record the
-  viability verdict.
+  subagents compare predictions with an answer, compile and grade each compass
+  or set it aside, and record the viability verdict.
 - `blind-test`: case writer, blind predictors (compiled outputs only, or a
   control with no knowledge of the person), and blind judge for the final
   validate stage.

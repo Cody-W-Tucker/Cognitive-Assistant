@@ -1,6 +1,9 @@
 Profile: {profile}
 Situation root: {root}
-Hypothetical being posed to the person: {hypothetical}
+Situation hypothetical: {hypothetical}
+Question being posed to the person: {question}
+
+The posed question may test several situations at once; other predictors are predicting the others in parallel. Predict only what this situation's hypothetical asks, as the person would answer it inside the posed question.
 
 Situation and its evidence:
 {situation}

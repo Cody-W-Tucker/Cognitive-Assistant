@@ -118,6 +118,7 @@ def _card(
 ) -> dict[str, Any]:
     """Build a card; ``profile`` None means the profile `next` resolved, "" a card shared by every profile."""
     author = f"dispatch-{uuid.uuid4()}" if skill in RECORDING_SKILLS else ""
+    commands = [command.replace("<your author>", author) for command in commands] if author else commands
     if author and prompt is not None:
         prompt = f"Author: {author}\nSet `author` to this value on every record you add.\n\n{prompt}"
     return {
@@ -248,15 +249,15 @@ def _ask_card() -> dict[str, Any]:
         "interview",
         "pose a hypothetical",
         "main agent",
-        ["python -m core next --predict <situation-root>"],
+        ["python -m core next --predict <situation-root> [<situation-root> ...] --question \"<the question>\""],
         prompt,
-        "append the entry, then run `python -m core next`",
+        "append the entry, then run `python -m core next --wave`",
         "persona-interview",
         "",
     )
 
 
-def _predict_card(root: str) -> dict[str, Any]:
+def _predict_card(root: str, question: str = "") -> dict[str, Any]:
     states = {row["root"]: (row, value) for name in list_profiles() for row, value in _states(name)}
     if root not in states:
         raise ValueError(f"no current situation with root {root}")
@@ -271,6 +272,7 @@ def _predict_card(root: str) -> dict[str, Any]:
     }
     prompt = _prompt(
         "predict.md", profile=name, root=root, hypothetical=row["hypothetical"],
+        question=question or row["hypothetical"],
         situation=json.dumps({**row, "compass": {d: {**row["compass"][d], "evidence": expanded[d]} for d in DIRECTIONS}}, indent=2),
         history="\n".join(_history(root)) or "(none)",
     )
@@ -280,7 +282,7 @@ def _predict_card(root: str) -> dict[str, Any]:
         "subagent running situation-predict",
         ["python -m core prediction template", "python -m core prediction add <prediction.json>"],
         prompt,
-        "pose the hypothetical to the person while this runs in the background",
+        "pose the question to the person while every predictor runs in the background",
         "situation-predict",
         name,
     )
@@ -290,33 +292,49 @@ def _answer_entry(prediction: dict[str, Any]) -> tuple[int, int] | None:
     loaded = _note_lines()
     if loaded is None:
         return None
-    pending = _uncovered_ranges()
-    used = {row["check"]["source"] for row in predictions() if row["check"]}
+    used = {row["check"]["source"] for row in predictions() if row["check"] and row["situation"] == prediction["situation"]}
     notes = paths.INTERVIEW_NOTES_SOURCE
     entries = [
         entry for entry in _entry_ranges(loaded[1])
         if entry[0] > prediction.get("notes_lines", 0)
-        and prediction["situation"] in loaded[1][entry[0] - 1] and entry not in pending
+        and prediction["situation"] in loaded[1][entry[0] - 1]
         and f"{notes}:{entry[0]}-{entry[1]}" not in used
     ]
     return entries[-1] if entries else None
 
 
-def _compare_card(prediction: dict[str, Any], entry: tuple[int, int]) -> dict[str, Any]:
+def _answered() -> dict[tuple[int, int], list[dict[str, Any]]]:
+    found: dict[tuple[int, int], list[dict[str, Any]]] = {}
+    for prediction in predictions():
+        if prediction["check"] is None:
+            entry = _answer_entry(prediction)
+            if entry is not None:
+                found.setdefault(entry, []).append(prediction)
+    return found
+
+
+def _compare_card(entry: tuple[int, int], rows: list[dict[str, Any]]) -> dict[str, Any]:
     source = f"{paths.INTERVIEW_NOTES_SOURCE}:{entry[0]}-{entry[1]}"
-    prompt = _prompt(
-        "compare.md", hypothetical=prediction["hypothetical"],
-        prediction=prediction["prediction"], answer=_entry_text(entry),
-        history="\n".join(_history(prediction["situation"])) or "(none)",
+    listing = "\n\n".join(
+        f"### Prediction {row['id']} ({row['profile']}, situation {row['situation']})\n"
+        f"Situation hypothetical: {row['hypothetical']}\n"
+        f"Prediction (recorded before the answer):\n{row['prediction']}\n"
+        f"Earlier checks for this situation:\n" + ("\n".join(_history(row["situation"])) or "(none)")
+        for row in rows
     )
+    prompt = _prompt("compare.md", answer=_entry_text(entry), predictions=listing)
     return _card(
         "situations",
-        "compare prediction with the answer",
-        "main agent",
-        [f"python -m core prediction check {prediction['id']} --source {source} --verdict <matched|missed|void> --learning \"<what the answer taught>\""],
+        "compare predictions with the answer",
+        "subagent running situation-compass",
+        [
+            f"python -m core prediction check {row['id']} --source {source} --author <your author> --verdict <matched|missed|void> --learning \"<what the answer taught>\""
+            for row in rows
+        ],
         prompt,
         "run `python -m core next`",
-        profile="",
+        "situation-compass",
+        "",
     )
 
 
@@ -339,36 +357,35 @@ def _seed_card(name: str, categories: list[str]) -> dict[str, Any]:
     )
 
 
-def _seed_step() -> dict[str, Any] | None:
-    for name in list_profiles():
-        unseeded = _unseeded(name)
-        if unseeded:
-            return _seed_card(name, unseeded)
-    return None
+def _seed_cards() -> list[dict[str, Any]]:
+    return [_seed_card(name, unseeded) for name in list_profiles() if (unseeded := _unseeded(name))]
 
 
 def _evidence_step(_name: str = "") -> dict[str, Any]:
     ranges = _uncovered_ranges()
     if ranges:
         return _evidence_card(ranges[-1])
-    return _seed_step() or _ask_card()
+    return next(iter(_seed_cards()), None) or _ask_card()
+
+
+def _wave() -> list[dict[str, Any]]:
+    """Every discovery card that can run now, in parallel, whichever profile it belongs to."""
+    cards = [_evidence_card(entry) for entry in _uncovered_ranges()]
+    answered = _answered()
+    cards.extend(_compare_card(entry, rows) for entry, rows in answered.items())
+    if cards:
+        return cards
+    for name in list_profiles():
+        evidence = [row for row in evidence_records() if _mine(row, name)]
+        cards.extend(
+            _compass_compile_card(name, row, evidence)
+            for row, value in _states(name) if value == "awaiting compile"
+        )
+    return cards + _seed_cards()
 
 
 def _discovery_step() -> dict[str, Any] | None:
-    """Shared interview-loop work, whichever profile it belongs to."""
-    ranges = _uncovered_ranges()
-    if ranges:
-        return _evidence_card(ranges[-1])
-    for prediction in predictions():
-        if prediction["check"] is None:
-            entry = _answer_entry(prediction)
-            if entry is not None:
-                return _compare_card(prediction, entry)
-    for name in list_profiles():
-        waiting = next((row for row, value in _states(name) if value == "awaiting compile"), None)
-        if waiting is not None:
-            return _compass_compile_card(name, waiting, [row for row in evidence_records() if _mine(row, name)])
-    return _seed_step()
+    return next(iter(_wave()), None)
 
 
 def _evidence_listing(rows: list[dict[str, Any]]) -> str:
@@ -814,22 +831,7 @@ def _profile_for_stage(stage: str, requested: str | None) -> str:
     return list_profiles()[0]
 
 
-def next_step(
-    profile_name: str | None = None, requested_stage: str | None = None,
-    predict: str | None = None, viability: bool = False,
-) -> dict[str, Any]:
-    rows = stage_results(profile_name)
-    current = next((row["stage"] for row in rows if not row["healthy"]), "complete")
-    stage = requested_stage or current
-    name = _profile_for_stage(stage, profile_name)
-    if predict:
-        card = _predict_card(predict)
-    elif viability:
-        card = _viability_card(name, [row for row in evidence_records() if _mine(row, name)])
-    elif requested_stage == "interview":
-        card = _ask_card()
-    else:
-        card = STAGE_STEPS[stage](name)
+def _finish(card: dict[str, Any], name: str) -> dict[str, Any]:
     if card["profile"] is None:
         card["profile"] = name
     if card["profile"]:
@@ -837,20 +839,47 @@ def next_step(
     return card
 
 
+def next_cards(
+    profile_name: str | None = None, requested_stage: str | None = None,
+    predict: list[str] | None = None, viability: bool = False,
+    wave: bool = False, question: str = "",
+) -> list[dict[str, Any]]:
+    rows = stage_results(profile_name)
+    current = next((row["stage"] for row in rows if not row["healthy"]), "complete")
+    stage = requested_stage or current
+    name = _profile_for_stage(stage, profile_name)
+    if predict:
+        cards = [_predict_card(root, question) for root in predict]
+    elif wave:
+        cards = [*_wave(), _ask_card()]
+    elif viability:
+        cards = [_viability_card(name, [row for row in evidence_records() if _mine(row, name)])]
+    elif requested_stage == "interview":
+        cards = [_ask_card()]
+    else:
+        cards = [STAGE_STEPS[stage](name)]
+    return [_finish(card, name) for card in cards]
+
+
+def next_step(
+    profile_name: str | None = None, requested_stage: str | None = None,
+    predict: str | None = None, viability: bool = False,
+) -> dict[str, Any]:
+    return next_cards(profile_name, requested_stage, [predict] if predict else None, viability)[0]
+
+
 def add_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
     parser = subparsers.add_parser("next", help="Print the next workflow step card.")
     parser.add_argument("--profile", choices=list_profiles())
     parser.add_argument("--stage", choices=(*STAGES, "complete"))
-    parser.add_argument("--predict", metavar="SITUATION_ROOT", help="Print the predictor card for a hypothetical situation.")
+    parser.add_argument("--predict", nargs="+", metavar="SITUATION_ROOT", help="Print one predictor card per situation the posed question tests.")
+    parser.add_argument("--question", default="", help="The question actually posed, when it tests several situations at once.")
+    parser.add_argument("--wave", action="store_true", help="Print every discovery card that can run in parallel now, then the next question.")
     parser.add_argument("--viability", action="store_true", help="Print the viability verifier card.")
     parser.add_argument("--json", action="store_true")
 
 
-def handle_next(args: argparse.Namespace) -> int:
-    card = next_step(args.profile, args.stage, args.predict, args.viability)
-    if args.json:
-        print(json.dumps(card, indent=2))
-        return 0
+def _print_card(card: dict[str, Any]) -> None:
     print(f"# Next: {card['stage']} - {card['step']}")
     print(f"Who: {card['who']}")
     if card["profile"]:
@@ -867,4 +896,21 @@ def handle_next(args: argparse.Namespace) -> int:
         print("Prompt:")
         print(card["prompt"])
     print("Then: " + card["then"])
+
+
+def handle_next(args: argparse.Namespace) -> int:
+    many = bool(args.wave or (args.predict and len(args.predict) > 1))
+    try:
+        cards = next_cards(args.profile, args.stage, args.predict, args.viability, args.wave, args.question)
+    except ValueError as error:
+        raise SystemExit(f"next: {error}") from error
+    if args.json:
+        print(json.dumps(cards if many else cards[0], indent=2))
+        return 0
+    if many:
+        print(f"# {len(cards)} cards. Dispatch every subagent card at once in the background; the main agent card is yours.\n")
+    for index, card in enumerate(cards):
+        if index:
+            print("\n---\n")
+        _print_card(card)
     return 0

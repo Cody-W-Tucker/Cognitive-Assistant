@@ -35,10 +35,14 @@ Drive the observable workflows with disposable state:
   quotes are handled as specified in the [CLI reference](CLI-and-Command-Reference.md).
 - Discovery loop: a fresh profile gets the seed card; seeded situations are
   hypothetical and give the main agent the shared pose card listing every
-  profile's situations; `next --predict ROOT` gives the predictor card
-  without `--profile`; an answer appended to the shared notes gets the
-  shared evidence card, then the comparison card; a compiler whose author wrote any record in the chain is
-  rejected; grade 2 plus a matched prediction settles a situation; and
+  profile's situations; `next --predict ROOT ROOT --question TEXT` gives one
+  predictor card per root, each with its own author and the posed question,
+  without `--profile`; an answer appended to the shared notes under a heading
+  naming both roots makes `next --wave` print the shared evidence card and one
+  comparison card covering both predictions, ending with the pose card; a
+  check by the prediction's own author is rejected; a compiler whose author
+  wrote any record in the chain is rejected; grade 2 plus a matched
+  prediction settles a situation, so one answer can settle both; and
   `next --profile P --viability` gives a verdict that goes stale when evidence,
   situations, or predictions change.
 - Compile ensemble: with a current `viable` verdict, `compile prepare --profile P` writes a draft prompt;

@@ -64,22 +64,29 @@ seed situations; nobody tracks which question an answer covered.
 
 1. A seed subagent raises situations for categories that have none, each
    with a hypothetical question. These start in the `hypothetical` state.
-2. The main agent picks the hypothetical that would teach the most,
-   dispatches a predictor subagent in the background, and poses it to the
-   person. The predictor predicts the direction of the answer from the
-   ledgers and any source it can search, without seeing the answer.
-3. The main agent appends the answer under a heading naming the situation
-   root and dispatches an evidence subagent in the background, then poses the
-   next hypothetical. The evidence subagent splits the answer into atomic
+2. The main agent picks two to four open situations, across profiles, that
+   one concrete question can test, dispatches a predictor subagent per
+   situation in the background at once, and poses the question to the
+   person. Each predictor predicts the direction of the answer for its own
+   situation from the ledgers and any source it can search, without seeing
+   the answer.
+3. The main agent appends the answer under a heading naming every situation
+   root the question tested, runs `next --wave`, dispatches every card it
+   prints in the background at once, and poses the next question. The
+   evidence subagent splits the answer into atomic
    evidence, extends it from memories, past sessions, and other sources,
    places each line in the right direction of every situation it applies to,
    and raises new situations when the answer points somewhere uncovered.
-4. The main agent compares the prediction with the answer and records whether
-   it was directionally true, with what it taught. Learnings feed the next
-   predictor, the compiler, and the main agent's next pick.
+4. A comparer subagent, which made none of the predictions, judges each
+   prediction separately against the part of the answer that speaks to its
+   situation and records whether it was directionally true, with what it
+   taught, or `void` when the answer does not speak to that situation.
+   Learnings feed the next predictor, the compiler, and the main agent's next
+   pick.
 5. A separate compiler verifies each updated compass, grades it, and sharpens
    its hypothetical. A situation is settled when its compass is at grade 2 or
-   higher and its latest prediction of its current hypothetical matched.
+   higher and its latest prediction of its current hypothetical matched. One
+   answer can settle several situations at once.
 6. When the main agent judges the read is good enough, a viability verifier
    tests the settled situations against what is known about the person and
    records `viable` or `not_yet` with gaps. Compile starts only from a current
