@@ -68,8 +68,8 @@ and author. Every card carries a `profile` field
 and prints a `Profile:` line when it is set; shared cards (evidence,
 comparison, pose-a-hypothetical) have an empty profile and serve every
 profile. Without `--profile`, the evidence, situations, and validate stages
-pick the first profile whose gate fails, and a per-profile card's `Then`
-names that profile. Evidence, situation-compass,
+prioritize unfinished gates, replaying both profiles before held-out cases.
+`Then` preserves an explicit profile scope only. Evidence, situation-compass,
 situation-predict, and blind-test cards carry their own `author` ID (`dispatch-<uuid>`), also
 prepended to the prompt; the subagent sets it on every record it adds.
 
@@ -78,8 +78,8 @@ card claimed. A claimed card is never rewritten, and `next` prints it as
 running. Subagents return one line; what they record reaches the main agent on
 its next question card.
 
-- `next --stage interview` returns the main agent's shared pose-a-hypothetical
-  card. It is a digest, not a dump: progress, suggested next moves, the open
+- `next --stage interview` resumes at the current gate. The shared question
+  card is a digest: progress, suggested next moves, the open
   (`hypothetical`) situations of every profile ranked with each one's last
   learning, the most recently changed situations, the evidence subagents'
   suggested next hypotheticals, unseeded categories, and viability gaps.
@@ -88,16 +88,11 @@ its next question card.
   missed after the rest), then those below grade 2, then those a posed
   question is already testing. A situation whose latest two non-void checks both missed
   its current hypothetical is left off.
-- Suggested next moves are computed per profile from the ledgers: a situation
-  that missed twice is named and sent to a compiler; without a current
-  `viable` verdict, viability is suggested when no open situation is left
-  and none awaits compile,
-  when 8 questions have been predicted since the last verdict, or when the
-  last 3 questions matched nothing and most situations are settled; when the
-  last 3 matched nothing otherwise, the card suggests changing direction; and
-  when every open situation is below grade 2, it suggests asking for real
-  episodes. The constants are in `core/next_step.py`. They advise; the main
-  agent decides.
+- Three consecutive non-void misses on one root defer it across rewrites.
+  With at least one settled situation, readiness review follows five checked
+  turns, three turns without a match, exhaustion of open situations, or
+  changed inputs after a verdict. Without a settled example, ten checked
+  turns or no available roots prompt human review.
 - `next --predict ROOT [ROOT ...] [--question TEXT]` returns one predictor
   card per root, each with its own author ID, for hypothetical situations of
   any profile (each situation's own profile is used; no `--profile` needed).
@@ -111,15 +106,14 @@ its next question card.
   answered entry, covering every unchecked prediction that entry answers;
   when none of those are pending, a compass-compile card for every situation
   awaiting compile or missed twice on its current hypothetical, and a seed
-  card per profile with unseeded categories. It always ends with the main
-  agent's pose card. The main agent dispatches every subagent card at once in
+  card per profile with unseeded categories. When the wave drains, the wave
+  itself falls through to the next gated step. Dispatch independent cards together in
   the background. It lists all pending work, so cards whose subagents are
   still running reappear marked claimed; do not dispatch those twice.
 - `next --profile P --viability` returns the viability verifier card for
-  that profile; the main agent decides when to call it.
+  that profile for an explicit review.
 
-Discovery work is served first, whichever profile is unhealthy, and plain
-`next` prints the first card of the wave: the newest
+Discovery work is served first, whichever profile is unhealthy: the newest
 shared notes entry awaiting filing gets the evidence card; an entry that
 answers unchecked predictions gets one comparison card for all of them,
 dispatched to a comparer subagent (it need not wait for the entry to be
@@ -128,7 +122,7 @@ awaiting compile in any profile, or whose current hypothetical missed twice,
 gets the compass-compile card; questionnaire
 categories of any profile that no situation (set-aside ones included) names
 get the seed card. Then, per profile: a current `viable` verdict gets the
-situations gate; otherwise the main agent gets the pose-a-hypothetical card.
+situations gate; otherwise `next` selects a readiness review, a question, or a pause for human review.
 Viability, the situations gate, compile, the blind test, and skills stay per
 profile. Compile cards start with `compile prepare` whenever
 the latest run predates the current viable verdict.
@@ -241,6 +235,11 @@ profile's evidence, situations, or predictions, and rejects `viable` unless at
 least one situation is settled, none is awaiting compile, and no answered
 prediction awaits comparison.
 
+New `not_yet` records require one question ending in `?` in `gaps`. Give
+the decision it affects in `reason`. Old `not_yet` records trigger a fresh
+review. Two consecutive blocked readiness reviews pause for human input.
+After resolving the blocker use `next --profile P --viability` to reassess.
+
 ## Compile and alignment
 
 - `compile prepare --profile P`
@@ -261,16 +260,15 @@ writes the stamped alignment spec.
 - `blind start --profile P` opens a run for the current compile stamp and a
   digest of the files the soul predictor reads (SOUL, posture, spec, human
   profile, and the profile's and tool skills), with one replay case per
-  settled situation (its hypothetical and the matched answer) and up to five
+  settled situation (its hypothetical and the matched answer) and up to four
   held-out cases drawn from the bank: earlier held-out questions whose answers
   are recorded, whose case ID appears nowhere in the interview notes, that
   the outputs never missed, and whose answer contains no current evidence
   quote of 20 or more characters. `evidence add` rejects the blind test notes as a source.
-  Banked cases reuse their recorded answer, so a recompile against a new model
-  needs no new answers from the person unless the bank runs short.
+  Banked cases reuse their recorded answer. At least one question is fresh.
 - `blind case [FILE|-]`: a held-out case writer's `profile`, `hypothetical`,
-  `categories`, and `author`. A run takes exactly five held-out cases,
-  banked ones included.
+  `categories`, and `author`. Pass replay first. A run takes five held-out
+  cases including banked ones, then one extra per perfect tie (at most two).
 - `blind predict [FILE|-]`: `case`, `arm` (`soul` or `control`), `prediction`,
   and `author`. Each arm needs its own predictor, distinct from the case
   author. The CLI records the blind notes length at prediction time.
@@ -281,11 +279,17 @@ writes the stamped alignment spec.
   judge cannot be a case or prediction author. No blind record may have the
   main agent as author.
 - `blind show --profile P [--json]` reports the run, counts, and misses.
+- `blind diagnose [FILE|-]` records a separate review of scored misses:
+  `profile`, `run`, `author`, `reason`, and `action` (`recompile` for an
+  omitted or conflicting rule, `interview` for one missing decision, or
+  `review` for ambiguous cases). Repeated identical outputs, three failed
+  runs since the last pass, or a persistent tie stop for human review.
 
 Records are append-only at `$CA_HOME/ledger/blind.jsonl`. Held-out answers go
 to `workspaces/P/data/blind-test-notes.md` under a heading naming the case ID,
-written after both predictions; they never enter the interview notes or the
-evidence ledger. The `validate` gate passes when the current run has five or
+written after both predictions. Only after scoring may a diagnosed gap
+promote an answer to a new interview entry. The `validate` gate requires
+nonempty passing replay and five or
 more held-out cases, every case is judged, every soul prediction matched, and
 the soul arm matched more cases than the control. A new compile stamp or any
 change to the tested files needs a new run. `compile prepare` lists the last completed run's misses in the draft

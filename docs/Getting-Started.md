@@ -39,7 +39,7 @@ Drive the observable workflows with disposable state:
   predictor card per root, each with its own author and the posed question,
   without `--profile`; an answer recorded with `interview add` under a heading
   naming both roots makes `next --wave` print the shared evidence card and one
-  comparison card covering both predictions, ending with the pose card; a
+  comparison card covering both predictions before deciding whether to ask again; a
   check by the prediction's own author is rejected; a compiler whose author
   wrote any record in the chain is rejected; grade 2 plus a matched
   prediction settles a situation, so one answer can settle both; and
@@ -51,14 +51,16 @@ Drive the observable workflows with disposable state:
   card; the question card lists only open situations, ranked, with
   suggestions recorded by `interview suggest`; two misses on the same
   hypothetical drop a situation from the list and put its compile card in the
-  wave; and the suggested next moves name viability after 8 questions since
-  the last verdict.
+  wave; three consecutive misses across rewrites defer the root. After five
+  checked turns with a settled example, expect a readiness card instead of
+  another question. Two blocked reviews pause for human input.
 - Compile ensemble: with a current `viable` verdict, `compile prepare --profile P` writes a draft prompt;
   provide at least three candidates and run `compile synthesize`.
-- Blind test: after compile, `next` starts a run, asks for five held-out
-  hypotheticals, soul and control predictions, the person's held-out answers,
-  and a blind judge; `doctor --stage validate` passes only when every case
-  matched and the outputs beat the control.
+- Blind test: replay both profiles before asking for held-out cases. Drive
+  misses through diagnosis to recompilation, one targeted interview entry,
+  or human review. Try a tie and verify the extra case, then the retry limit.
+  `doctor --stage validate` passes only when every case matched and the
+  outputs beat the control.
 - Alignment spec: create cues with `alignment-spec skeleton`, then validate and
   render with `alignment-spec build --cues FILE`.
 - Skills: `skill list`, `skill review SLUG`, and `skill diff SLUG FILE` report

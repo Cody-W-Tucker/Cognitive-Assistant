@@ -69,7 +69,7 @@ seed situations; nobody tracks which question an answer covered.
 
 1. A seed subagent raises situations for categories that have none, each
    with a hypothetical question. These start in the `hypothetical` state.
-2. The main agent picks two to four open situations (state `hypothetical`), across profiles, that
+2. The main agent picks one to four open situations (state `hypothetical`), across profiles, that
    one concrete question can test, dispatches a predictor subagent per
    situation in the background at once, and poses the question to the
    person. Each predictor predicts the direction of the answer for its own
@@ -77,7 +77,7 @@ seed situations; nobody tracks which question an answer covered.
    the answer.
 3. The main agent appends the answer under a heading naming every situation
    root the question tested, runs `next --wave`, dispatches every card it
-   prints in the background at once, and poses the next question. The
+   prints in parallel, then waits for the next decision from `next`. The
    evidence subagent splits the answer into atomic
    evidence, extends it from memories, past sessions, and other sources,
    places each line in the right direction of every situation it applies to,
@@ -95,9 +95,8 @@ seed situations; nobody tracks which question an answer covered.
    predictions of a situation's current hypothetical both missed, the question
    card stops listing it and `next --wave` sends it to a compiler, which
    rewrites the hypothetical or sets the situation aside.
-6. When the main agent judges the read is good enough, or the question card
-   suggests it (no open situation left, 8 questions since the last verdict, or
-   3 questions that matched nothing while most situations are settled), a viability verifier
-   tests the settled situations against what is known about the person and
-   records `viable` or `not_yet` with gaps. Compile starts only from a current
-   `viable` verdict.
+6. After three consecutive misses across wordings, defer the root. With a
+   settled example, `next` asks for independent readiness review after five
+   checked turns, three without a match, or exhaustion of open situations.
+   A `viable` verdict authorizes a draft. `not_yet` identifies one decision
+   that needs clarification. See [bounded discovery](decisions/bounded-discovery.md).

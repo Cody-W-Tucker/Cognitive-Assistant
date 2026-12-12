@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from core import paths
-from core.blind import last_misses
+from core.blind import diagnosis, last_misses
 from core.config import get_profile, list_profiles
 from core.evidence import current_records
 from core.interview import seeds
@@ -59,12 +59,16 @@ def prepare(profile_name: str) -> Path:
     sections.append("## Evidence outside settled situations\n\n" + ("\n".join(other) or "(none)"))
     misses = last_misses(profile_name)
     if misses:
+        decision = diagnosis(misses[0]["run"])
         sections.append(
-            "## Missed in the last blind test\n\nThe previous outputs could not predict the person here; make sure these are captured.\n\n"
+            "## Missed in the last blind test\n\nRepair the underlying rule; never memorize the test cases.\n\n"
+            + (decision["reason"] + "\n\n" if decision else "")
             + "\n".join(f"- {row['hypothetical']}\n  Why it missed: {row['reason']}" for row in misses)
         )
     run = paths.ca_home() / "compile" / profile_name / str(uuid.uuid4())
     run.mkdir(parents=True)
+    if misses:
+        (run / "repair-run").write_text(misses[0]["run"], encoding="utf-8")
     target = run / "draft-prompt.md"
     target.write_text(profile.prompt("initial_template.md").replace("{context}", "\n\n".join(sections)), encoding="utf-8")
     print(run)

@@ -1,5 +1,7 @@
 # Parallel interview turns
 
+> Superseded in part by [bounded discovery](bounded-discovery.md): one question now tests one to four open situations, and `next --wave` returns pending discovery work or falls through to the next gated step instead of always ending with a question card. See the [CLI reference](../CLI-and-Command-Reference.md#next-step) for current behavior.
+
 Decided 2026-12-11. Extends [one interview for every profile](shared-interview.md).
 
 ## Decision

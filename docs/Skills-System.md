@@ -22,8 +22,8 @@ human-invoked skills must also set `disable-model-invocation: true`. Optional
 
 - `persona-workflow`: main-agent orchestrator and stage gate owner; states
   when to use a subagent (every producing, predicting, comparing, and
-  verifying step) and when not to (talking to the person, deciding when to
-  check viability, deterministic CLI commands), and keeps the main agent's
+   verifying step) and when not to (talking to the person and running
+   deterministic CLI commands), and keeps the main agent's
   context small: it passes each subagent only a card ID, and subagents return
   one line.
 - `persona-interview`: main agent poses questions that each test several
@@ -40,8 +40,8 @@ human-invoked skills must also set `disable-model-invocation: true`. Optional
   subagents compare predictions with an answer, compile and grade each compass
   or set it aside, and record the viability verdict.
 - `blind-test`: case writer, blind predictors (compiled outputs only, or a
-  control with no knowledge of the person), and blind judge for the final
-  validate stage.
+  control with no knowledge of the person), blind judge, and independent
+  reviewer of misses for replay and held-out validation.
 - `persona-compile`: ensemble compile subagent creates profile and alignment
   artifacts.
 - `skill-enhance`: bounded subagent proposes a validated revision to one

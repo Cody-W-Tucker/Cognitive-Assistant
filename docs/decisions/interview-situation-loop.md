@@ -1,5 +1,7 @@
 # Interview and situation discovery loop
 
+> Superseded in part by [bounded discovery](bounded-discovery.md): `next` now calls for independent readiness review instead of leaving the viability decision to the main agent. See [Situations and Compass](../Situations-and-Compass.md) for the current loop.
+
 Decided 2026-12-11. Supersedes [interview row coverage](interview-row-coverage.md).
 
 ## Decision

@@ -1,5 +1,7 @@
 # Blind test of the compiled outputs
 
+> Extended by [bounded discovery](bounded-discovery.md): replay must pass before held-out cases, perfect ties add one extra case at a time (at most two), and scored misses go through an independent diagnosis to recompile, targeted interview, or human review with retry limits. See the [CLI reference](../CLI-and-Command-Reference.md#blind-test) for current behavior.
+
 Decided 2026-12-11.
 
 ## Decision

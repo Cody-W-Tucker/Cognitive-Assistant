@@ -13,7 +13,7 @@ from typing import Any
 from core import paths
 from core.config import list_profiles
 from core.evidence import all_records as all_evidence, current_records as current_evidence, ledger_path as evidence_ledger
-from core.predictions import MAIN_AGENT, matched_roots, predictions, records as prediction_records
+from core.predictions import MAIN_AGENT, matched_roots, notes_lines, predictions, records as prediction_records
 from core.situations import current_records as current_situations, ledger_path as situation_ledger, state, stored_records
 
 VERDICTS = ("viable", "not_yet")
@@ -74,6 +74,15 @@ def latest(profile: str) -> dict[str, Any] | None:
     return rows[-1] if rows else None
 
 
+def blocked_reviews(profile: str) -> int:
+    count = 0
+    for row in reversed(_records(profile)):
+        if row["verdict"] == "viable" or not row.get("readiness"):
+            break
+        count += 1
+    return count
+
+
 def current(profile: str) -> dict[str, Any] | None:
     row = latest(profile)
     return row if row is not None and row["fingerprint"] == fingerprint(profile) else None
@@ -108,6 +117,8 @@ def validate(record: Any) -> dict[str, Any]:
 
 def add(record: Any) -> dict[str, Any]:
     row = dict(validate(record))
+    if row["verdict"] == "not_yet" and (len(row["gaps"]) != 1 or not row["gaps"][0].strip().endswith("?")):
+        raise ValueError("give one targeted question ending in '?' and explain the decision it changes in reason")
     profile = row["profile"]
     with paths.ledger_lock(evidence_ledger()), paths.ledger_lock(situation_ledger()), paths.ledger_lock(ledger_path()):
         if row["author"] in producers(profile):
@@ -122,6 +133,8 @@ def add(record: Any) -> dict[str, Any]:
 
             if any(item["check"] is None and _answer_entry(item) for item in predictions(profile)):
                 raise ValueError("compare the answered predictions before recording viable")
+        row["readiness"] = True
+        row["notes_lines"] = notes_lines()
         row["fingerprint"] = fingerprint(profile)
         row["id"] = str(uuid.uuid4())
         row["created_at"] = paths.utc_now()

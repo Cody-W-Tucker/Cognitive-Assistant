@@ -128,6 +128,13 @@ def _compile_gate(profiles: list[Any]) -> tuple[bool, list[str]]:
         if not after:
             checks.append(f"{p.name}: latest compile run does not follow a current viable verdict")
         healthy &= valid and after
+        for group in ([p.name, "tools"] if p.name == "operational" else [p.name]):
+            skills = list((paths.SKILLS_DIR / group).glob("*/SKILL.md"))
+            if not skills or (p.human_profile_path.is_file() and any(
+                skill.stat().st_mtime < p.human_profile_path.stat().st_mtime for skill in skills
+            )):
+                healthy = False
+                checks.append(f"{group} skills missing/stale")
     for filename in ("SOUL.md", "INTERACTION_POSTURE.md", "alignment_spec.md"):
         file = paths.ALIGNMENT_ARTIFACTS_DIR / filename
         stamped = file.is_file() and current_stamp() in file.read_text(encoding="utf-8", errors="replace")
@@ -145,7 +152,7 @@ def _validate_gate(profiles: list[Any]) -> tuple[bool, list[str]]:
         result = results(p.name)
         healthy &= result["passed"]
         details.append(
-            f"{p.name}: blind test {'passed' if result['passed'] else 'not passed'}; {result['cases']} cases "
+            f"{p.name}: replay {'passed' if result['replay_passed'] else 'pending or failed'}; blind test {'passed' if result['passed'] else 'not passed'}; {result['cases']} cases "
             f"({result['held_out']} held-out), {result['judged']} judged, soul {result['soul_matched']} vs control {result['control_matched']} matched"
         )
     return healthy, details
