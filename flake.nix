@@ -173,7 +173,7 @@
             ++ nixpkgs.lib.optionals (tools != { }) (nativeLinters pkgs);
             shellHook = nixpkgs.lib.optionalString (tools != { }) ''
               ${tools.playbook-skills}/bin/playbook-skills
-              ${tools.playbook-rules}/bin/playbook-rules init bash nix python
+              ${tools.playbook-rules}/bin/playbook-rules init bash javascript nix python
               ${tools.playbook-agents}/bin/playbook-agents init
             '';
           };

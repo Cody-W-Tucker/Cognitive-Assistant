@@ -1,4 +1,27 @@
 languages:
   - bash
+  - javascript
   - nix
   - python
+off:
+  no-checker-suppression-javascript:
+    reason: "Only the subprocess timeout rule was in scope before switching to the shared JavaScript baseline."
+    playbook: 14249771a9466e95
+  no-comments-javascript:
+    reason: "Only the subprocess timeout rule was in scope before switching to the shared JavaScript baseline."
+    playbook: b512d0a1472ec0b0
+  no-default-on-error-javascript:
+    reason: "Only the subprocess timeout rule was in scope before switching to the shared JavaScript baseline."
+    playbook: 3f8f55c4eaf34a40
+  no-frozen-tear-tests-javascript:
+    reason: "Only the subprocess timeout rule was in scope before switching to the shared JavaScript baseline."
+    playbook: 36ce1ecabc73cdf2
+  no-stub-function-javascript:
+    reason: "Only the subprocess timeout rule was in scope before switching to the shared JavaScript baseline."
+    playbook: e11faee7fb0905b5
+  no-swallowed-errors-javascript:
+    reason: "Only the subprocess timeout rule was in scope before switching to the shared JavaScript baseline."
+    playbook: 232ee4930f61b5a3
+  no-voided-symbol-javascript:
+    reason: "Only the subprocess timeout rule was in scope before switching to the shared JavaScript baseline."
+    playbook: 03845c2c3b66efa7
