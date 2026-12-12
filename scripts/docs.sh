@@ -70,8 +70,9 @@ docs_init() {
   git add docs
   cat <<EOF
 Seeded docs/ and staged it. Include what users do in the project ship intent.
-Make sure the root AGENTS.md assigns docs/src/ exclusively to the No Mistakes
-document step, even for the first page and docs-only requests. Keep only
+Make sure the root AGENTS.md assigns docs/src/ to the No Mistakes document
+step, including the first page, unless the person explicitly tells the agent
+to edit pages itself. Keep only
 project-specific guidance in docs/AGENTS.md. The locked playbook supplies the standard.
 
 Add the document and review instructions to .no-mistakes.yaml:

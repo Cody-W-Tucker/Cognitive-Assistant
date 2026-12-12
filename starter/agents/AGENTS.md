@@ -1,6 +1,6 @@
 ## Making changes
 
-If the project uses the playbook manual, only the No Mistakes `document` step writes `docs/src/`. Read pages for expected behavior. Even for docs-only requests, pass the user's intent through `project ship`. Document and Review must run `nix run --inputs-from . playbook#playbook-docs -- rules` for the full writing instructions.
+If the project uses the playbook manual, the No Mistakes `document` step writes `docs/src/`. Read pages for expected behavior. For a docs request, pass the user's intent through `project ship`; edit pages yourself only when the person explicitly tells you to. Document and Review must run `nix run --inputs-from . playbook#playbook-docs -- rules` for the full writing instructions.
 
 Pick the route before writing any repository file. No explicit direct-to-main authorization means the pull request route, and its worktree is created before the first write.
 

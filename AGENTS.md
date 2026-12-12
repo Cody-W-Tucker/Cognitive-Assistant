@@ -51,7 +51,7 @@ This repository contains ready-made Nix flake templates for development environm
 
 ## Making changes
 
-Only the No Mistakes `document` step writes `docs/src/` and the reader-facing README. Read pages for expected behavior. Even for docs-only requests, pass the user's intent through `project ship`. Document and Review must run `nix run .#playbook-docs -- rules` for the full writing instructions.
+The No Mistakes `document` step writes `docs/src/` and the reader-facing README. Read pages for expected behavior. For a docs request, pass the user's intent through `project ship`; edit pages yourself only when the person explicitly tells you to. Document and Review must run `nix run .#playbook-docs -- rules` for the full writing instructions.
 
 Pick the route before writing any repository file. No explicit direct-to-main authorization means the pull request route, and its worktree is created before the first write.
 

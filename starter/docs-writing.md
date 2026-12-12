@@ -1,7 +1,8 @@
 # Playbook manual writing rules
 
-Only the No Mistakes `document` step writes `docs/src/`, including the first page and `SUMMARY.md`.
-Other agents read the book to learn what users expect. Even for a docs-only request, pass the request and expected behavior to `project ship` rather than editing pages.
+The No Mistakes `document` step writes `docs/src/`, including the first page and `SUMMARY.md`.
+Other agents read the book to learn what users expect, and pass a docs request and its expected behavior to `project ship` rather than editing pages.
+When the person explicitly tells you to edit the manual yourself, edit it by these rules and ship it the same way.
 
 The book is built with mdBook from `docs/src/`.
 It is the manual for the people who use what this project makes, written from what they asked for, not from the code.

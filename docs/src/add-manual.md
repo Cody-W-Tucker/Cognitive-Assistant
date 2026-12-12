@@ -4,7 +4,7 @@ A manual gives your project's users a published book. No template seeds one.
 
 ## When your request becomes a page
 
-Your request becomes a page in the `document` step. Only that step writes `docs/src/`. Other agents read the pages for expected behavior.
+Your request becomes a page in the `document` step. Other agents read the pages for expected behavior and leave the writing to that step. When you tell your agent to edit a page itself, it does, by the same rules.
 
 Only a change your users will notice, or an explicit request for docs, needs a page. You describe what your users will see and do. The page records that experience. Procedures stay in skills, not in the book.
 
