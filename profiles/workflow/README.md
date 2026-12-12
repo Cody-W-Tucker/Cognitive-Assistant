@@ -18,6 +18,7 @@ These prompts provide repeatable instructions for cards printed by `python -m co
 | blind-judge.md | Blind judge of unlabeled predictions against the answer | `{profile}`, `{cases}` |
 | blind-misses.md | Main agent: route blind test misses back into the loop | `{profile}`, `{misses}`, `{soul}`, `{control}`, `{total}` |
 | drafter.md | Draft a compile candidate | `{profile}`, `{draft_prompt}`, `{run_dir}`, `{remaining}`, `{labels}` |
+| drafter-finish.md | Finish an interrupted compile candidate | `{profile}`, `{draft_prompt}`, `{candidate}` |
 | synthesis.md | Synthesize the human profile | `{profile}`, `{synthesis_prompt}`, `{human_profile}` |
 | alignment-cues.md | Fill alignment cues | `{profile}`, `{cues}` |
 | stamp.md | Deterministic compile stamping | No placeholders |

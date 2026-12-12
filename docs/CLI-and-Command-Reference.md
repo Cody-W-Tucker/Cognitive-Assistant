@@ -125,7 +125,7 @@ get the seed card. Then, per profile: a current `viable` verdict gets the
 situations gate; otherwise `next` selects a readiness review, a question, or a pause for human review.
 Viability, the situations gate, compile, the blind test, and skills stay per
 profile. Compile cards start with `compile prepare` whenever
-the latest run predates the current viable verdict.
+the active run predates the current viable verdict.
 
 ## Evidence
 
