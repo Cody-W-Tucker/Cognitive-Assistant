@@ -943,6 +943,10 @@ def _validate_step(name: str) -> dict[str, Any]:
     if _invalid_skills():
         return _skill_step(name)
     if blind.current_run(name) is None:
+        try:
+            blind.replay_cases(name)
+        except ValueError as error:
+            return _review("validate", f"Check replay citations before starting: {error}")
         return _card("validate", "start replay", "main agent", [f"python -m core blind start --profile {name}"], None, "run `python -m core next`")
     rows = blind.cases(name)
     replay = blind.replay_passed(rows)
