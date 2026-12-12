@@ -1,16 +1,15 @@
 document:
   instructions: |
-    docs/src/ is the manual for the people who use this project. Write it by the rules in docs/AGENTS.md.
-    Take what to write from the intent: the user's own request describes what they will see and do.
-    Use the diff only to confirm names, keys, commands and addresses.
-    Never restate the code, option values, configuration tables or the reasons for a choice,
-    and never invent a behavior or a number.
-    A new feature the user can see gets its own page, listed in docs/src/SUMMARY.md.
-    A change the user cannot see needs no docs change.
+    Run `nix run --inputs-from . playbook#playbook-docs -- rules` from the project root.
+    Apply the full output (shared standard and local instructions) to docs/src/ using the user's intent.
+    If the command fails, report the failure instead of writing without the rules.
+    On adoption, replace the seeded introduction and list the first pages in SUMMARY.md.
+    Update the manual for visible changes and explicit documentation requests only.
 
 review:
   path_instructions:
-    - path: "docs/**"
+    - path: "docs/src/**"
       instructions: |
-        Prose only. Judge it against docs/AGENTS.md: what the user sees and does,
-        no code recap, no invented behavior. Do not request test coverage.
+        Run `nix run --inputs-from . playbook#playbook-docs -- rules` from the project root.
+        Judge prose against the full output. Report a failure to load it. Leave writing and the initial scaffold
+        to the document step. Do not request test coverage for prose.

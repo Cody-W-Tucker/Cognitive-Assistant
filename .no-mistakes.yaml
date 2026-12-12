@@ -2,6 +2,23 @@ commands:
   lint: nix build --no-link .#checks.x86_64-linux.rules .#checks.x86_64-linux.skills .#checks.x86_64-linux.lessons .#checks.x86_64-linux.lint .#checks.x86_64-linux.formatting .#checks.x86_64-linux.project .#checks.x86_64-linux.harness .#checks.x86_64-linux.agent-shell .#checks.x86_64-linux.turn-check .#checks.x86_64-linux.skills-link .#checks.x86_64-linux.workarounds .#checks.x86_64-linux.roots .#checks.x86_64-linux.docs .#checks.x86_64-linux.replay .#checks.x86_64-linux.integrations
   format: nix develop . --command format
 
+document:
+  instructions: |
+    Run `nix run .#playbook-docs -- rules` from the project root.
+    Apply the full output (shared standard and local instructions) to docs/src/ and README.md using the user's intent.
+    If the command fails, report the failure instead of writing without the rules.
+    On adoption, replace the seeded introduction and list the first pages in SUMMARY.md.
+    Keep the README as a short entry point to the book. Update the manual for
+    visible changes and explicit documentation requests only.
+
+review:
+  path_instructions:
+    - path: "docs/src/**"
+      instructions: |
+        Run `nix run .#playbook-docs -- rules` from the project root.
+        Judge prose against the full output. Report a failure to load it. Leave writing and the initial scaffold
+        to the document step. Do not request test coverage for prose.
+
 test:
   instructions: |
     To verify template flake evaluation, run `nix develop . --command check` from the run worktree root.

@@ -18,7 +18,11 @@ echo '{ }' >flake.nix
 grep -q "document:" "$temp/init.out"
 grep -qx 'git-repository-url = "https://github.com/owner/demo"' docs/book.toml
 grep -qx 'site-url = "/demo/"' docs/book.toml
-test -f docs/AGENTS.md
+"$docs" rules >"$temp/before"
+printf '\nUse the project name Example.\n' >>docs/AGENTS.md
+printf '\nUse the project name Example.\n' >>"$temp/before"
+"$docs" rules >"$temp/after"
+cmp "$temp/before" "$temp/after"
 test -n "$(git diff --cached --name-only -- docs/book.toml)"
 if "$docs" init 2>/dev/null; then
   echo "A second init must refuse to overwrite the book" >&2

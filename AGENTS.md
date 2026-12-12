@@ -30,7 +30,7 @@ A mechanism learned in one project is built and proven in that project first; th
   `playbook-roots` lists the roots no need explains: for every host and Home Manager user from evaluation through `nix/roots.nix`, and in code from the dead-code tool on the dev shell for Python, Go and JavaScript (other languages' map tools are run by hand), minus the roots its needs cover. `playbook-roots added` lists the roots a change adds and the needs it leaves without a root, and the pipeline's review raises each as an ask-user finding through `review.path_instructions`. Each template's dev shell carries its language's map tools and `playbook-roots`.
 - `integrations/` holds one JSON record per integration: an outside tool packaged in `nix/packages/` because it gives the loop a place it lacks, with what it serves and `holds`, when a project is offered it (`applies`), its program, skill, and, when it runs its own check, its `ready` path and `check`, and its status, `trial` until a project's use settles or retires it. `playbook-integrations` lists and checks them; the doctor offers each one that applies and is not on the dev shell, bootstrap's Integrate step wires the ones the person takes and hands their setup to a new session, `playbook-skills` links an integration's skill while its package is on the dev shell, and `playbook-integrations run`, in the project's No Mistakes lint, runs its `check` once its `ready` path exists.
 - `.github/workflows/pr-gate.yml`, `update-inputs.yml` and `docs.yml` are reusable workflows a project calls at a pinned commit; `project pr-workflow`, `project update-workflow` and `project docs-workflow` print the callers.
-- `starter/` holds files a playbook tool seeds into a project once, which the project then owns: `playbook-docs init` copies `starter/docs` (the writing rules, link checker and diagram support) and prints `starter/no-mistakes-docs.yaml` for the pipeline; `playbook-docs check` builds the book and fails on a dead link. `playbook-agents init` inserts `starter/agents/AGENTS.md` into the project's `AGENTS.md` once, so the delivery route is written in one place and every template's dev shell hook carries it.
+- `playbook-docs init` seeds `starter/docs` once and prints `starter/no-mistakes-docs.yaml` for the pipeline. `playbook-docs rules` combines the locked `starter/docs-writing.md` with the project's `docs/AGENTS.md`. `playbook-docs check` builds the book and fails on a dead link. `playbook-agents init` inserts `starter/agents/AGENTS.md` into the project's `AGENTS.md` once, so the delivery route is written in one place and every template's dev shell hook carries it.
 - `playbook-doctor` reports which playbook pieces a project has wired in and how its rule copies compare, and `playbook-fit` which lessons cover its languages; both read `scripts/lib/languages.sh` and `scripts/lib/rules.sh`.
 - `playbook-replay` runs the code agents wrote in this project's Claude Code, Codex and OpenCode sessions through its active rules, and counts per rule how often they wrote the pattern and then corrected it, as evidence for Evaluate.
 - `lessons/` holds one JSON record per lesson, with its origin and status; `playbook-lessons` lists and checks them, here and in a project's own `lessons`.
@@ -50,6 +50,8 @@ A mechanism learned in one project is built and proven in that project first; th
 This repository contains ready-made Nix flake templates for development environments. Each template lives in its own directory under `src/` (e.g., `src/python/` or `src/go/`) with a `flake.nix` file defining the dev shell.
 
 ## Making changes
+
+Only the No Mistakes `document` step writes `docs/src/` and the reader-facing README. Read pages for expected behavior. Even for docs-only requests, pass the user's intent through `project ship`. Document and Review must run `nix run .#playbook-docs -- rules` for the full writing instructions.
 
 Pick the route before writing any repository file. No explicit direct-to-main authorization means the pull request route, and its worktree is created before the first write.
 
@@ -165,7 +167,7 @@ All template `flake.nix` files should follow this structure:
      description = "MyLang development environment";
    };
    ```
-3. Update `README.md` table and description section
+3. Include the template's name and purpose in the intent for the `document` step.
 4. Run `check` and `build` to verify
 
 ### Comment Style

@@ -1,0 +1,17 @@
+name: Playbook manual
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", "starter/docs/**", ".github/workflows/*docs.yml"]
+  pull_request:
+    paths: ["docs/**", "starter/docs/**", ".github/workflows/*docs.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  docs:
+    uses: ./.github/workflows/docs.yml
+    with:
+      publish: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
