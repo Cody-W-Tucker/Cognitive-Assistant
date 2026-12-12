@@ -19,6 +19,8 @@ from core.predictions import MAIN_AGENT, matched_roots, predictions
 from core.situations import current_records as current_situations, state
 
 HELD_OUT = 5
+EXTRA_CASES = 2
+MAX_FAILURES = 3
 LEAK_QUOTE = 20
 ARMS = ("soul", "control")
 VERDICTS = ("matched", "missed")
@@ -40,8 +42,8 @@ def _notes(profile: str) -> list[str]:
 
 
 def _stored_record(row: Any) -> dict[str, Any]:
-    if not isinstance(row, dict) or row.get("type") not in ("run", "case", "prediction", "judgment"):
-        raise ValueError("record must be a run, case, prediction, or judgment object")
+    if not isinstance(row, dict) or row.get("type") not in ("run", "case", "prediction", "judgment", "diagnosis"):
+        raise ValueError("unknown blind record")
     for key in ("id", "created_at"):
         if not isinstance(row.get(key), str) or not row[key].strip():
             raise ValueError(f"stored record requires string {key}")
@@ -175,18 +177,50 @@ def answer(profile: str, case: dict[str, Any], arms: dict[str, dict[str, Any]]) 
     return _entry(profile, case["id"], after)
 
 
+def replay_passed(rows: list[dict[str, Any]]) -> bool:
+    replay = [row for row in rows if row["origin"] == "replay"]
+    return bool(replay) and all(row["judgment"] and row["judgment"]["soul"] == "matched" for row in replay)
+
+
+def held_out_target(rows: list[dict[str, Any]]) -> int:
+    count = sum(row["origin"] == "held-out" for row in rows)
+    if count >= HELD_OUT and all(
+        row["judgment"] and row["judgment"]["soul"] == row["judgment"]["control"] == "matched" for row in rows
+    ):
+        return min(count + 1, HELD_OUT + EXTRA_CASES)
+    return max(HELD_OUT, count)
+
+
 def results(profile: str) -> dict[str, Any]:
     rows = cases(profile)
     judged = [row for row in rows if row["judgment"]]
     soul = sum(row["judgment"]["soul"] == "matched" for row in judged)
     control = sum(row["judgment"]["control"] == "matched" for row in judged)
     held_out = sum(row["origin"] == "held-out" for row in rows)
-    passed = bool(rows) and held_out >= HELD_OUT and len(judged) == len(rows) and soul == len(rows) and soul > control
+    replay = replay_passed(rows)
+    passed = replay and held_out >= HELD_OUT and len(judged) == len(rows) and soul == len(rows) and soul > control
     return {
-        "run": (current_run(profile) or {}).get("id"), "cases": len(rows), "held_out": held_out,
+        "run": (current_run(profile) or {}).get("id"), "cases": len(rows), "held_out": held_out, "replay_passed": replay,
         "judged": len(judged), "soul_matched": soul, "control_matched": control, "passed": passed,
         "misses": [{**row, "id": row.get("bank_of") or row["id"]} for row in judged if row["judgment"]["soul"] != "matched"],
     }
+
+
+def failure_count(profile: str) -> int:
+    rows = records()
+    judgments = {row["case"]: row for row in rows if row["type"] == "judgment"}
+    count = 0
+    for run in reversed(rows):
+        if run["type"] != "run" or run.get("profile") != profile:
+            continue
+        batch = [row for row in rows if row["type"] == "case" and row["run"] == run["id"]]
+        if any(judgments.get(row["id"], {}).get("soul") == "missed" for row in batch):
+            count += 1
+        elif sum(row["origin"] == "held-out" for row in batch) >= HELD_OUT and all(
+            row["id"] in judgments for row in batch
+        ) and any(judgments[row["id"]]["control"] == "missed" for row in batch):
+            break
+    return count
 
 
 def last_misses(profile: str) -> list[dict[str, Any]]:
@@ -195,10 +229,10 @@ def last_misses(profile: str) -> list[dict[str, Any]]:
     judged = {row["case"]: row for row in rows if row["type"] == "judgment"}
     for run in reversed(runs):
         run_cases = [row for row in rows if row["type"] == "case" and row.get("run") == run["id"]]
-        if run_cases and all(row["id"] in judged for row in run_cases):
+        if any(row["id"] in judged for row in run_cases):
             return [
                 {**row, "reason": judged[row["id"]]["reason"]}
-                for row in run_cases if judged[row["id"]]["soul"] != "matched"
+                for row in run_cases if row["id"] in judged and judged[row["id"]]["soul"] != "matched"
             ]
     return []
 
@@ -224,7 +258,9 @@ def start(profile: str) -> dict[str, Any]:
                 "hypothetical": situation["hypothetical"], "categories": situation.get("categories", []),
                 "answer_source": checks[situation["root"]]["source"], "author": "cli",
             })
-        for banked in bank(profile)[:HELD_OUT]:
+        if len(rows) == 1:
+            raise ValueError("replay requires a settled situation")
+        for banked in bank(profile)[:HELD_OUT - 1]:
             rows.append({
                 "type": "case", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "run": run["id"],
                 "profile": profile, "origin": "held-out", "bank_of": banked["bank_of"],
@@ -265,8 +301,13 @@ def add_case(record: Any) -> dict[str, Any]:
         run = current_run(profile)
         if run is None:
             raise ValueError("start a blind test run first")
-        if sum(row["origin"] == "held-out" for row in cases(profile)) >= HELD_OUT:
-            raise ValueError(f"this run already has {HELD_OUT} held-out cases")
+        rows = cases(profile)
+        if not replay_passed(rows):
+            raise ValueError("pass replay before adding held-out cases")
+        if sum(row["origin"] == "held-out" for row in rows) >= held_out_target(rows):
+            raise ValueError("no more held-out cases needed")
+        if any(_normalized(row["hypothetical"]) == _normalized(record["hypothetical"]) for row in rows + earlier_held_out(profile)):
+            raise ValueError("write a new hypothetical")
         row = {
             "type": "case", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "run": run["id"],
             "profile": profile, "origin": "held-out", "hypothetical": record["hypothetical"].strip(),
@@ -282,6 +323,8 @@ def add_prediction(record: Any) -> dict[str, Any]:
         raise ValueError(f"arm must be one of {', '.join(ARMS)}")
     with paths.ledger_lock(ledger_path()):
         case = _case(record["case"])
+        if case["origin"] == "held-out" and not replay_passed(cases(case["profile"])):
+            raise ValueError("pass replay before predicting held-out cases")
         if record["arm"] in case["predictions"]:
             raise ValueError(f"case already has a {record['arm']} prediction")
         if record["author"] in {case["author"], *(row["author"] for row in case["predictions"].values())}:
@@ -303,7 +346,7 @@ def add_judgment(record: Any) -> dict[str, Any]:
         case = _case(record["case"])
         if case["judgment"]:
             raise ValueError("case already judged")
-        if case["answer"] is None:
+        if not case["answer"] or set(case["predictions"]) != set(ARMS):
             raise ValueError("case needs both predictions and the person's answer before judging")
         if record["author"] in {case["author"], *(row["author"] for row in case["predictions"].values())}:
             raise ValueError("the judge wrote this case or one of its predictions; dispatch a different subagent")
@@ -317,13 +360,38 @@ def add_judgment(record: Any) -> dict[str, Any]:
     return row
 
 
+def diagnosis(run: str) -> dict[str, Any] | None:
+    return next((row for row in records() if row["type"] == "diagnosis" and row["run"] == run), None)
+
+
+def diagnose(record: Any) -> dict[str, Any]:
+    record = _require(record, ("profile", "run", "action", "reason", "author"))
+    profile = record["profile"]
+    if profile not in list_profiles() or record["action"] not in ("recompile", "interview", "review"):
+        raise ValueError("expected a registered profile and recompile, interview or review")
+    with paths.ledger_lock(ledger_path()):
+        result = results(profile)
+        if result["run"] != record["run"] or not result["misses"] or diagnosis(record["run"]):
+            raise ValueError("expected undiagnosed misses from the current run")
+        for case in cases(profile):
+            if not case["judgment"] and (case["origin"] == "replay" or result["replay_passed"]):
+                raise ValueError("finish judging the current batch")
+            if record["author"] in {
+                case["author"], (case["judgment"] or {}).get("author"), *(arm["author"] for arm in case["predictions"].values()),
+            }:
+                raise ValueError("dispatch an independent reviewer")
+        row = {**record, "type": "diagnosis", "id": str(uuid.uuid4()), "created_at": paths.utc_now()}
+        paths.append_jsonl(ledger_path(), [row])
+    return row
+
+
 def add_parsers(subparsers: argparse._SubParsersAction[Any]) -> None:
     parser = subparsers.add_parser("blind", help="Blind-test the compiled outputs against the person's answers.")
     commands = parser.add_subparsers(dest="blind_command", required=True)
     command = commands.add_parser("start")
     command.add_argument("--profile", required=True, choices=list_profiles())
     command.set_defaults(func=handle_start)
-    for name, func in (("case", handle_case), ("predict", handle_predict), ("judge", handle_judge)):
+    for name, func in (("case", handle_case), ("predict", handle_predict), ("judge", handle_judge), ("diagnose", handle_diagnose)):
         command = commands.add_parser(name)
         command.add_argument("file", nargs="?", default="-")
         command.set_defaults(func=func)
@@ -356,6 +424,10 @@ def handle_predict(args: argparse.Namespace) -> None:
 def handle_judge(args: argparse.Namespace) -> None:
     row = add_judgment(_read(args))
     print(f"{row['id']} soul={row['soul']} control={row['control']}")
+
+
+def handle_diagnose(args: argparse.Namespace) -> None:
+    print(diagnose(_read(args))["action"])
 
 
 def handle_show(args: argparse.Namespace) -> None:

@@ -18,10 +18,10 @@ from core.evidence import current_records as evidence_records
 from core.interview import seeds, skips as skip_records, suggestions as suggestion_records
 from core.predictions import matched_roots, predictions
 from core.situations import DIRECTIONS, SETTLED_GRADE, STATES, _complete as compass_complete, current_records as situation_records, grade, missed_twice, state
-from core.viability import current as current_viability, fingerprint as viability_fingerprint, latest as latest_viability, status as viability_status
+from core.viability import blocked_reviews, current as current_viability, fingerprint as viability_fingerprint, latest as latest_viability, status as viability_status
 
 MIN_CANDIDATES = 3
-VIABILITY_TURNS = 8
+VIABILITY_TURNS = 5
 QUIET_TURNS = 3
 RECENT = 6
 RETURN_PATHS = "\n\nReturn one line only: the paths you wrote, or the error that stopped you."
@@ -257,15 +257,20 @@ def _stuck(row: dict[str, Any], rows: list[dict[str, Any]]) -> bool:
     return missed_twice(rows, row["root"], row["hypothetical"])
 
 
+def _deferred(root: str, rows: list[dict[str, Any]]) -> bool:
+    recent = _checked(rows, root)[-3:]
+    return len(recent) == 3 and all(item["check"]["verdict"] == "missed" for item in recent)
+
+
 def _stuck_rows(name: str, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [row for row, value in _states(name) if value == "hypothetical" and _stuck(row, rows)]
+    return [row for row, value in _states(name) if value == "hypothetical" and _stuck(row, rows) and not _deferred(row["root"], rows)]
 
 
 def _open_rows(name: str, rows: list[dict[str, Any]]) -> list[tuple[int, dict[str, Any], str]]:
     waiting = {row["situation"]: _answer_entry(row) is not None for row in rows if row["check"] is None}
     ranked = []
     for row, value in _states(name):
-        if value != "hypothetical" or _stuck(row, rows):
+        if value != "hypothetical" or _stuck(row, rows) or _deferred(row["root"], rows):
             continue
         checked = _checked(rows, row["root"])
         missed = bool(checked) and checked[-1]["check"]["verdict"] == "missed"
@@ -356,9 +361,11 @@ def _ask_card() -> dict[str, Any]:
     gaps = []
     for name in list_profiles():
         verdict = current_viability(name)
-        if verdict and verdict["verdict"] == "not_yet":
+        if verdict and verdict.get("readiness") and verdict["verdict"] == "not_yet":
             gaps.extend(f"- {name}: {gap}" for gap in verdict.get("gaps", []))
-    advice = [line for name in list_profiles() for line in _advice(name, rows)]
+    advice = ["Ask only the blocking question below, then return to next."] if gaps else [
+        line for name in list_profiles() for line in _advice(name, rows)
+    ]
     prompt = _prompt(
         "interview.md",
         notes=paths.INTERVIEW_NOTES_SOURCE,
@@ -374,7 +381,7 @@ def _ask_card() -> dict[str, Any]:
         "interview",
         "pose a hypothetical",
         "main agent",
-        ["python -m core next --predict <situation-root> [<situation-root> ...] --question \"<the question>\""],
+        [] if gaps else ["python -m core next --predict <situation-root> [<situation-root> ...] --question \"<the question>\""],
         prompt,
         "record the answer with `python -m core interview add`, then run `python -m core next --wave`",
         "persona-interview",
@@ -390,6 +397,8 @@ def _predict_card(root: str, question: str = "") -> dict[str, Any]:
     row, value = states[root]
     if value != "hypothetical":
         raise ValueError(f"situation {root} is {value}, not hypothetical")
+    if _deferred(root, predictions()):
+        raise ValueError("three misses across this situation; defer it and run `python -m core next`")
     name = row["profile"]
     evidence = {item["id"]: item for item in evidence_records()}
     expanded = {
@@ -558,12 +567,16 @@ def _compass_compile_card(name: str, row: dict[str, Any], evidence: list[dict[st
 
 
 def _viability_card(name: str, evidence: list[dict[str, Any]]) -> dict[str, Any]:
+    situations = [
+        f"- {row['root']} [{value}] {row['summary']}: {row['translation']}"
+        for row, value in _states(name) if value != "set aside"
+    ]
     prompt = _prompt(
         "viability.md",
         profile=name,
         progress=_progress(name),
-        situations=_situation_listing(name),
-        evidence=_evidence_listing(evidence),
+        situations="\n".join(situations),
+        evidence=_evidence_listing(evidence[-12:]),
     )
     card = _card(
         "situations",
@@ -579,9 +592,13 @@ def _viability_card(name: str, evidence: list[dict[str, Any]]) -> dict[str, Any]
         "run `python -m core next`",
         "situation-compass",
     )
-    card["key"] = f"viability:{name}:{viability_fingerprint(name)}"
+    card["key"] = f"readiness:{name}:{viability_fingerprint(name)}:{_digest(prompt)}"
     card["profile"] = name
     return card
+
+
+def _review(stage: str, reason: str) -> dict[str, Any]:
+    return _card(stage, "pause for human review", "main agent", [], reason, "stop and discuss the blocker with the person")
 
 
 def _situation_step(name: str) -> dict[str, Any]:
@@ -600,6 +617,24 @@ def _situation_step(name: str) -> dict[str, Any]:
         )
         card["profile"] = name
         return card
+    rows = predictions(name)
+    settled = any(value == "settled" for _, value in _states(name))
+    previous = latest_viability(name)
+    if blocked_reviews(name) >= 2:
+        return _review("situations", f"{name}: two readiness checks blocked compilation. Review the gaps: {previous['gaps'] if previous else []}")
+    if verdict and verdict.get("readiness"):
+        if verdict.get("notes_lines") != len((_note_lines() or (None, []))[1]):
+            return _review("situations", f"{name}: the latest answer did not change the evidence for the blocking question. Check its filing.")
+        return _ask_card()
+    turns = sorted({row["notes_lines"] for row in rows if row["check"]})
+    quiet = len(turns) >= QUIET_TURNS and not any(
+        row["check"] and row["check"]["verdict"] == "matched"
+        for row in rows if row["notes_lines"] in turns[-QUIET_TURNS:]
+    )
+    if settled and (previous or len(turns) >= VIABILITY_TURNS or quiet or not _open_rows(name, rows)):
+        return _viability_card(name, [item for item in evidence_records() if _mine(item, name)])
+    if not settled and (not _open_rows(name, rows) or len(turns) >= 2 * VIABILITY_TURNS):
+        return _review("situations", f"{name}: no settled example for replay. Review the prediction misses before continuing.")
     return _ask_card()
 
 
@@ -706,7 +741,7 @@ def _compile_profile_skills(name: str, human_profile: Path) -> dict[str, Any] | 
         prompt = (
             template
             + f"\n\nRead `{human_profile}` and save each resulting SKILL.md under "
-            + f"`workspaces/skills/{name}/<slug>/SKILL.md`."
+            + f"`{root}/<slug>/SKILL.md`. Refresh every existing skill in that group."
             + RETURN_PATHS
         )
         return _card(
@@ -726,8 +761,8 @@ def _compile_tool_skills(name: str, human_profile: Path) -> dict[str, Any] | Non
         template = template_path.read_text(encoding="utf-8")
         prompt = (
             template
-            + "\n\nRead `workspaces/operational/artifacts/human_profile.md` and save each "
-            + "tool skill at `workspaces/skills/tools/<tool>/SKILL.md`."
+            + f"\n\nRead `{human_profile}` and save each tool skill at `{root}/<tool>/SKILL.md`. "
+            + "Refresh every existing tool skill."
             + RETURN_PATHS
         )
         return _card(
@@ -819,18 +854,27 @@ def _blind_judge_text(rows: list[dict[str, Any]]) -> str:
 
 
 def _validate_step(name: str) -> dict[str, Any]:
+    if _invalid_skills():
+        return _skill_step(name)
     if blind.current_run(name) is None:
-        return _card("validate", "start the blind test", "main agent", [f"python -m core blind start --profile {name}"], None, "run `python -m core next`")
+        return _card("validate", "start replay", "main agent", [f"python -m core blind start --profile {name}"], None, "run `python -m core next`")
     rows = blind.cases(name)
+    replay = blind.replay_passed(rows)
+    if not replay:
+        rows = [row for row in rows if row["origin"] == "replay"]
+        if not rows or any(not row["answer"] for row in rows):
+            return _review("validate", "Replay needs a settled example with a readable answer. Check the interview citations.")
     held_out = [row for row in rows if row["origin"] == "held-out"]
-    if len(held_out) < blind.HELD_OUT:
+    target = blind.held_out_target(rows)
+    if replay and len(held_out) < target:
         counts = {category: 0 for category in seeds(name)}
         for row in rows:
             for category in row.get("categories", []):
                 counts[category] = counts.get(category, 0) + 1
         return _blind_subagent(
             "write held-out hypotheticals", "blind-cases.md", ["python -m core blind case <case.json>"],
-            profile=name, needed=str(blind.HELD_OUT - len(held_out)), cases=_blind_cases_text(rows),
+            profile=name, needed=str(target - len(held_out)), cases=_blind_cases_text(rows),
+            tie="The control tied. Test a distinctive tradeoff with two plausible choices." if held_out and len(held_out) >= blind.HELD_OUT else "",
             earlier=_blind_cases_text(blind.earlier_held_out(name)),
             categories="\n".join(f"- {category}: {count} case(s)" for category, count in counts.items()),
         )
@@ -838,7 +882,7 @@ def _validate_step(name: str) -> dict[str, Any]:
         missing = [row for row in rows if arm not in row["predictions"]]
         if missing:
             return _blind_subagent(
-                f"blind {arm} predictions", prompt_name, ["python -m core blind predict <prediction.json>"],
+                f"{'held-out' if replay else 'replay'} {arm} predictions", prompt_name, ["python -m core blind predict <prediction.json>"],
                 profile=name, cases=_blind_cases_text(missing), arm=arm,
                 artifacts="\n".join(f"- {path}" for path in blind.artifacts(name)),
             )
@@ -855,16 +899,33 @@ def _validate_step(name: str) -> dict[str, Any]:
     result = blind.results(name)
     if result["passed"]:
         return _card("validate", "blind test gate", "main agent", [f"python -m core doctor --stage validate --profile {name}"], None, "run `python -m core next`")
-    misses = "\n".join(f"- {row['id']} ({row['origin']}): {row['hypothetical']}\n  {row['judgment']['reason']}" for row in result["misses"]) or "(none)"
-    prompt = _prompt(
-        "blind-misses.md", profile=name, misses=misses,
-        soul=str(result["soul_matched"]), control=str(result["control_matched"]), total=str(result["cases"]),
-    )
-    return _card(
-        "validate", "learn from blind test misses", "main agent",
-        [f"python -m core blind show --profile {name}", f"python -m core compile prepare --profile {name}"],
-        prompt, "run `python -m core next`",
-    )
+    if not result["misses"]:
+        return _review("validate", "Control still tied after extra cases. Review whether the test distinguishes these outputs.")
+    if blind.failure_count(name) >= blind.MAX_FAILURES:
+        return _review("validate", f"{name}: three failed runs. Inspect `python -m core blind show --profile {name}` before retrying.")
+    decision = blind.diagnosis(result["run"])
+    if decision is None:
+        misses = "\n".join(f"- {row['id']} ({row['origin']}): {row['hypothetical']}\n  {row['judgment']['reason']}" for row in result["misses"])
+        return _blind_subagent(
+            "diagnose prediction misses", "blind-misses.md", ["python -m core blind diagnose <diagnosis.json>"],
+            profile=name, run=result["run"], misses=misses,
+        )
+    if decision["action"] == "review":
+        return _review("validate", decision["reason"])
+    if decision["action"] == "interview":
+        if any(line.startswith("## ") and result["run"] in line for line in (_note_lines() or (None, []))[1]):
+            return _review("validate", "The targeted answer was already recorded. Review its evidence links before asking again.")
+        return _card(
+            "interview", "resolve one validation gap", "main agent", [],
+            f"{decision['reason']}\nUse the existing held-out answer if sufficient, otherwise ask only the missing question. "
+            f"Record verbatim via `python -m core interview add --title \"Validation gap {result['run']}\" "
+            "--question \"<question>\" --answer - --reading \"<reading>\"`. File the answer before recompiling.",
+            "run `python -m core next`",
+        )
+    run = _latest_run(name)
+    if run and (run / "repair-run").is_file() and (run / "repair-run").read_text(encoding="utf-8").strip() == result["run"]:
+        return _review("validate", "Recompilation reproduced the same tested outputs. Review the missing rule before retrying.")
+    return _compile_prepare(name)
 
 
 def _skill_step(name: str) -> dict[str, Any]:
@@ -962,21 +1023,29 @@ def _unhealthy_profile(stage: str) -> str | None:
 def _profile_for_stage(stage: str, requested: str | None) -> str:
     if requested:
         return requested
+    if stage == "validate":
+        for name in list_profiles():
+            if not blind.replay_passed(blind.cases(name)):
+                return name
     if stage in {"evidence", "situations", "validate"}:
         selected = _unhealthy_profile(stage)
         if selected:
             return selected
     if stage == "compile":
-        selected = _compile_profile_in_progress() or _compile_tool_profile()
+        selected = _compile_profile_in_progress()
         if selected:
             return selected
+        for name in list_profiles():
+            if _compile_profile_skills(name, get_profile(name).human_profile_path):
+                return name
+        return _compile_tool_profile() or max(list_profiles(), key=lambda p: get_profile(p).human_profile_path.stat().st_mtime)
     return list_profiles()[0]
 
 
-def _finish(card: dict[str, Any], name: str) -> dict[str, Any]:
+def _finish(card: dict[str, Any], name: str, scoped: bool) -> dict[str, Any]:
     if card["profile"] is None:
         card["profile"] = name
-    if card["profile"]:
+    if scoped and card["profile"]:
         card["then"] = card["then"].replace("python -m core next", f"python -m core next --profile {card['profile']}")
     return _issue(card)
 
@@ -1000,15 +1069,15 @@ def next_cards(
     name = _profile_for_stage(stage, profile_name)
     if predict:
         cards = [_predict_card(root, question) for root in predict]
-    elif wave:
-        cards = [*_wave(), _ask_card()]
+    elif wave and current in {"interview", "evidence", "situations"}:
+        cards = _wave() or [STAGE_STEPS[current](name)]
     elif viability:
         cards = [_viability_card(name, [row for row in evidence_records() if _mine(row, name)])]
     elif requested_stage == "interview":
-        cards = [_ask_card()]
+        cards = [STAGE_STEPS[current](name)]
     else:
         cards = [STAGE_STEPS[stage](name)]
-    return [_finish(card, name) for card in cards]
+    return [_finish(card, name, bool(profile_name)) for card in cards]
 
 
 def next_step(
@@ -1024,7 +1093,7 @@ def add_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
     parser.add_argument("--stage", choices=(*STAGES, "complete"))
     parser.add_argument("--predict", nargs="+", metavar="SITUATION_ROOT", help="Print one predictor card per situation the posed question tests.")
     parser.add_argument("--question", default="", help="The question actually posed, when it tests several situations at once.")
-    parser.add_argument("--wave", action="store_true", help="Print every discovery card that can run in parallel now, then the next question.")
+    parser.add_argument("--wave", action="store_true", help="Print parallel discovery work or the next gated step.")
     parser.add_argument("--viability", action="store_true", help="Print the viability verifier card.")
     parser.add_argument("--json", action="store_true")
 

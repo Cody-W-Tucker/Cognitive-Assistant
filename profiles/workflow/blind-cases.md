@@ -1,5 +1,6 @@
 Profile: {profile}
 Held-out hypotheticals still needed: {needed}
+{tie}
 
 Cases already in this blind test:
 {cases}

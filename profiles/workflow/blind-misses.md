@@ -1,13 +1,16 @@
 Profile: {profile}
-Result: the compiled outputs matched {soul} of {total} cases; the control matched {control}.
+Run: {run}
 
-Cases the compiled outputs missed:
+You are an independent reviewer after blind scoring. Compare these misses with
+the compiled outputs and `python -m core evidence list --profile {profile}`.
+Use `python -m core blind show --profile {profile} --json` for the affected
+cases only. Do not change scores or inspect unrelated held-out answers.
+
 {misses}
 
-The blind test did not pass: every case must match, and the outputs must beat the control.
+Choose one next action for the batch:
+- `review` if the question or judgment is ambiguous or invalid. Explain what needs human review.
+- `interview` only if the evidence lacks a decision rule. Identify one missing distinction in reason, with the case ID and one targeted question. Prefer filing an existing held-out answer to asking again.
+- `recompile` when the evidence already explains the behavior. Name the missing, weak or conflicting rule and where to repair it. Generalize; do not encode the test answer.
 
-1. For each held-out miss, record what the person said with `python -m core interview add --root <root> --title "<short title> <case-ID>" --question "<the question>" --answer - --reading "<your tentative reading>"`, passing the person's words verbatim on stdin (see `interview.md` for the full loop). Name the situation root it belongs to (see `python -m core situation list`); pass no `--root` when none fits. Include the missed case ID in that title: it marks the held-out question as used, so later blind tests stop reusing it. Run `python -m core next` and let the evidence subagent file it into every profile it touches; the discovery loop resumes.
-2. Once those entries are filed, or when there were no held-out misses, run `python -m core compile prepare --profile {profile}`. The new draft prompt lists every miss so the drafters capture it. If prepare refuses because the viability verdict went stale, run `python -m core next --profile {profile}` and finish the loop first.
-3. When nothing missed but the control matched as often as the outputs, the outputs are not yet distinctive: the recompile must sharpen what is specific to this person, and the next case writer must pick hypotheticals that people answer differently. Tell the person.
-
-A recompile changes the outputs, and changed outputs always get a fresh blind test.
+Record `{"profile":"{profile}","run":"{run}","action":"recompile|interview|review","reason":"<diagnosis>","author":"<your author ID>"}` with `python -m core blind diagnose <diagnosis.json>`. Return only the action or error.
