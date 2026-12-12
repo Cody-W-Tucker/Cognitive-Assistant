@@ -8,8 +8,8 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from core import paths
 from core.blind import diagnosis, last_misses
+from core.compile_runs import CANDIDATE_COMPLETE, MIN_CANDIDATES, active_run, candidates as run_candidates, label, runs_root, set_active
 from core.config import get_profile, list_profiles
 from core.evidence import current_records
 from core.interview import seeds
@@ -17,7 +17,6 @@ from core.predictions import matched_roots
 from core.situations import DIRECTIONS, current_records as current_situations, grade, state
 from core.viability import current as current_viability
 
-ENSEMBLE_MIN = 3
 
 def _situation_block(situation: dict[str, Any], by_id: dict[str, dict[str, Any]]) -> str:
     lines = [f"### {situation['summary']} (grade {grade(situation)})", f"Translation: {situation['translation']}"]
@@ -65,8 +64,9 @@ def prepare(profile_name: str) -> Path:
             + (decision["reason"] + "\n\n" if decision else "")
             + "\n".join(f"- {row['hypothetical']}\n  Why it missed: {row['reason']}" for row in misses)
         )
-    run = paths.ca_home() / "compile" / profile_name / str(uuid.uuid4())
+    run = runs_root(profile_name) / str(uuid.uuid4())
     run.mkdir(parents=True)
+    set_active(profile_name, run)
     if misses:
         (run / "repair-run").write_text(misses[0]["run"], encoding="utf-8")
     target = run / "draft-prompt.md"
@@ -76,24 +76,28 @@ def prepare(profile_name: str) -> Path:
 
 def synthesize(profile_name: str, run_id: str | None = None) -> Path:
     profile = get_profile(profile_name)
-    root = paths.ca_home() / "compile" / profile_name
-    runs = [p for p in root.iterdir() if p.is_dir()] if root.is_dir() else []
     if run_id:
-        run = root / run_id
+        run = runs_root(profile_name) / run_id
         if not run.is_dir():
             raise ValueError(f"no compile run {run_id} for {profile_name}")
-    elif runs:
-        run = max(runs, key=lambda p: p.stat().st_mtime)
     else:
-        raise ValueError(f"no compile run for {profile_name}; run `compile prepare --profile {profile_name}` first")
-    candidates = sorted(run.glob("candidate-*.md"))
-    if len(candidates) < ENSEMBLE_MIN:
-        raise ValueError(f"need at least {ENSEMBLE_MIN} candidate-<label>.md files")
-    blocks = [f'<candidate label="{re.sub(r"[^a-zA-Z0-9_-]", "", p.stem.removeprefix("candidate-"))}">\n{p.read_text(encoding="utf-8")}\n</candidate>' for p in candidates]
+        run = active_run(profile_name)
+        if run is None:
+            raise ValueError(f"no compile run for {profile_name}; run `compile prepare --profile {profile_name}` first")
+    complete, unfinished = run_candidates(run)
+    if len(complete) < MIN_CANDIDATES:
+        detail = f"; unfinished (no `{CANDIDATE_COMPLETE}` last line): {', '.join(p.name for p in unfinished)}" if unfinished else ""
+        raise ValueError(f"need at least {MIN_CANDIDATES} finished candidate-<label>.md files, found {len(complete)}{detail}")
+    blocks = [
+        f'<candidate label="{re.sub(r"[^a-zA-Z0-9_-]", "", label(p))}">\n'
+        f'{p.read_text(encoding="utf-8").rstrip().removesuffix(CANDIDATE_COMPLETE).rstrip()}\n</candidate>'
+        for p in complete
+    ]
     output = run / "synthesis-prompt.md"
     output.write_text(profile.prompt("ensemble_synthesis_template.md").replace("{candidate_profiles}", "\n\n".join(blocks)), encoding="utf-8")
     print(output)
     return output
+
 
 def add_parsers(subparsers: argparse._SubParsersAction[Any]) -> None:
     parser = subparsers.add_parser("compile")

@@ -12,6 +12,7 @@ from typing import Any, Callable
 
 from core import blind, paths, skill_engine
 from core.cards import issue as issue_card
+from core.compile_runs import MIN_CANDIDATES, active_run, candidates as run_candidates, label as candidate_label
 from core.config import get_profile, list_profiles
 from core.doctor import STAGES, _invalid_skills, current_stamp, run_after_verdict, stage_results
 from core.evidence import current_records as evidence_records
@@ -20,7 +21,6 @@ from core.predictions import matched_roots, predictions
 from core.situations import DIRECTIONS, SETTLED_GRADE, STATES, _complete as compass_complete, current_records as situation_records, grade, missed_twice, state
 from core.viability import blocked_reviews, current as current_viability, fingerprint as viability_fingerprint, latest as latest_viability, status as viability_status
 
-MIN_CANDIDATES = 3
 VIABILITY_TURNS = 5
 QUIET_TURNS = 3
 RECENT = 6
@@ -638,12 +638,6 @@ def _situation_step(name: str) -> dict[str, Any]:
     return _ask_card()
 
 
-def _latest_run(name: str) -> Path | None:
-    root = paths.ca_home() / "compile" / name
-    runs = [item for item in root.glob("*") if item.is_dir()] if root.is_dir() else []
-    return max(runs, key=lambda item: item.stat().st_mtime) if runs else None
-
-
 def _compile_prepare(name: str) -> dict[str, Any]:
     return _card(
         "compile",
@@ -655,15 +649,29 @@ def _compile_prepare(name: str) -> dict[str, Any]:
     )
 
 
-def _compile_candidates(name: str, run: Path, candidates: list[Path]) -> dict[str, Any]:
-    labels = ", ".join(path.stem.removeprefix("candidate-") for path in candidates) or "none"
+def _compile_candidates(name: str, run: Path, complete: list[Path], unfinished: list[Path]) -> dict[str, Any]:
+    if unfinished:
+        return _card(
+            "compile",
+            "finish interrupted candidate",
+            "subagent running persona-compile",
+            [],
+            _prompt(
+                "drafter-finish.md",
+                profile=name,
+                draft_prompt=str(run / "draft-prompt.md"),
+                candidate=str(unfinished[0]),
+            ),
+            "run `python -m core next`",
+            "persona-compile",
+        )
     prompt = _prompt(
         "drafter.md",
         profile=name,
         draft_prompt=str(run / "draft-prompt.md"),
         run_dir=str(run),
-        remaining=str(max(0, MIN_CANDIDATES - len(candidates))),
-        labels=labels,
+        remaining=str(max(0, MIN_CANDIDATES - len(complete))),
+        labels=", ".join(candidate_label(path) for path in complete) or "none",
     )
     return _card(
         "compile",
@@ -809,12 +817,12 @@ def _compile_stamps(name: str) -> dict[str, Any]:
 
 
 def _compile_step(name: str) -> dict[str, Any]:
-    run = _latest_run(name)
+    run = active_run(name)
     if run is None or not run_after_verdict(name, run):
         return _compile_prepare(name)
-    candidates = sorted(run.glob("candidate-*.md"))
-    if len(candidates) < MIN_CANDIDATES:
-        return _compile_candidates(name, run, candidates)
+    complete, unfinished = run_candidates(run)
+    if len(complete) < MIN_CANDIDATES:
+        return _compile_candidates(name, run, complete, unfinished)
     synthesis = run / "synthesis-prompt.md"
     if not synthesis.is_file():
         return _compile_synthesize(name, run)
@@ -933,7 +941,7 @@ def _validate_diagnosis_step(name: str, result: dict[str, Any]) -> dict[str, Any
         return _review("validate", decision["reason"])
     if decision["action"] == "interview":
         return _validate_gap_card(name, result, decision)
-    run = _latest_run(name)
+    run = active_run(name)
     if run and (run / "repair-run").is_file() and (run / "repair-run").read_text(encoding="utf-8").strip() == result["run"]:
         return _review("validate", "Recompilation reproduced the same tested outputs. Review the missing rule before retrying.")
     return _compile_prepare(name)
@@ -1023,8 +1031,8 @@ STAGE_STEPS: dict[str, Callable[[str], dict[str, Any]]] = {
 def _compile_profile_in_progress() -> str | None:
     for name in list_profiles():
         profile = get_profile(name)
-        run = _latest_run(name)
-        if run is None or not run_after_verdict(name, run) or len(list(run.glob("candidate-*.md"))) < MIN_CANDIDATES:
+        run = active_run(name)
+        if run is None or not run_after_verdict(name, run) or len(run_candidates(run)[0]) < MIN_CANDIDATES:
             return name
         synthesis = run / "synthesis-prompt.md"
         if not synthesis.is_file() or _stale(profile.human_profile_path, synthesis):

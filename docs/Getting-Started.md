@@ -55,7 +55,10 @@ Drive the observable workflows with disposable state:
   checked turns with a settled example, expect a readiness card instead of
   another question. Two blocked reviews pause for human input.
 - Compile ensemble: with a current `viable` verdict, `compile prepare --profile P` writes a draft prompt;
-  provide at least three candidates and run `compile synthesize`.
+  provide at least three candidates and run `compile synthesize`. A candidate
+  without the completion marker gets the finish card and is left out of
+  synthesis; touching an older run directory does not change the run that
+  `next` and `doctor` resume, and `doctor --stage compile` shows its progress.
 - Blind test: replay both profiles before asking for held-out cases. Drive
   misses through diagnosis to recompilation, one targeted interview entry,
   or human review. Try a tie and verify the extra case, then the retry limit.
