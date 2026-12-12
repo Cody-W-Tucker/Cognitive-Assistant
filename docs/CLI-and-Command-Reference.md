@@ -106,15 +106,14 @@ its next question card.
   answered entry, covering every unchecked prediction that entry answers;
   when none of those are pending, a compass-compile card for every situation
   awaiting compile or missed twice on its current hypothetical, and a seed
-  card per profile with unseeded categories. When the wave drains, `next`
-  selects the next gate. Dispatch independent cards together in
+  card per profile with unseeded categories. When the wave drains, the wave
+  itself falls through to the next gated step. Dispatch independent cards together in
   the background. It lists all pending work, so cards whose subagents are
   still running reappear marked claimed; do not dispatch those twice.
 - `next --profile P --viability` returns the viability verifier card for
   that profile for an explicit review.
 
-Discovery work is served first, whichever profile is unhealthy, and plain
-`next` prints the first card of the wave: the newest
+Discovery work is served first, whichever profile is unhealthy: the newest
 shared notes entry awaiting filing gets the evidence card; an entry that
 answers unchecked predictions gets one comparison card for all of them,
 dispatched to a comparer subagent (it need not wait for the entry to be
@@ -123,7 +122,7 @@ awaiting compile in any profile, or whose current hypothetical missed twice,
 gets the compass-compile card; questionnaire
 categories of any profile that no situation (set-aside ones included) names
 get the seed card. Then, per profile: a current `viable` verdict gets the
-   situations gate; otherwise `next` selects a question, review or pause.
+situations gate; otherwise `next` selects a readiness review, a question, or a pause for human review.
 Viability, the situations gate, compile, the blind test, and skills stay per
 profile. Compile cards start with `compile prepare` whenever
 the latest run predates the current viable verdict.

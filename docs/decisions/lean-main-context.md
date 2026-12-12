@@ -1,5 +1,7 @@
 # Lean main-agent context
 
+> Superseded in part by [bounded discovery](bounded-discovery.md): the CLI now schedules independent readiness reviews and enforces retry limits, so the suggested next moves no longer merely advise and the viability decision no longer rests with the main agent. See the [CLI reference](../CLI-and-Command-Reference.md#next-step) for current thresholds.
+
 Decided 2026-12-11. Extends [parallel interview turns](parallel-interview.md).
 
 ## Decision
