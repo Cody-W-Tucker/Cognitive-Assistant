@@ -853,36 +853,39 @@ def _blind_judge_text(rows: list[dict[str, Any]]) -> str:
     return "\n\n".join(blocks)
 
 
-def _validate_step(name: str) -> dict[str, Any]:
-    if _invalid_skills():
-        return _skill_step(name)
-    if blind.current_run(name) is None:
-        return _card("validate", "start replay", "main agent", [f"python -m core blind start --profile {name}"], None, "run `python -m core next`")
-    rows = blind.cases(name)
-    replay = blind.replay_passed(rows)
-    if not replay:
-        rows = [row for row in rows if row["origin"] == "replay"]
-        if not rows or any(not row["answer"] for row in rows):
-            return _review("validate", "Replay needs a settled example with a readable answer. Check the interview citations.")
-    held_out = [row for row in rows if row["origin"] == "held-out"]
-    target = blind.held_out_target(rows)
-    if replay and len(held_out) < target:
-        counts = {category: 0 for category in seeds(name)}
-        for row in rows:
-            for category in row.get("categories", []):
-                counts[category] = counts.get(category, 0) + 1
-        return _blind_subagent(
-            "write held-out hypotheticals", "blind-cases.md", ["python -m core blind case <case.json>"],
-            profile=name, needed=str(target - len(held_out)), cases=_blind_cases_text(rows),
-            tie="The control tied. Test a distinctive tradeoff with two plausible choices." if held_out and len(held_out) >= blind.HELD_OUT else "",
-            earlier=_blind_cases_text(blind.earlier_held_out(name)),
-            categories="\n".join(f"- {category}: {count} case(s)" for category, count in counts.items()),
-        )
+def _validate_replay_rows(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+    if blind.replay_passed(rows):
+        return rows, None
+    replay_rows = [row for row in rows if row["origin"] == "replay"]
+    if not replay_rows or any(not row["answer"] for row in replay_rows):
+        return replay_rows, _review("validate", "Replay needs a settled example with a readable answer. Check the interview citations.")
+    return replay_rows, None
+
+
+def _validate_held_out_batch(name: str, rows: list[dict[str, Any]], replay: bool, held_out: list[dict[str, Any]], target: int) -> dict[str, Any] | None:
+    if not replay or len(held_out) >= target:
+        return None
+    counts = {category: 0 for category in seeds(name)}
+    for row in rows:
+        for category in row.get("categories", []):
+            counts[category] = counts.get(category, 0) + 1
+    tied = bool(held_out) and len(held_out) >= blind.HELD_OUT
+    return _blind_subagent(
+        "write held-out hypotheticals", "blind-cases.md", ["python -m core blind case <case.json>"],
+        profile=name, needed=str(target - len(held_out)), cases=_blind_cases_text(rows),
+        tie="The control tied. Test a distinctive tradeoff with two plausible choices." if tied else "",
+        earlier=_blind_cases_text(blind.earlier_held_out(name)),
+        categories="\n".join(f"- {category}: {count} case(s)" for category, count in counts.items()),
+    )
+
+
+def _validate_prediction_batch(name: str, rows: list[dict[str, Any]], replay: bool, held_out: list[dict[str, Any]]) -> dict[str, Any] | None:
     for arm, prompt_name in (("soul", "blind-predict.md"), ("control", "blind-control.md")):
         missing = [row for row in rows if arm not in row["predictions"]]
         if missing:
+            batch = "held-out" if replay else "replay"
             return _blind_subagent(
-                f"{'held-out' if replay else 'replay'} {arm} predictions", prompt_name, ["python -m core blind predict <prediction.json>"],
+                f"{batch} {arm} predictions", prompt_name, ["python -m core blind predict <prediction.json>"],
                 profile=name, cases=_blind_cases_text(missing), arm=arm,
                 artifacts="\n".join(f"- {path}" for path in blind.artifacts(name)),
             )
@@ -896,7 +899,23 @@ def _validate_step(name: str) -> dict[str, Any]:
             "judge blind predictions", "blind-judge.md", ["python -m core blind judge <judgment.json>"],
             profile=name, cases=_blind_judge_text(unjudged),
         )
-    result = blind.results(name)
+    return None
+
+
+def _validate_gap_card(name: str, result: dict[str, Any], decision: dict[str, Any]) -> dict[str, Any]:
+    notes = _note_lines() or (None, [])
+    if any(line.startswith("## ") and result["run"] in line for line in notes[1]):
+        return _review("validate", "The targeted answer was already recorded. Review its evidence links before asking again.")
+    return _card(
+        "interview", "resolve one validation gap", "main agent", [],
+        f"{decision['reason']}\nUse the existing held-out answer if sufficient, otherwise ask only the missing question. "
+        f"Record verbatim via `python -m core interview add --title \"Validation gap {result['run']}\" "
+        "--question \"<question>\" --answer - --reading \"<reading>\"`. File the answer before recompiling.",
+        "run `python -m core next`",
+    )
+
+
+def _validate_diagnosis_step(name: str, result: dict[str, Any]) -> dict[str, Any]:
     if result["passed"]:
         return _card("validate", "blind test gate", "main agent", [f"python -m core doctor --stage validate --profile {name}"], None, "run `python -m core next`")
     if not result["misses"]:
@@ -913,19 +932,32 @@ def _validate_step(name: str) -> dict[str, Any]:
     if decision["action"] == "review":
         return _review("validate", decision["reason"])
     if decision["action"] == "interview":
-        if any(line.startswith("## ") and result["run"] in line for line in (_note_lines() or (None, []))[1]):
-            return _review("validate", "The targeted answer was already recorded. Review its evidence links before asking again.")
-        return _card(
-            "interview", "resolve one validation gap", "main agent", [],
-            f"{decision['reason']}\nUse the existing held-out answer if sufficient, otherwise ask only the missing question. "
-            f"Record verbatim via `python -m core interview add --title \"Validation gap {result['run']}\" "
-            "--question \"<question>\" --answer - --reading \"<reading>\"`. File the answer before recompiling.",
-            "run `python -m core next`",
-        )
+        return _validate_gap_card(name, result, decision)
     run = _latest_run(name)
     if run and (run / "repair-run").is_file() and (run / "repair-run").read_text(encoding="utf-8").strip() == result["run"]:
         return _review("validate", "Recompilation reproduced the same tested outputs. Review the missing rule before retrying.")
     return _compile_prepare(name)
+
+
+def _validate_step(name: str) -> dict[str, Any]:
+    if _invalid_skills():
+        return _skill_step(name)
+    if blind.current_run(name) is None:
+        return _card("validate", "start replay", "main agent", [f"python -m core blind start --profile {name}"], None, "run `python -m core next`")
+    rows = blind.cases(name)
+    replay = blind.replay_passed(rows)
+    rows, replay_step = _validate_replay_rows(rows)
+    if replay_step is not None:
+        return replay_step
+    held_out = [row for row in rows if row["origin"] == "held-out"]
+    target = blind.held_out_target(rows)
+    held_out_step = _validate_held_out_batch(name, rows, replay, held_out, target)
+    if held_out_step is not None:
+        return held_out_step
+    prediction_step = _validate_prediction_batch(name, rows, replay, held_out)
+    if prediction_step is not None:
+        return prediction_step
+    return _validate_diagnosis_step(name, blind.results(name))
 
 
 def _skill_step(name: str) -> dict[str, Any]:
