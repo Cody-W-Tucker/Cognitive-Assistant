@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from core import paths, skill_engine
+from core.compile_runs import MIN_CANDIDATES as COMPILE_MIN_CANDIDATES, active_run, candidates as run_candidates, label as candidate_label
 from core.config import all_profiles, list_profiles
 from core.evidence import current_records as evidence_records, ledger_path as evidence_path, verify
 from core.evidence import _stored_record as _stored_evidence
@@ -115,15 +116,35 @@ def _situations_gate(profiles: list[Any], evidence: list[dict[str, Any]], situat
     return healthy, details
 
 
+def _run_progress(profile: Any, run: Any) -> tuple[bool, str]:
+    """Say how far the active compile run got, so an interrupted run can be resumed."""
+    if run is None:
+        return False, "no compile run prepared"
+    complete, unfinished = run_candidates(run)
+    started = datetime.fromtimestamp((run / "draft-prompt.md").stat().st_mtime).strftime("%Y-%m-%d %H:%M")
+    parts = [f"run {run.name[:8]} (prepared {started})", f"candidates {len(complete)}/{COMPILE_MIN_CANDIDATES}"]
+    if complete:
+        parts[-1] += " (" + ", ".join(candidate_label(path) for path in complete) + ")"
+    if unfinished:
+        parts.append("interrupted: " + ", ".join(candidate_label(path) for path in unfinished))
+    synthesis = run / "synthesis-prompt.md"
+    human = profile.human_profile_path
+    synthesized = synthesis.is_file() and human.is_file() and human.stat().st_mtime >= synthesis.stat().st_mtime
+    if not synthesis.is_file():
+        parts.append("synthesis prompt missing")
+    elif not synthesized:
+        parts.append("human_profile.md not yet synthesized from this run")
+    valid = len(complete) >= COMPILE_MIN_CANDIDATES and synthesized
+    return valid, ("ready, " if valid else "") + "; ".join(parts)
+
+
 def _compile_gate(profiles: list[Any]) -> tuple[bool, list[str]]:
     healthy = True
     checks: list[str] = []
     for p in profiles:
-        root = paths.ca_home() / "compile" / p.name
-        runs = sorted((x for x in root.glob("*") if x.is_dir()), key=lambda x: x.stat().st_mtime, reverse=True) if root.exists() else []
-        run = runs[0] if runs else None
-        valid = bool(run and len(list(run.glob("candidate-*.md"))) >= 3 and (run / "synthesis-prompt.md").is_file() and p.human_profile_path.is_file() and p.human_profile_path.stat().st_mtime >= (run / "synthesis-prompt.md").stat().st_mtime)
-        checks.append(f"{p.name}: {'ready' if valid else 'needs candidates, synthesis prompt, and newer human_profile.md'}")
+        run = active_run(p.name)
+        valid, progress = _run_progress(p, run)
+        checks.append(f"{p.name}: {progress}")
         after = bool(run and run_after_verdict(p.name, run))
         if not after:
             checks.append(f"{p.name}: latest compile run does not follow a current viable verdict")

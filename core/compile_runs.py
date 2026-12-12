@@ -1,0 +1,52 @@
+"""Locate a profile's active compile run and its finished candidates."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from core import paths
+
+ACTIVE_POINTER = "active"
+MIN_CANDIDATES = 3
+CANDIDATE_COMPLETE = "<!-- ca-candidate-complete -->"
+
+
+def runs_root(profile_name: str) -> Path:
+    return paths.ca_home() / "compile" / profile_name
+
+
+def set_active(profile_name: str, run: Path) -> None:
+    (runs_root(profile_name) / ACTIVE_POINTER).write_text(run.name + "\n", encoding="utf-8")
+
+
+def active_run(profile_name: str) -> Path | None:
+    """Return the run named by the active pointer, else the newest prepared run.
+
+    Runs are ordered by their draft prompt, which is written once at prepare
+    time, so adding candidates to an older run never makes it current again.
+    """
+    root = runs_root(profile_name)
+    pointer = root / ACTIVE_POINTER
+    if pointer.is_file():
+        run = root / pointer.read_text(encoding="utf-8").strip()
+        if (run / "draft-prompt.md").is_file():
+            return run
+    runs = [item for item in root.glob("*") if (item / "draft-prompt.md").is_file()] if root.is_dir() else []
+    return max(runs, key=lambda item: (item / "draft-prompt.md").stat().st_mtime) if runs else None
+
+
+def is_complete(candidate: Path) -> bool:
+    try:
+        return candidate.read_text(encoding="utf-8", errors="replace").rstrip().endswith(CANDIDATE_COMPLETE)
+    except OSError:
+        return False
+
+
+def candidates(run: Path) -> tuple[list[Path], list[Path]]:
+    """Split a run's candidate files into finished and unfinished ones."""
+    found = sorted(run.glob("candidate-*.md"))
+    return [path for path in found if is_complete(path)], [path for path in found if not is_complete(path)]
+
+
+def label(candidate: Path) -> str:
+    return candidate.stem.removeprefix("candidate-")

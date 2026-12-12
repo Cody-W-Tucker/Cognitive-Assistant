@@ -125,7 +125,7 @@ get the seed card. Then, per profile: a current `viable` verdict gets the
 situations gate; otherwise `next` selects a readiness review, a question, or a pause for human review.
 Viability, the situations gate, compile, the blind test, and skills stay per
 profile. Compile cards start with `compile prepare` whenever
-the latest run predates the current viable verdict.
+the active run predates the current viable verdict.
 
 ## Evidence
 
@@ -251,7 +251,16 @@ Prepare requires a current `viable` verdict and writes `draft-prompt.md` in a
 new `$CA_HOME/compile/P/<run-id>/`, grouping each settled situation under the
 questionnaire categories it names and listing other evidence separately. The compile gate accepts only a run
 prepared after that verdict.
-Add at least three `candidate-<label>.md` files there before synthesis.
+Prepare also records the run ID in `$CA_HOME/compile/P/active`; `next`,
+`doctor`, and `compile synthesize` without `--run` all use that run, falling
+back to the run with the newest `draft-prompt.md` when the pointer is absent.
+Add at least three finished `candidate-<label>.md` files there before
+synthesis. A drafter ends its candidate with `<!-- ca-candidate-complete -->`
+once the whole profile is written; a candidate without that last line counts
+as interrupted, is left out of synthesis, and gets a `finish interrupted
+candidate` card that completes or rewrites it. `doctor --stage compile` names
+the active run, its finished and interrupted candidates, and the step it
+stopped at, so a run cut off by a usage limit resumes with `next`.
 Alignment skeleton creates editable cue JSON; build validates all ten cues and
 writes the stamped alignment spec.
 
