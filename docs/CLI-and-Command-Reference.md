@@ -260,12 +260,18 @@ writes the stamped alignment spec.
 - `blind start --profile P` opens a run for the current compile stamp and a
   digest of the files the soul predictor reads (SOUL, posture, spec, human
   profile, and the profile's and tool skills), with one replay case per
-  settled situation (its hypothetical and the matched answer) and up to four
+  distinct matched interview entry in that profile and up to four
   held-out cases drawn from the bank: earlier held-out questions whose answers
   are recorded, whose case ID appears nowhere in the interview notes, that
   the outputs never missed, and whose answer contains no current evidence
   quote of 20 or more characters. `evidence add` rejects the blind test notes as a source.
   Banked cases reuse their recorded answer. At least one question is fresh.
+  Replay uses the original `Question:` or `Hypothetical:` and its first
+  verbatim answer, never a rewritten situation prompt. Only the question
+  goes to predictors. Headings, later follow-ups and tentative readings
+  are excluded. Several settled roots can share one case. Missing or
+  ambiguous citations pause validation. Earlier situation-prompt runs stay
+  in the ledger but do not count toward current results, retries or repairs.
 - `blind case [FILE|-]`: a held-out case writer's `profile`, `hypothetical`,
   `categories`, and `author`. Pass replay first. A run takes five held-out
   cases including banked ones, then one extra per perfect tie (at most two).
