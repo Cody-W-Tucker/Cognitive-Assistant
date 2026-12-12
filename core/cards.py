@@ -35,18 +35,20 @@ def load(identifier: str) -> dict[str, Any] | None:
     return row if isinstance(row, dict) else None
 
 
-def claim_age(claimed_at: str | None) -> int | None:
+def claim_age(claimed_at: Any) -> int | None:
     """Minutes since a card was claimed, or None when it is unclaimed or unreadable."""
-    if not claimed_at:
+    if not claimed_at or not isinstance(claimed_at, str):
         return None
     try:
         claimed = datetime.fromisoformat(claimed_at)
-    except ValueError:
+    except (ValueError, TypeError):
         return None
+    if claimed.tzinfo is None:
+        claimed = claimed.replace(tzinfo=timezone.utc)
     return max(0, int((datetime.now(timezone.utc) - claimed).total_seconds() // 60))
 
 
-def stale_claim(claimed_at: str | None) -> bool:
+def stale_claim(claimed_at: Any) -> bool:
     """A claim with no result after CLAIM_STALE_MINUTES means its subagent most likely stopped."""
     age = claim_age(claimed_at)
     return age is not None and age >= CLAIM_STALE_MINUTES

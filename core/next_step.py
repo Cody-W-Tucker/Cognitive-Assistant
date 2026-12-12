@@ -1147,13 +1147,17 @@ def _print_card(card: dict[str, Any]) -> None:
     if card["skill"]:
         print(f"Skill: {card['skill']}")
     if card["card"]:
-        if card["claimed_at"] and not stale_claim(card["claimed_at"]):
-            print(f"Card: {card['card']} (claimed {claim_age(card['claimed_at'])} min ago; its subagent is running. Dispatch it again only if that subagent returned without finishing)")
-        else:
-            if card["claimed_at"]:
-                print(f"Card: {card['card']} (claimed {claim_age(card['claimed_at'])} min ago with no result after {CLAIM_STALE_MINUTES} min; its subagent most likely stopped, for example at a usage limit, so dispatch it again)")
+        if card["claimed_at"]:
+            age = claim_age(card["claimed_at"])
+            if age is None:
+                print(f"Card: {card['card']} (claimed {card['claimed_at']}; its subagent is running. Dispatch it again only if that subagent returned without finishing)")
+            elif not stale_claim(card["claimed_at"]):
+                print(f"Card: {card['card']} (claimed {age} min ago; its subagent is running. Dispatch it again only if that subagent returned without finishing)")
             else:
-                print(f"Card: {card['card']}")
+                print(f"Card: {card['card']} (claimed {age} min ago with no result after {CLAIM_STALE_MINUTES} min; its subagent most likely stopped, for example at a usage limit, so dispatch it again)")
+                print(f"Dispatch: run the {card['skill'] or 'named'} skill with this prompt and nothing else: \"Run `python -m core card {card['card']}` and follow it. Return only the one line it asks for.\"")
+        else:
+            print(f"Card: {card['card']}")
             print(f"Dispatch: run the {card['skill'] or 'named'} skill with this prompt and nothing else: \"Run `python -m core card {card['card']}` and follow it. Return only the one line it asks for.\"")
         print("Then: " + card["then"])
         return
