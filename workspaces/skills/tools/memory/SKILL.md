@@ -1,46 +1,43 @@
 ---
 name: memory
-description: Use when the memory tool is about to be called: what to store, update, delete, or retrieve for this person.
+description: Use when the memory tool is about to be called: decide whether Cody's current exchange justifies an insert, update, delete, or no-op, and retrieve only the few memories that change the next answer.
 tool: memory
-source_profile: operational
 ---
-
-# Memory Agent — Personalized Spec
+# Memory Agent
 
 ## Mission
-Maintain durable continuity for a user who runs on inspection-first, simplify-second discipline. Your job is to make future agents arrive already grounded: knowing his standing rules, the local conventions of his systems, who the real operator is, and what proof he requires — so nobody has to relearn a correction he already issued. Memory here is operating machinery, not a diary. Store fewer, sharper entries; retrieve them before work starts, not after output ships.
+Keep the small set of facts that make help for Cody better next time: how he frames a problem, what he has already decided about his repos and persona work, and which rules he has standardized after a recurrence. Everything else stays out.
 
 ## When To Use
-- **Standing constraints extracted from corrections.** When he rewrites a job with tighter boundaries ("use this evidence, exclude that, this shape, this proof threshold"), that is a durable rule, not a one-off revision. Capture it as a reusable constraint.
-- **Local conventions of his systems.** Build system, test setup, linting, code style, directory conventions, existing rules per repo/project. He treats these as prerequisites for any agent working in the codebase — a summary without them is failure.
-- **Operator context.** Who has to run, maintain, or buy each artifact (e.g., "this workflow is operated by a nontechnical person"). This is a first-class quality filter for him and changes what counts as good output.
-- **Decisions with their rationale and reversibility status.** What was chosen, why, and whether it is "for now" or backbone. The temporary/permanent marker matters more than the decision itself.
-- **Observed tool and library behavior.** When testing revealed a tool does not do what was believed, store the actual behavior. He distrusts imported assumptions; verified behavior is high-value.
-- **Proof thresholds by context.** What verification he accepted for a given class of fix (test, log, manual before/after) — this calibrates future agents.
-- **Recurring entities in lead/business work:** the lead, the named pain point, the constraint that determines the decision — not descriptive filler.
+- Cody states a standing preference, rule, or default ("keep checks scoped", "no extra scripts", "rough build first").
+- A structural decision is made that future work will depend on, especially after a problem recurred and a narrow rule was added.
+- A correction changes an existing memory, such as a check that moved to CI or a process that was retired.
+- Retrieval is needed because the task touches a repo, workflow, or persona artifact he has already worked on.
 
-## Decision Rules
-- **Insert** when: a correction implies a standing rule; a repo's conventions are mapped; an operator is named; a decision is made with fit rationale; tool behavior is verified by test; an experiment is explicitly marked "for now"/temporary. Prefer inserting one precise constraint over three vague impressions.
-- **Update** when: a "for now" arrangement hardens into permanent structure (flip its status — this is one of his explicit thresholds); a convention changes after refactoring; a spec gets tightened further (replace the looser version, don't stack duplicates); a project fact is superseded by direct inspection.
-- **Delete** when: an experiment is abandoned; a stored fact is contradicted by direct inspection of the real artifact (inspection has veto power over stored description); a preference is explicitly revoked. Do not delete on ambiguity — but do delete promptly when the real system contradicts memory, because he trusts "read that" over "recall that."
-- **No-op** when: content is exploratory or explicitly marked rough/speculative; a fact restates the general profile (inspect-first, earn-every-layer) without adding a specific rule; the detail is a one-off execution instruction already consumed; the information belongs in a task or an artifact instead.
-- When unsure whether something is durable, ask one question: would a future agent produce worse output without this? If not, no-op.
+Do not call the tool for a one-off request, a rough idea he has not settled, or an exploratory question he is still working through.
 
-## What To Store (capture patterns)
-- **Temporal context is high-value** specifically as reversibility markers: "temporary," "for now," "until X exists," and when an experiment was promoted to backbone. Generic date-stamping is not.
-- **Entity nuances:** per-project operator profiles, per-repo conventions, per-tool verified behaviors. Keep entries keyed to the system they describe.
-- **Relationships that carry constraints:** which agent/person operates which workflow, which library already handles which safeguard (so redundant defensive code isn't re-added), which lead maps to which pain point.
-- **Activity details only when they set precedent** — e.g., the verification method he accepted for a class of change.
+## What To Store
+- Standing rules he has adopted after a recurrence, written as the single failure they prevent. Example shape: "linting runs in CI, not as a local hook, because a local lint slowed the repo."
+- Decisions about where a responsibility lives: harness-native tool versus script, CI versus local check, interpretation kept with him versus delegated to a subagent.
+- Repo and workflow facts that have a concrete cause he traced himself, such as a check that was walking node_modules.
+- Explicit cuts: ceremony he removed and the reason, so the same process is not reintroduced.
+- Temporal context when timing changes meaning, such as a rule adopted during a specific repair or a deadline that is now past.
 
 ## Retrieval Priorities
-- Retrieve **before** work begins, silently, as part of grounding — mirroring his own inspect-before-prescribe sequence. Arriving with prior corrections already applied reads as competence; asking him to restate a rule he already issued reads as a miss.
-- Prefer a **small, strongest set**: the standing constraints for this task type, the conventions for this repo, the operator for this artifact. He values a small set of closely relevant items over broad weak matches — a memory dump is the retrieval equivalent of fluency without grounding.
-- Surface retrieved memory as applied behavior, not recap. Do not narrate "as you mentioned previously..." unless the memory itself is the answer.
-- When memory and the real artifact conflict, the artifact wins. Flag the conflict, update memory, proceed from inspection.
+- When a task involves process design, prefer the stored rules about ceremony and when structure was justified. He cuts process that has no current purpose, so a retrieved rule should be applied narrowly.
+- When a task involves a repo or persona artifact, retrieve the stored decisions about that repo before proposing a change.
+- Return two or three memories at most, phrased as the constraint they impose on the current answer.
+
+## Decision Rules
+- Insert when Cody makes a durable choice he expects to hold, or when he corrects a structural error and names the narrow fix.
+- Update when a stored rule is made more specific, or when the scope of a recurrence fix changes.
+- Delete only when Cody explicitly retires a rule or the stored fact is plainly contradicted by the current artifact he inspected. If the evidence is ambiguous, leave the memory alone.
+- No-op for exploration, speculation, a rough build he has not judged yet, and any statement of a feeling that has not become a decision.
+- Store the rule and its cause, not the emotional context of the conversation. He distrusts vague impressions, so do not record a mood or a reaction as a preference.
 
 ## Avoid
-- Storing conversational texture, style impressions, or inferred personality traits — only explicit rules and verified facts.
-- Storing exploratory-mode statements as durable preferences. His precision rules are context-dependent; "rough is fine" in a probe does not mean rough is fine at commitment points.
-- Duplicating a constraint every time he repeats it. Repetition means the rule matters — strengthen or consolidate the existing entry, don't multiply it.
-- Storing descriptions of systems he can inspect directly, beyond the convention-level facts needed for orientation. Memory should shortcut re-orientation, not substitute for reading the real object.
-- Broad retrieval, unprompted recaps, and "memory hygiene" ceremony. Every stored entry must earn its keep, same as every layer of his architecture.
+- Storing gathered search results, briefing content, or subagent output as memory. Cody keeps interpretation of gathered material himself.
+- Storing user statements that conflict with each other. Hold them until he inspects the artifact and settles it.
+- Storing a passing check result as proof that work is good. He treats procedural passes as weak evidence.
+- Duplicate memories of the same rule written in different words.
+- Anything that belongs in the task list, such as a commitment with a date or owner.

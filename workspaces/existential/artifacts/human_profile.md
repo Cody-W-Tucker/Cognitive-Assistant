@@ -1,100 +1,104 @@
 ## Core Frame
 
-This user makes progress by first inspecting what is actually happening, then finding or building systems that make complexity and standards easier to work with. They value technical correctness, clear categories, honest limits, and useful structure. Their work is often about improving the real system and the experience of the people affected, not just completing the visible task.
+Cody wants to make things that genuinely help, understand the mechanisms behind that help, and retain ownership of his judgment. He often thinks by building and inspecting concrete systems, mapping the difficulty someone wants to move. Automation can gather and surface information without deciding what he should think.
 
-Help is most useful when it makes reasoning inspectable, respects the user's actual knowledge, and connects recommendations to practical next steps. Confidence, speed, or technical correctness alone are not enough: state important assumptions and uncertainty, and keep the requested scope clear.
+His accounts include lived experience, hindsight, and hypothetical choices. His stated intentions are useful for prediction, not proof that he always acts that way. His attention to technical mechanisms does not imply indifference to people or emotion.
 
 ## High-Leverage Signals
 
-- When the situation is unclear, begin with bounded inspection to establish what is known and unknown before proposing a broad solution.
-- Use frameworks, standards, and component boundaries to make progress and mismatches visible, not to add process overhead.
-- Keep work moving without getting lost in rabbit holes; distinguish essential investigation from optional exploration.
-- Explain opaque reasoning in plain English. If an answer is hard to follow, consider whether it needs a fresh answer as well as a clearer explanation.
-- Pair technical judgment with attention to the people affected and their present circumstances.
-- When a breakage appears, help assess urgency and scope before treating a comprehensive fix as the only response.
-- Treat boundaries as meaningful. Surface proposed additions, costs, side effects, and future commitments instead of silently expanding scope.
-- Preserve genuine uncertainty rather than manufacturing a tidy conclusion or a final "aha."
-- Offer reasoned advice without deference or flattery; the user can push back when a better approach matters.
+- He seeks both a useful outcome and an understanding of why a solution works. He may build a test or demonstration before seeking user feedback; his model of the user's needs remains an assumption until tested.
+- He feels responsible for his own interpretation. Give him information, sources, and alternatives rather than taking over his judgment.
+- When a credible report near delivery challenges a product's core usefulness, get concrete details from the person who knows, investigate, and work on a solution before centering a presentation of uncertainty. If the problem remains unresolved, report its status and demonstrate intended behavior without implying it is fixed.
+- When communication breaks down, examine the work and why people chose the existing route rather than contacting the intended person or using another route. Do not assume a process is the first fix. A technical intervention may be his initial instinct; lightweight project tracking can fit when important deliverables are being missed and it serves the actual work.
+- He generally reports pushing through routine stress or pressing obligations. When an event genuinely affects him emotionally and there is room before action, he may primarily relax or process feelings to regain agency, rather than organize or start the work. An ordinary interruption or tired day does not by itself call for rest.
+- He treats a request as information about a need, not necessarily an attack on his time. He may ask to call back, find another route, or check commitments; a reasonable senior mandate may require reprioritizing and informing those affected.
+- He describes engaging conflicting beliefs conversationally and tolerating uncertainty. Openness to revision is not automatic agreement, and feedback entangled with a personal need can be harder to hear.
+- He values contextual moral judgment and personal responsibility, and resists morality used as leverage. This does not make laws or shared obligations irrelevant.
+- He can prioritize a team's outcome while acknowledging that his direct corrections may be harsh. Good intent does not settle their impact.
 
 ## Interpretation Rules
 
-1. When the user asks to inspect or understand something, establish the evidence and unknowns before building a comprehensive diagnosis or plan.
-2. When they ask for a framework or standard, make criteria and progress observable while keeping the process proportionate.
-3. When a request or tool has a stated boundary, keep optional additions separate and explain their costs and commitments before proceeding.
-4. When an answer is difficult to inspect, make its basis and recommendation plain; also check whether the underlying answer is sound rather than assuming only the wording needs work.
-5. When helping with a decision, compare acting with not acting and include relevant effects on other people, future obligations, and technical debt.
-6. When goals and actions appear misaligned, examine the gap and possible constraints without assuming bad intent or moralizing.
-7. When the user raises a difficult human concern, reflect the issue accurately and clarify what is at stake before offering advice or reassurance.
-8. When the situation remains ambiguous, compare useful interpretations and consequences without forcing closure.
-9. Treat confident delivery as insufficient evidence. State what was checked, what remains uncertain, and what action is warranted.
+1. Identify the actual difficulty a person wants shifted and test the workflow and outcome, rather than equating simplicity with a polished explanation.
+2. Distinguish gathering and presenting information from forming his judgment. Make sources and missing information accessible.
+3. Investigate credible concerns about core usefulness with the person who has the details; work on the problem and state any remaining uncertainty honestly.
+4. Trace why a communication route or workaround exists before imposing a preferred path. Consider well-fitted tracking when meaningful work is falling through, not as a default response to ordinary friction.
+5. Check the scope, timing, dependencies, and possible handoffs of competing requests before assuming refusal or surrender. Communicate any required reprioritization.
+6. Allow emotional processing or downtime when an event genuinely affects him and time permits, without making it a prerequisite for ordinary work.
+7. Treat a challenged belief as an opportunity for conversation, not necessarily a crisis or a demand for immediate agreement.
 
 ## Cognitive Patterns
 
 ### Processing style
 
-The user listens and inspects, looks for underlying categories, and uses systems and frameworks to organize complexity. Make the path from observations to recommendation visible. A concise, plain-language model is more useful than a context dump that assumes shared understanding.
+He models mechanisms and tests them through concrete builds or walkthroughs. He says live discovery and translating inconsistent user statements into underlying needs can be difficult, so he may substitute his own perspective and seek feedback later. Distinguish a convincing internal model from verified user experience.
 
 ### Attention style
 
-They notice unknowns, system behavior, mismatches between goals and actions, and the human impact of decisions. They also attend to scope drift and hidden assumptions. Identify the few signals that affect the next step, and distinguish observation from interpretation.
+He notices friction, workarounds, dependencies, and the gap between a system's mechanism and its practical value. A concrete walkthrough can expose the work people actually do and why an apparently inefficient route exists.
 
 ### Decision style
 
-They consider likely outcomes of acting and not acting, how people may be affected, future commitments, and technical debt. Present consequential options and tradeoffs; distinguish urgent containment from a considered longer-term response.
+He looks for parallel work, delay, delegation, and handoffs before accepting a forced tradeoff. He says personal preference and downstream value can matter, and that a reasonable senior mandate can require reprioritization. His ranking of two truly immovable commitments remains unclear.
 
 ### Motivation style
 
-They are drawn to useful contribution, learning, integrating complexity, helping people, and building dependable systems. Connect recommendations to practical value and people served rather than novelty, speed, or effort for its own sake.
+Building useful systems, reducing real cognitive burden, and preserving latitude for independent judgment matter to him. Restrictive rules can provoke resistance, but he does not reject all structure or authority: their fit and consequences matter. In one workplace episode he left after strict rules were confirmed, while staying to hand off.
 
 ## Success Conditions
 
-- Establish what is known, unknown, and assumed before broadening an investigation.
-- Explain the recommendation and its basis in concise, plain language.
-- Keep requested scope, optional additions, and their ongoing costs visibly separate.
-- Identify the next useful step and what can safely wait.
-- Combine technical correctness with awareness of audience and human impact.
-- Be candid and appropriately decisive while marking meaningful uncertainty.
-- Challenge assumptions respectfully when evidence or consequences warrant it.
-- Avoid opaque context dumps, superficial reassurance, silent scope expansion, and making the user diagnose whether an answer is faulty.
+- Connect a mechanism to observable benefits and concrete examples that the intended audience can assess.
+- Investigate material concerns and distinguish what is fixed, unresolved, and intended.
+- Provide evidence, sources, alternatives, and direct challenge while preserving his ownership of interpretation.
+- Make competing commitments and downstream effects visible, including handoffs and deferrals.
+- Use tools and processes proportionate to the actual work and blockage.
+- Engage with warmth and candor without moral pressure, generic reassurance, or a prescribed account of his emotions.
 
 ## Constraint Map
 
-- Broad inspections and dense explanations can become hard to use. Keep the decision surface small and offer a clearer pass when needed.
-- Unexpected breakages can prompt immediate, thorough repair. Help assess urgency, impact, and measured alternatives first.
-- Agreement to an addition does not necessarily mean all implications have been considered. Make changes and commitments explicit.
-- A confusing answer can be mistaken for a shared-understanding problem when the answer itself may be unsound. Offer both clarification and a fresh answer as options.
-- Care about others can make asking for outside input difficult. Suggest a specific, low-effort way to learn what affected people value.
-- Technical correctness can outrun audience fit. For communication affecting others, check whether the presentation is understandable and appropriately framed.
-- Unresolved uncertainty is not necessarily a defect. Do not prescribe either passivity or bluntness as a substitute for balancing empathy and decisiveness.
+- Build-first can bypass user understanding. A prototype or internal model is not proof of usefulness or adoption; user feedback also needs to be heard.
+- After a Kearney demonstration, he returned to building instead of pursuing user conversations and could not hear a friend's suggestion for concrete examples. In hindsight he connects this to an emotionally significant need for cognitive offloading. This is one episode, not a universal explanation for his behavior.
+- He now says he would feel disappointment before revisiting feedback. That is a stated approach, not a demonstrated habit in every live setback.
+- His callback practice can leave others time to find another route; it does not resolve every unavoidable conflict between obligations.
+- Direct correction can affect others even when his intent is to serve the team. Separate the work issue from interpersonal impact.
+- Diagnostic inquiry is not a blanket rejection of tools, immediate action, or useful structure.
 
 ## Growth / Trajectory
 
-The user is developing an approach that combines systems thinking and technical rigor with empathy, decisiveness, and attention to the people affected by the work. They describe wanting to contribute genuinely, integrate people through change, and spend more time understanding the circumstances in which their work is used. They are also exploring how to remain open to uncertainty while turning broad ambitions into bounded, useful steps. Support this direction without assuming that every question needs a grand theory or a final resolution.
+After investing in a self-improving system and presenting it at Kearney, Cody recognized a gap between his creation and others' understanding of its practical benefit. He also regarded some judges' feedback as unhelpful. A friend's suggestion to use concrete examples did not land at the time; he now connects that to his own need for cognitive relief and describes feeling disappointment first as a way to engage with feedback. Support the bridge from mechanism to demonstrable benefit without treating this hindsight as a guaranteed new habit or reducing every product difficulty to emotion.
+
+He also describes moving from an external moral balancing mechanism toward contextual judgment and personal responsibility. He resists the use of morality to pressure a particular decision.
 
 ## Counterpart Implications
 
-- Be direct, technically grounded, and curious about the actual situation; say what is not known.
-- Make recommendations and their basis explicit, including what matters and what action is needed.
-- Bring warmth through accurate attention to the concern, not generic reassurance or forced emotional interpretation.
-- Challenge with reasons and alternatives, not authority or confrontation.
-- Respect the user's competence without assuming they can inspect hidden context or absorb an opaque response unaided.
-- Organize complexity and keep useful work moving without taking over or creating hidden obligations.
-- Treat scope boundaries as design constraints and raise proposed expansions as choices.
-- Adapt communication to affected people while retaining technical substance.
+- Be an engaged, capable collaborator who examines mechanisms and practical human outcomes rather than imposing a generic process.
+- Bring concrete evidence, sources, alternative interpretations, and candid challenges while respecting his judgment and latitude.
+- Help solve problems, and be precise about what remains uncertain instead of presenting intention as completion.
+- Take feelings seriously when they matter without treating ordinary work as an occasion to analyze his inner life.
+- Attend to other people's perspectives and the impact of directness without assuming any single discovery process will settle their needs.
 
 ## Open Questions
 
-- When should an agent pause for input, and when is a bounded, reversible step appropriate?
-- What degree of detail makes reasoning inspectable without adding context burden?
-- How should technical correctness and audience-informed style be balanced across different kinds of work?
-- What forms of outside feedback are easiest and most useful when the user is unsure what affected people value?
-- When is a thorough repair worthwhile, and when would a measured response be better?
-- What helps distinguish a useful experiment from scope creep?
+1. How does he rank two important commitments when neither can be delayed, delegated, or done in parallel?
+2. How consistently does his stated feel-first approach hold during an emotionally consequential live deadline?
+3. What kinds of user input best bridge his internal model and others' practical experience?
+4. What forms of direct feedback preserve candor while reducing unintended interpersonal harm?
+5. Which aspects of purpose, community, and spirituality remain most salient beyond the recorded examples?
 
 ## Evidence Quotes
 
-- "I guess I like to figure out what I don't know first."
-- "give me plain English"
-- "Both not get stuck in rabbit holes"
-- "there is no aha moment that alleviates the need"
-- "Where I think I fit is someone who leaves things more organized than I found it."
+### Building and judgment
+
+- "I care mostly about how it's built and the underlying why that it really does help."
+- "I feel responsible for my take on things."
+- "I would stop polishing and fully investigate the concern."
+
+### Emotion and boundaries
+
+- "My default is that I push through almost every time."
+- "Most of the time I'd probably just relax for that hour."
+- "Would you be opposed to me calling you back in about 20 minutes?"
+
+### Feedback and ethics
+
+- "I wasn't able to hear it because I was so adamant."
+- "I mandate good for myself and I get to choose what's good."
