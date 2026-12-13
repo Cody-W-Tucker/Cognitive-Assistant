@@ -20,6 +20,12 @@ SHARED_TARGETS = ("soul", "posture", "spec")
 RULE_FIELDS = ("target", "rule", "when", "unless", "cause")
 
 
+def _stored_batch(row: Any) -> list[Any]:
+    if not isinstance(row, list) or not row:
+        raise ValueError("stored adjustment ledger line must be a non-empty batch")
+    return row
+
+
 def ledger_path() -> Path:
     return paths.ca_home() / "ledger" / "adjustments.jsonl"
 
@@ -197,7 +203,7 @@ def add(record: Any) -> list[dict[str, Any]]:
             rows = blind.records()
             arms: dict[str, dict[str, dict[str, Any]]] = {}
             for entry in rows:
-                if entry["type"] == "prediction" and isinstance(entry.get("case"), str):
+                if entry.get("type") == "prediction" and isinstance(entry.get("case"), str) and isinstance(entry.get("arm"), str):
                     arms.setdefault(entry["case"], {})[entry["arm"]] = entry
             for entry in rows:
                 if entry["type"] != "case" or entry.get("profile") != profile or entry["id"] in seen:

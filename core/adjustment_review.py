@@ -15,6 +15,15 @@ def ledger_path() -> Path:
     return paths.ca_home() / "ledger" / "adjustment-reviews.jsonl"
 
 
+def _stored_record(row: Any) -> dict[str, Any]:
+    if not isinstance(row, dict):
+        raise ValueError("stored adjustment review must be an object")
+    for key in ("profile", "snapshot", "created_at"):
+        if not isinstance(row.get(key), str) or not row[key].strip():
+            raise ValueError(f"stored adjustment review requires string {key}")
+    return row
+
+
 def snapshot(profile: str) -> str:
     return f"{adjustments.fingerprint(profile)}:{blind.artifact_digest(profile)}"
 

@@ -112,7 +112,7 @@ def cases(profile: str) -> list[dict[str, Any]]:
     rows = records()
     found = []
     for case in (row for row in rows if row["type"] == "case" and row.get("run") == run["id"]):
-        arms = {row["arm"]: row for row in rows if row["type"] == "prediction" and row.get("case") == case["id"]}
+        arms = {row["arm"]: row for row in rows if row["type"] == "prediction" and row.get("case") == case["id"] and isinstance(row.get("arm"), str)}
         judgment = next((row for row in rows if row["type"] == "judgment" and row.get("case") == case["id"]), None)
         found.append({**case, "predictions": arms, "judgment": judgment, "answer": answer(profile, case, arms)})
     return found

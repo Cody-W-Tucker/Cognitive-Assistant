@@ -11,6 +11,7 @@ from typing import Any
 
 from core import paths, skill_engine
 from core.adjustments import fingerprint as corrections_fingerprint
+from core.adjustments import ledger_path as adjustments_path
 from core.compile_runs import MIN_CANDIDATES as COMPILE_MIN_CANDIDATES, active_run, candidates as run_candidates, corrections_current, label as candidate_label
 from core.config import all_profiles, list_profiles
 from core.evidence import current_records as evidence_records, ledger_path as evidence_path, verify
@@ -258,9 +259,11 @@ def handle_doctor(args: argparse.Namespace) -> int:
             elif not row["healthy"]:
                 blocked = True
     selected = [r for r in rows if args.stage is None or r["stage"] == args.stage]
+    from core.adjustment_review import ledger_path as reviews_path, _stored_record as _stored_review
+    from core.adjustments import _stored_batch as _stored_adjustments
     from core.blind import _stored_record as _stored_blind, ledger_path as blind_path
 
-    corrupt = {"evidence": _corrupt(evidence_path(), _stored_evidence), "situations": _corrupt(situation_path(), _stored_situation), "predictions": _corrupt(predictions_path(), _stored_prediction), "viability": _corrupt(viability_path(), _stored_viability), "interview-skips": _corrupt(skips_path(), _stored_skip), "blind": _corrupt(blind_path(), _stored_blind)}
+    corrupt = {"evidence": _corrupt(evidence_path(), _stored_evidence), "situations": _corrupt(situation_path(), _stored_situation), "predictions": _corrupt(predictions_path(), _stored_prediction), "viability": _corrupt(viability_path(), _stored_viability), "interview-skips": _corrupt(skips_path(), _stored_skip), "blind": _corrupt(blind_path(), _stored_blind), "adjustments": _corrupt(adjustments_path(), _stored_adjustments), "adjustment-reviews": _corrupt(reviews_path(), _stored_review)}
     if args.json:
         print(json.dumps({"current_stage": current, "stages": selected, "corrupt_lines": corrupt, "stamp": stamp}, indent=2))
     else:
