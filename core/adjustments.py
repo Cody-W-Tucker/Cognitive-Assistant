@@ -159,9 +159,7 @@ def fingerprint(profile: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest() if text else ""
 
 
-def add(record: Any) -> list[dict[str, Any]]:
-    from core import blind
-
+def _normalize_batch(record: Any) -> tuple[list[dict[str, Any]], str, str, str, list[str]]:
     inputs = record if isinstance(record, list) else [record]
     if not inputs:
         raise ValueError("adjustment batch must not be empty")
@@ -174,73 +172,108 @@ def add(record: Any) -> list[dict[str, Any]]:
     case_ids = [case for row in batch for case in row["cases"]]
     if len(case_ids) != len(set(case_ids)):
         raise ValueError("each missed case must appear exactly once in the batch")
+    return batch, profile, run_id, author, case_ids
+
+
+def _require_recompile(profile: str, run_id: str, case_ids: list[str]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    from core import blind
+
+    run = blind.current_run(profile)
+    diagnosis = blind.diagnosis(run_id)
+    if not run or run["id"] != run_id or not diagnosis or diagnosis.get("action") != "recompile":
+        raise ValueError("run must be the current blind run diagnosed for recompile")
+    cases = blind.cases(profile)
+    misses = {case["id"]: case for case in cases if (case.get("judgment") or {}).get("soul") == "missed"}
+    if not misses or set(case_ids) != set(misses):
+        raise ValueError("batch must cover every missed case from the current run exactly once")
+    if covered(profile, run_id):
+        raise ValueError("this run has already been handled")
+    return cases, diagnosis
+
+
+def _require_independent_author(author: str, diagnosis: dict[str, Any], cases: list[dict[str, Any]]) -> None:
+    authors = {diagnosis.get("author")}
+    for case in cases:
+        authors.update((case.get("author"), (case.get("judgment") or {}).get("author")))
+        authors.update(prediction.get("author") for prediction in case.get("predictions", {}).values())
+    if author.casefold() in {value.casefold() for value in authors if isinstance(value, str)}:
+        raise ValueError("adjustment author must be independent of diagnosis and blind authors")
+
+
+def _heldout_secrets(profile: str, cases: list[dict[str, Any]]) -> list[str]:
+    from core import blind
+
+    secrets = []
+    for case in cases:
+        secrets.append(case["hypothetical"])
+        secrets.extend((case.get("answer") or "").splitlines())
+    seen = {case["id"] for case in cases}
+    rows = blind.records()
+    arms: dict[str, dict[str, dict[str, Any]]] = {}
+    for entry in rows:
+        if entry.get("type") == "prediction" and isinstance(entry.get("case"), str) and isinstance(entry.get("arm"), str):
+            arms.setdefault(entry["case"], {})[entry["arm"]] = entry
+    for entry in rows:
+        if entry["type"] != "case" or entry.get("profile") != profile or entry["id"] in seen:
+            continue
+        seen.add(entry["id"])
+        if isinstance(entry.get("hypothetical"), str):
+            secrets.append(entry["hypothetical"])
+        try:
+            resolved = blind.answer(profile, entry, arms.get(entry["id"], {}))
+        except (ValueError, KeyError):
+            resolved = None
+        if resolved:
+            secrets.extend(resolved.splitlines())
+    return secrets
+
+
+def _check_leak(row: dict[str, Any], secrets: list[str]) -> None:
+    from core import blind
+
+    fields = ("reason",) if row.get("retire") else RULE_FIELDS
+    normalized = {key: " ".join(row[key].split()).casefold() for key in fields}
+    for line in secrets:
+        text = " ".join(line.lstrip("> ").split()).casefold()
+        if len(text) >= blind.LEAK_QUOTE and any(text in normalized[key] for key in fields):
+            raise ValueError("adjustments must not contain test questions or answers")
+        if len(text) >= LEAK_SPAN and any(_contains_span(text, normalized[key]) for key in fields):
+            raise ValueError("adjustments must not contain test questions or answers")
+
+
+def _stage_row(
+    row: dict[str, Any],
+    current: list[dict[str, Any]],
+    evidence_ids: set[str],
+    secrets: list[str],
+) -> dict[str, Any]:
+    if not set(row["evidence"]) <= evidence_ids:
+        raise ValueError("evidence must contain current evidence IDs for this profile")
+    previous = row.get("supersedes")
+    if previous:
+        if previous not in {item["id"] for item in current}:
+            raise ValueError("supersedes must identify an active adjustment in this profile")
+        current[:] = [item for item in current if item["id"] != previous]
+    if not row.get("retire") and any(
+        all(item[key] == row[key] for key in ("target", "rule", "when", "unless")) for item in current
+    ):
+        raise ValueError("duplicate active adjustment")
+    _check_leak(row, secrets)
+    item = {**row, "id": str(uuid.uuid4()), "created_at": paths.utc_now()}
+    if not item.get("retire"):
+        current.append(item)
+    return item
+
+
+def add(record: Any) -> list[dict[str, Any]]:
+    batch, profile, run_id, author, case_ids = _normalize_batch(record)
     with paths.ledger_lock(ledger_path()):
         current = active(profile)
-        run = blind.current_run(profile)
-        diagnosis = blind.diagnosis(run_id)
-        if not run or run["id"] != run_id or not diagnosis or diagnosis.get("action") != "recompile":
-            raise ValueError("run must be the current blind run diagnosed for recompile")
-        cases = blind.cases(profile)
-        misses = {case["id"]: case for case in cases if (case.get("judgment") or {}).get("soul") == "missed"}
-        if not misses or set(case_ids) != set(misses):
-            raise ValueError("batch must cover every missed case from the current run exactly once")
-        if covered(profile, run_id):
-            raise ValueError("this run has already been handled")
-        authors = {diagnosis.get("author")}
-        for case in cases:
-            authors.update((case.get("author"), (case.get("judgment") or {}).get("author")))
-            authors.update(prediction.get("author") for prediction in case.get("predictions", {}).values())
-        if author.casefold() in {value.casefold() for value in authors if isinstance(value, str)}:
-            raise ValueError("adjustment author must be independent of diagnosis and blind authors")
-        evidence = {item["id"] for item in current_evidence() if item.get("profile") in (None, profile)}
-        created = []
-        for row in batch:
-            if not set(row["evidence"]) <= evidence:
-                raise ValueError("evidence must contain current evidence IDs for this profile")
-            previous = row.get("supersedes")
-            if previous:
-                if previous not in {item["id"] for item in current}:
-                    raise ValueError("supersedes must identify an active adjustment in this profile")
-                current = [item for item in current if item["id"] != previous]
-            if not row.get("retire") and any(
-                all(item[key] == row[key] for key in ("target", "rule", "when", "unless"))
-                for item in current
-            ):
-                raise ValueError("duplicate active adjustment")
-            fields = ("reason",) if row.get("retire") else RULE_FIELDS
-            secrets = []
-            for case in cases:
-                secrets.append(case["hypothetical"])
-                secrets.extend((case.get("answer") or "").splitlines())
-            seen = {case["id"] for case in cases}
-            rows = blind.records()
-            arms: dict[str, dict[str, dict[str, Any]]] = {}
-            for entry in rows:
-                if entry.get("type") == "prediction" and isinstance(entry.get("case"), str) and isinstance(entry.get("arm"), str):
-                    arms.setdefault(entry["case"], {})[entry["arm"]] = entry
-            for entry in rows:
-                if entry["type"] != "case" or entry.get("profile") != profile or entry["id"] in seen:
-                    continue
-                seen.add(entry["id"])
-                if isinstance(entry.get("hypothetical"), str):
-                    secrets.append(entry["hypothetical"])
-                try:
-                    resolved = blind.answer(profile, entry, arms.get(entry["id"], {}))
-                except (ValueError, KeyError):
-                    resolved = None
-                if resolved:
-                    secrets.extend(resolved.splitlines())
-            normalized = {key: " ".join(row[key].split()).casefold() for key in fields}
-            for line in secrets:
-                    text = " ".join(line.lstrip("> ").split()).casefold()
-                    if len(text) >= blind.LEAK_QUOTE and any(text in normalized[key] for key in fields):
-                        raise ValueError("adjustments must not contain test questions or answers")
-                    if len(text) >= LEAK_SPAN and any(_contains_span(text, normalized[key]) for key in fields):
-                        raise ValueError("adjustments must not contain test questions or answers")
-            item = {**row, "id": str(uuid.uuid4()), "created_at": paths.utc_now()}
-            created.append(item)
-            if not item.get("retire"):
-                current.append(item)
+        cases, diagnosis = _require_recompile(profile, run_id, case_ids)
+        _require_independent_author(author, diagnosis, cases)
+        evidence_ids = {item["id"] for item in current_evidence() if item.get("profile") in (None, profile)}
+        secrets = _heldout_secrets(profile, cases)
+        created = [_stage_row(row, current, evidence_ids, secrets) for row in batch]
         paths.append_jsonl(ledger_path(), [created])
     return created
 
