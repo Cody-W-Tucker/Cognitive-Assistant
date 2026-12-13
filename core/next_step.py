@@ -12,7 +12,7 @@ from typing import Any, Callable
 
 from core import adjustment_review, adjustments, blind, paths, skill_engine
 from core.cards import CLAIM_STALE_MINUTES, claim_age, issue as issue_card, stale_claim
-from core.compile_runs import MIN_CANDIDATES, active_run, candidates as run_candidates, label as candidate_label
+from core.compile_runs import MIN_CANDIDATES, active_run, baseline as run_baseline, candidates as run_candidates, label as candidate_label
 from core.config import get_profile, list_profiles
 from core.doctor import STAGES, _invalid_skills, current_stamp, run_after_verdict, stage_results
 from core.evidence import current_records as evidence_records
@@ -719,6 +719,24 @@ def _stale(path: Path, reference: Path) -> bool:
     return not path.is_file() or path.stat().st_mtime < reference.stat().st_mtime
 
 
+def _baseline_copy(name: str, target: Path) -> Path | None:
+    """The tested copy of `target` when the active compile run repairs a blind run."""
+    root = run_baseline(active_run(name))
+    copy = root / target.relative_to(paths.REPO_ROOT) if root else None
+    return copy if copy and copy.is_file() else None
+
+
+def _baseline_note(name: str, target: Path) -> str:
+    copy = _baseline_copy(name, target)
+    if copy is None:
+        return ""
+    return (
+        f"\n\nThis is a repair compile. `{copy}` is the blind-tested version of this file. Revise it rather than "
+        "starting over: keep its wording, examples and boundaries wherever the updated profile and active "
+        "corrections still support them, and change only what they require."
+    )
+
+
 def _compile_alignment(name: str, human_profile: Path) -> dict[str, Any] | None:
     targets = (
         ("INTERACTION_POSTURE.md", "interaction_posture_seed.md", "create interaction posture"),
@@ -732,6 +750,7 @@ def _compile_alignment(name: str, human_profile: Path) -> dict[str, Any] | None:
                 seed.read_text(encoding="utf-8")
                 + f"\n\nWrite `{target}` using both profile artifacts listed in the seed. "
                 + f"Use `{human_profile}` as the profile currently being compiled."
+                + _baseline_note(name, target)
                 + RETURN_PATHS
             )
             return _card(
@@ -747,12 +766,25 @@ def _compile_profile_skills(name: str, human_profile: Path) -> dict[str, Any] | 
     if not files or any(path.stat().st_mtime < human_profile.stat().st_mtime for path in files):
         template_path = get_profile(name).prompts_dir / "skills_creation_template.md"
         template = template_path.read_text(encoding="utf-8")
+        tested = run_baseline(active_run(name))
+        tested_root = tested / root.relative_to(paths.REPO_ROOT) if tested else None
+        if tested_root and tested_root.is_dir():
+            method = (
+                f"This is a repair compile. `{tested_root}` holds the blind-tested skills. Revise them rather than "
+                "starting over: keep each tested skill's text wherever the updated profile and active corrections "
+                "still support it, change only what they require, add a skill only for a behavior none covers, and "
+                "remove a skill directory only when the profile no longer supports it."
+            )
+        else:
+            method = (
+                "Derive the skill set fresh from this profile: decide which skills it supports, write each one anew "
+                "without reusing existing skill text, and remove every skill directory in that group that the "
+                "profile no longer supports."
+            )
         prompt = (
             template
             + f"\n\nRead `{human_profile}` and save each resulting SKILL.md under "
-            + f"`{root}/<slug>/SKILL.md`. Derive the skill set fresh from this profile: decide which skills it supports, "
-            + "write each one anew without reusing existing skill text, and remove every skill "
-            + "directory in that group that the profile no longer supports."
+            + f"`{root}/<slug>/SKILL.md`. {method}"
             + RETURN_PATHS
         )
         return _card(
@@ -770,11 +802,18 @@ def _compile_tool_skills(name: str, human_profile: Path) -> dict[str, Any] | Non
     if not files or any(path.stat().st_mtime < human_profile.stat().st_mtime for path in files):
         template_path = get_profile(name).prompts_dir / "tool_specs_creation_template.md"
         template = template_path.read_text(encoding="utf-8")
+        tested = run_baseline(active_run(name))
+        tested_root = tested / root.relative_to(paths.REPO_ROOT) if tested else None
         prompt = (
             template
             + f"\n\nRead `{human_profile}` and save each tool skill at `{root}/<tool>/SKILL.md`. "
-            + "Keep the tool set, since tools are fixed contracts, but rewrite each tool skill "
-            + "from this profile without reusing existing skill text."
+            + "Keep the tool set, since tools are fixed contracts. "
+            + (
+                f"This is a repair compile. `{tested_root}` holds the blind-tested tool skills. Revise each one "
+                "rather than starting over, changing only what the updated profile and active corrections require."
+                if tested_root and tested_root.is_dir()
+                else "Rewrite each tool skill from this profile without reusing existing skill text."
+            )
             + RETURN_PATHS
         )
         return _card(
@@ -936,11 +975,15 @@ def _validate_diagnosis_step(name: str, result: dict[str, Any]) -> dict[str, Any
     if blind.failure_count(name) >= blind.MAX_FAILURES:
         return _review("validate", f"{name}: three failed runs. Inspect `python -m core blind show --profile {name}` before retrying.")
     decision = blind.diagnosis(result["run"])
+    regression = _regression_note(result)
     if decision is None:
-        misses = "\n".join(f"- {row['id']} ({row['origin']}): {row['hypothetical']}\n  {row['judgment']['reason']}" for row in result["misses"])
+        misses = "\n".join(
+            f"- {row['id']} ({row['origin']}{', regressed' if row['regressed'] else ''}): {row['hypothetical']}\n  {row['judgment']['reason']}"
+            for row in result["misses"]
+        )
         return _blind_subagent(
             "diagnose prediction misses", "blind-misses.md", ["python -m core blind diagnose <diagnosis.json>"],
-            profile=name, run=result["run"], misses=misses,
+            profile=name, run=result["run"], misses=misses + regression,
         )
     if decision["action"] == "review":
         return _review("validate", decision["reason"])
@@ -952,10 +995,23 @@ def _validate_diagnosis_step(name: str, result: dict[str, Any]) -> dict[str, Any
     if not adjustments.covered(name, result["run"]):
         return _blind_subagent(
             "generalize missed decisions", "adjustment.md", ["python -m core adjustment add <batch.json>"],
-            profile=name, run=result["run"], diagnosis=decision["reason"],
+            profile=name, run=result["run"], diagnosis=decision["reason"] + regression,
             cases=", ".join(row["id"] for row in blind.cases(name) if (row["judgment"] or {}).get("soul") == "missed"),
         )
     return _compile_prepare(name)
+
+
+def _regression_note(result: dict[str, Any]) -> str:
+    if not result["regressions"]:
+        return ""
+    earlier = next((row for row in blind.records() if row["type"] == "run" and row["id"] == result["previous_run"]), None)
+    snapshot = blind.snapshot_dir(earlier["outputs"]) if earlier else None
+    where = f" Its tested artifacts are under `{snapshot}`." if snapshot and snapshot.is_dir() else ""
+    return (
+        f"\n\nRegressed misses matched in the previous judged run {result['previous_run']}, so the earlier "
+        f"artifacts expressed a decision this recompile lost.{where} Compare the two versions and name what was "
+        "dropped or overridden before proposing a new rule."
+    )
 
 
 def _validate_step(name: str) -> dict[str, Any]:

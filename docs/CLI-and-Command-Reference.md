@@ -326,7 +326,7 @@ a new review. See [Persistent adjustments](decisions/persistent-adjustments.md).
   case is judged only once both predictions and the answer exist, and the
   judge cannot be a case or prediction author. No blind record may have the
   main agent as author.
-- `blind show --profile P [--json]` reports the run, counts, and misses.
+- `blind show --profile P [--json]` reports the run, counts, and misses, flagging replay misses that matched in the previous judged run as regressed.
 - `blind diagnose [FILE|-]` records a separate review of scored misses:
   `profile`, `run`, `author`, `reason`, and `action` (`recompile` for an
   omitted or conflicting rule, `interview` for one missing decision, or

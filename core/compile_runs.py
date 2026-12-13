@@ -11,6 +11,8 @@ ACTIVE_POINTER = "active"
 MIN_CANDIDATES = 3
 CANDIDATE_COMPLETE = "<!-- ca-candidate-complete -->"
 ADJUSTMENTS_FINGERPRINT = "adjustments-fingerprint"
+BASELINE = "baseline"
+BASELINE_SCORE = "baseline-score"
 
 
 def runs_root(profile_name: str) -> Path:
@@ -65,6 +67,14 @@ def candidates(run: Path) -> tuple[list[Path], list[Path]]:
     """Split a run's candidate files into finished and unfinished ones."""
     found = sorted(run.glob("candidate-*.md"))
     return [path for path in found if is_complete(path)], [path for path in found if not is_complete(path)]
+
+
+def baseline(run: Path | None) -> Path | None:
+    """The tested artifacts a repair run revises, mirrored at repo-relative paths."""
+    if run is None:
+        return None
+    path = run / BASELINE
+    return path if path.is_dir() else None
 
 
 def label(candidate: Path) -> str:

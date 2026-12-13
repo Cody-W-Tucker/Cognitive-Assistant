@@ -4,13 +4,18 @@ from __future__ import annotations
 
 import argparse
 import re
+import shutil
 import uuid
 from pathlib import Path
 from typing import Any
 
+from core import paths
 from core.adjustments import covered, fingerprint, render
-from core.blind import current_run, diagnosis, last_misses
-from core.compile_runs import ADJUSTMENTS_FINGERPRINT, CANDIDATE_COMPLETE, MIN_CANDIDATES, active_run, candidates as run_candidates, corrections_current, label, runs_root, set_active
+from core.blind import artifact_digest, current_run, diagnosis, last_misses, records, snapshot_dir, snapshot_outputs
+from core.compile_runs import (
+    ADJUSTMENTS_FINGERPRINT, BASELINE, BASELINE_SCORE, CANDIDATE_COMPLETE, MIN_CANDIDATES, active_run, baseline,
+    candidates as run_candidates, corrections_current, label, runs_root, set_active,
+)
 from core.config import get_profile, list_profiles
 from core.evidence import current_records
 from core.interview import seeds
@@ -71,11 +76,45 @@ def prepare(profile_name: str) -> Path:
     (run / ADJUSTMENTS_FINGERPRINT).write_text(corrections + "\n", encoding="utf-8")
     if repair_run:
         (run / "repair-run").write_text(repair_run, encoding="utf-8")
+        tested = _tested_outputs(profile_name, repair_run)
+        if tested:
+            shutil.copytree(tested[0], run / BASELINE)
+            (run / BASELINE_SCORE).write_text(tested[1] + "\n", encoding="utf-8")
+            sections.append(_baseline_block(profile_name, run))
     target = run / "draft-prompt.md"
     target.write_text(profile.prompt("initial_template.md").replace("{context}", "\n\n".join(sections)), encoding="utf-8")
     set_active(profile_name, run)
     print(run)
     return run
+
+
+def _tested_outputs(profile_name: str, run_id: str) -> tuple[Path, str] | None:
+    """Snapshot of the artifacts blind run `run_id` tested, with its replay score."""
+    rows = records()
+    run = next((row for row in rows if row["type"] == "run" and row["id"] == run_id), None)
+    if run is None:
+        return None
+    snapshot = snapshot_dir(run["outputs"])
+    if not snapshot.is_dir() and artifact_digest(profile_name) == run["outputs"]:
+        snapshot = snapshot_outputs(profile_name)
+    if not snapshot.is_dir():
+        return None
+    judged = {row["case"]: row["soul"] for row in rows if row["type"] == "judgment"}
+    verdicts = [judged[row["id"]] for row in rows if row["type"] == "case" and row.get("run") == run_id and row["id"] in judged]
+    return snapshot, f"{verdicts.count('matched')} of {len(verdicts)}"
+
+
+def _baseline_block(profile_name: str, run: Path) -> str:
+    profile_path = get_profile(profile_name).human_profile_path.relative_to(paths.REPO_ROOT)
+    score = (run / BASELINE_SCORE).read_text(encoding="utf-8").strip()
+    text = (run / BASELINE / profile_path).read_text(encoding="utf-8") if (run / BASELINE / profile_path).is_file() else "(missing)"
+    return (
+        "## Tested baseline\n\n"
+        f"This is a repair compile. The profile below matched {score} blind-tested decisions. Revise it; do not "
+        "start over. Keep each of its claims, episodes, examples and boundaries unless an active correction or current "
+        "evidence contradicts it, and make the narrowest changes the corrections need.\n\n"
+        f"<baseline_profile>\n{text.strip()}\n</baseline_profile>"
+    )
 
 
 def _corrections_block(profile_name: str) -> str:
@@ -110,6 +149,12 @@ def synthesize(profile_name: str, run_id: str | None = None) -> Path:
     ]
     output = run / "synthesis-prompt.md"
     prompt = profile.prompt("ensemble_synthesis_template.md").replace("{candidate_profiles}", "\n\n".join(blocks))
+    if baseline(run):
+        prompt += (
+            "\n\n" + _baseline_block(profile_name, run)
+            + "\n\nThe baseline outranks the agreement rule: keep every baseline claim unless an active correction "
+            "replaces it or at least two candidates contradict it, even when no candidate repeats it."
+        )
     if fingerprint(profile_name):
         prompt += "\n\n" + _corrections_block(profile_name)
     output.write_text(prompt, encoding="utf-8")

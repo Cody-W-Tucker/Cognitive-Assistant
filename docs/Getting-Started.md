@@ -70,7 +70,12 @@ Drive the observable workflows with disposable state:
   rules survive draft and synthesis without raw test text and invalidate the
   compile when changed. Before `blind start`, independently review exact target
   excerpts against the current adjustment fingerprint and artifact digest;
-  a problem pauses for human review. Check replay regression and fresh
+  a problem pauses for human review. Check that `blind start` snapshots the
+  tested artifacts, that the repair `compile prepare` copies them to
+  `baseline/` and adds the tested profile to the draft and synthesis prompts,
+  that posture, SOUL and skill cards revise the baseline copies, and that a
+  replay case matched in the previous judged run shows as regressed in
+  `blind show` and the diagnosis card. Check replay regression and fresh
   held-out transfer with the bank disabled for adjusted profiles. Try a tie
   and verify the extra case, then the retry limit.
   `doctor --stage validate` passes only when every case matched and the

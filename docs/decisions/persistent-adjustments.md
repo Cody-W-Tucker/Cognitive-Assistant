@@ -31,7 +31,16 @@ cannot verify coverage, it submits `profile`, `author`, `snapshot`, and
 and artifact digest. Changed rules or artifacts require a fresh review.
 
 Replay provides regression coverage, and new held-out cases test whether the
-rules transfer beyond known examples. The held-out bank is disabled for
+rules transfer beyond known examples. `blind start` copies the exact tested
+artifacts to `$CA_HOME/blind/outputs/<digest>/` at repo-relative paths. A
+recompile that repairs a judged run copies that run's snapshot into the compile
+run as `baseline/` with its replay score: the draft prompt and synthesis carry
+the tested profile as the starting point, and a baseline claim survives unless
+an active correction replaces it or two candidates contradict it. Posture,
+SOUL and skill cards then revise the tested copies instead of regenerating
+them. A replay case that matched in the previous judged run and misses now is
+flagged as regressed in `blind show` and in the diagnosis and adjustment
+cards, which point at the earlier snapshot when one exists. The held-out bank is disabled for
 adjusted profiles. Independent prediction and blind judging remain in force.
 
 ## Why
@@ -40,3 +49,10 @@ An isolated diagnosis can disappear from the next compilation's context.
 Durable, evidence-linked rules preserve the correction across compiles, while
 independent artifact review and fresh blind tests check that it survived and
 generalizes rather than merely memorizing test answers.
+
+Adjustments pin only the decisions that missed. When every repair recompile
+redrafted from evidence, the two-of-three synthesis rule and fresh skill
+writing dropped decisions that had passed, so fixing three misses lost four
+matched cases (8/11 to 7/11). Revising the tested artifacts keeps what passed,
+and flagging regressions turns any remaining loss into a diagnosed cause
+rather than an unexplained new miss.
