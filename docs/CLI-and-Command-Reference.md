@@ -263,7 +263,7 @@ Add at least three finished `candidate-<label>.md` files there before
 synthesis. A drafter ends its candidate with `<!-- ca-candidate-complete -->`
 once the whole profile is written; a candidate without that last line counts
 as interrupted, is left out of synthesis, and gets a `finish interrupted
-candidate` card that completes or rewrites it. `doctor --stage compile` names
+candidate` card that completes or rewrites it. A recompile that repairs a judged blind run instead revises that run's tested artifacts from `baseline/`; see [Persistent adjustments](decisions/persistent-adjustments.md). `doctor --stage compile` names
 the active run, its finished and interrupted candidates, and the step it
 stopped at, so a run cut off by a usage limit resumes with `next`.
 Alignment skeleton creates editable cue JSON; build validates all ten cues and
@@ -326,7 +326,7 @@ a new review. See [Persistent adjustments](decisions/persistent-adjustments.md).
   case is judged only once both predictions and the answer exist, and the
   judge cannot be a case or prediction author. No blind record may have the
   main agent as author.
-- `blind show --profile P [--json]` reports the run, counts, and misses.
+- `blind show --profile P [--json]` reports the run, counts, and misses, flagging replay misses that matched in the previous judged run as regressed.
 - `blind diagnose [FILE|-]` records a separate review of scored misses:
   `profile`, `run`, `author`, `reason`, and `action` (`recompile` for an
   omitted or conflicting rule, `interview` for one missing decision, or

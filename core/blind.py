@@ -76,6 +76,27 @@ def artifact_digest(profile: str) -> str:
     return digest.hexdigest()[:12]
 
 
+def snapshot_dir(outputs: str) -> Path:
+    return paths.ca_home() / "blind" / "outputs" / outputs
+
+
+def snapshot_outputs(profile: str) -> Path:
+    """Keep a copy of the exact artifacts a run tests so a repair can start from them."""
+    target = snapshot_dir(artifact_digest(profile))
+    if not target.is_dir():
+        staging = target.with_name(f".{target.name}.{uuid.uuid4().hex}")
+        for path in artifacts(profile):
+            copy = staging / path.relative_to(paths.REPO_ROOT)
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            copy.write_bytes(path.read_bytes())
+        try:
+            staging.rename(target)
+        except OSError:
+            if not target.is_dir():
+                raise
+    return target
+
+
 def _runs(rows: list[dict[str, Any]], profile: str) -> list[dict[str, Any]]:
     return [
         row for row in rows if row["type"] == "run" and row.get("profile") == profile
@@ -231,9 +252,44 @@ def held_out_target(rows: list[dict[str, Any]]) -> int:
     return max(HELD_OUT, count)
 
 
+def previous_judged_run(profile: str, before: str | None = None) -> dict[str, Any] | None:
+    """Latest judged run of this profile, ignoring `before` and every run after it."""
+    rows = records()
+    judged = {row["case"] for row in rows if row["type"] == "judgment"}
+    runs = _runs(rows, profile)
+    if before:
+        runs = runs[:next((i for i, run in enumerate(runs) if run["id"] == before), len(runs))]
+    for run in reversed(runs):
+        if any(row["type"] == "case" and row.get("run") == run["id"] and row["id"] in judged for row in rows):
+            return run
+    return None
+
+
+def regressions(profile: str, rows: list[dict[str, Any]]) -> tuple[str | None, set[str]]:
+    """Replay cases missed now that the previous judged run matched."""
+    run = current_run(profile)
+    earlier = previous_judged_run(profile, run["id"]) if run else None
+    if earlier is None:
+        return None, set()
+    ledger = records()
+    judgments = {row["case"]: row for row in ledger if row["type"] == "judgment"}
+    passed = {
+        (_normalized(row["hypothetical"]), row.get("answer_digest"))
+        for row in ledger
+        if row["type"] == "case" and row.get("run") == earlier["id"] and row.get("origin") == "replay"
+        and judgments.get(row["id"], {}).get("soul") == "matched"
+    }
+    return earlier["id"], {
+        row["id"] for row in rows
+        if row["origin"] == "replay" and row["judgment"] and row["judgment"]["soul"] != "matched"
+        and (_normalized(row["hypothetical"]), row.get("answer_digest")) in passed
+    }
+
+
 def results(profile: str) -> dict[str, Any]:
     rows = cases(profile)
     judged = [row for row in rows if row["judgment"]]
+    earlier, regressed = regressions(profile, rows)
     soul = sum(row["judgment"]["soul"] == "matched" for row in judged)
     control = sum(row["judgment"]["control"] == "matched" for row in judged)
     held_out = sum(row["origin"] == "held-out" for row in rows)
@@ -242,7 +298,11 @@ def results(profile: str) -> dict[str, Any]:
     return {
         "run": (current_run(profile) or {}).get("id"), "cases": len(rows), "held_out": held_out, "replay_passed": replay,
         "judged": len(judged), "soul_matched": soul, "control_matched": control, "passed": passed,
-        "misses": [{**row, "id": row.get("bank_of") or row["id"]} for row in judged if row["judgment"]["soul"] != "matched"],
+        "misses": [
+            {**row, "id": row.get("bank_of") or row["id"], "regressed": row["id"] in regressed}
+            for row in judged if row["judgment"]["soul"] != "matched"
+        ],
+        "previous_run": earlier, "regressions": len(regressed),
     }
 
 
@@ -316,6 +376,7 @@ def start(profile: str) -> dict[str, Any]:
             "type": "run", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "profile": profile,
             "stamp": current_stamp(profile), "outputs": artifact_digest(profile), "replay_format": REPLAY_FORMAT,
         }
+        snapshot_outputs(profile)
         rows = [run]
         for case in replay_cases(profile):
             rows.append({
@@ -503,5 +564,8 @@ def handle_show(args: argparse.Namespace) -> None:
         f"{result['judged']} judged, soul {result['soul_matched']} matched, control {result['control_matched']} matched, "
         f"{'PASS' if result['passed'] else 'not passed'}"
     )
+    if result["regressions"]:
+        print(f"regressions: {result['regressions']} replay case(s) matched in run {result['previous_run']}")
     for row in result["misses"]:
-        print(f"- miss {row['id']} ({row['origin']}): {row['hypothetical']}")
+        flag = ", regressed" if row["regressed"] else ""
+        print(f"- miss {row['id']} ({row['origin']}{flag}): {row['hypothetical']}")

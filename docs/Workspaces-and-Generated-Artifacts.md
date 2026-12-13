@@ -26,6 +26,8 @@ Durable corrections and independent artifact reviews are append-only in
 `$CA_HOME/ledger/adjustment-reviews.jsonl`. Active generalized rules are
 compile inputs; the resulting profile, alignment artifacts, and skills are
 delivered in the workspace, without copying raw blind-test text into them.
+Each blind run's tested artifacts are kept at `$CA_HOME/blind/outputs/<digest>/`
+so a repair compile can revise them as its `baseline/`.
 See [Persistent adjustments](decisions/persistent-adjustments.md).
 
 One interview feeds every profile. Its gitignored notes at `workspaces/interview/data/persona-interview-notes.md` are a sequence of entries, each beginning with a `## ` heading that names every situation root the posed question tested, whichever profiles those situations belong to. Optional `### Follow-up` subsections belong to the surrounding entry. The main agent writes entries with `interview add` and `interview follow-up`, which only append, so the line ranges that evidence, skips, and predictions cite never shift. An entry is filed when any evidence cites it, or when `interview skip` records that it holds nothing to file.
