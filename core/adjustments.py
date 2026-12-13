@@ -23,6 +23,12 @@ RULE_FIELDS = ("target", "rule", "when", "unless", "cause")
 def _stored_batch(row: Any) -> list[Any]:
     if not isinstance(row, list) or not row:
         raise ValueError("stored adjustment ledger line must be a non-empty batch")
+    for item in row:
+        if not isinstance(item, dict):
+            raise ValueError("stored adjustment record must be an object")
+        _validate({k: v for k, v in item.items() if k not in ("id", "created_at")})
+        _text(item.get("id"), "id")
+        _text(item.get("created_at"), "created_at")
     return row
 
 
@@ -86,38 +92,37 @@ def _records() -> list[dict[str, Any]]:
     rows = []
     active_ids: set[str] = set()
     ids: set[str] = set()
-    entries = []
     for line in path.read_text(encoding="utf-8").splitlines():
+        local_rows = list(rows)
+        local_ids = set(ids)
+        local_active = set(active_ids)
         try:
             batch = json.loads(line)
             if not isinstance(batch, list) or not batch:
                 raise ValueError("expected a non-empty adjustment batch")
-            entries.extend(batch)
-        except (ValueError, TypeError) as error:
-            raise ValueError(f"invalid adjustment ledger: {error}") from error
-    for row in entries:
-        try:
-            if not isinstance(row, dict):
-                raise ValueError("record must be an object")
-            data = _validate({k: v for k, v in row.items() if k not in ("id", "created_at")})
-            ident = _text(row.get("id"), "id")
-            _text(row.get("created_at"), "created_at")
-            if ident in ids:
-                raise ValueError("duplicate adjustment ID")
-            previous = data.get("supersedes")
-            if previous:
-                if previous not in active_ids:
-                    raise ValueError("supersedes is not active")
-                old = next(item for item in rows if item["id"] == previous)
-                if old["profile"] != data["profile"]:
-                    raise ValueError("supersedes belongs to another profile")
-                active_ids.remove(previous)
-            ids.add(ident)
-            if not data.get("retire"):
-                active_ids.add(ident)
-            rows.append({**data, "id": ident, "created_at": row["created_at"]})
-        except (ValueError, TypeError) as error:
-            raise ValueError(f"invalid adjustment ledger: {error}") from error
+            for item in batch:
+                if not isinstance(item, dict):
+                    raise ValueError("record must be an object")
+                data = _validate({k: v for k, v in item.items() if k not in ("id", "created_at")})
+                ident = _text(item.get("id"), "id")
+                _text(item.get("created_at"), "created_at")
+                if ident in local_ids:
+                    raise ValueError("duplicate adjustment ID")
+                previous = data.get("supersedes")
+                if previous:
+                    if previous not in local_active:
+                        raise ValueError("supersedes is not active")
+                    old = next((row for row in local_rows if row["id"] == previous), None)
+                    if old is None or old["profile"] != data["profile"]:
+                        raise ValueError("supersedes belongs to another profile")
+                    local_active.remove(previous)
+                local_ids.add(ident)
+                if not data.get("retire"):
+                    local_active.add(ident)
+                local_rows.append({**data, "id": ident, "created_at": item["created_at"]})
+        except (ValueError, TypeError):
+            continue
+        rows, ids, active_ids = local_rows, local_ids, local_active
     return rows
 
 
