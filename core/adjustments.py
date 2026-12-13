@@ -18,6 +18,14 @@ from core.predictions import MAIN_AGENT
 TARGETS = ("profile", "soul", "posture", "skill", "tool", "spec")
 SHARED_TARGETS = ("soul", "posture", "spec")
 RULE_FIELDS = ("target", "rule", "when", "unless", "cause")
+LEAK_SPAN = 32
+
+
+def _contains_span(secret: str, candidate: str) -> bool:
+    for start in range(len(secret) - LEAK_SPAN + 1):
+        if secret[start:start + LEAK_SPAN] in candidate:
+            return True
+    return False
 
 
 def _stored_batch(row: Any) -> list[Any]:
@@ -222,9 +230,12 @@ def add(record: Any) -> list[dict[str, Any]]:
                     resolved = None
                 if resolved:
                     secrets.extend(resolved.splitlines())
+            normalized = {key: " ".join(row[key].split()).casefold() for key in fields}
             for line in secrets:
                     text = " ".join(line.lstrip("> ").split()).casefold()
-                    if len(text) >= blind.LEAK_QUOTE and any(text in " ".join(row[key].split()).casefold() for key in fields):
+                    if len(text) >= blind.LEAK_QUOTE and any(text in normalized[key] for key in fields):
+                        raise ValueError("adjustments must not contain test questions or answers")
+                    if len(text) >= LEAK_SPAN and any(_contains_span(text, normalized[key]) for key in fields):
                         raise ValueError("adjustments must not contain test questions or answers")
             item = {**row, "id": str(uuid.uuid4()), "created_at": paths.utc_now()}
             created.append(item)

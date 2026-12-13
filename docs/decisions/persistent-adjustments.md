@@ -14,7 +14,12 @@ the provenance fields. `adjustment list --profile P` shows active rules.
 
 The append-only ledger lives at `$CA_HOME/ledger/adjustments.jsonl`. Active
 rules carry through compile draft and synthesis into the delivered artifacts,
-without raw blind-test text. A change to active adjustments invalidates compile.
+without raw blind-test text. The leak guard rejects a whole secret line of 20
+or more normalized characters and any contiguous verbatim span of 32 or more
+normalized (whitespace-collapsed, case-folded) characters shared with a test
+question or answer, even embedded in a different sentence. Shorter shared
+phrases stay allowed, and semantic closeness without verbatim overlap stays
+with independent review. A change to active adjustments invalidates compile.
 
 Before `blind start`, a separate independent blind-test agent reviews whether
 the artifacts actually express the rules. It submits `adjustment review
