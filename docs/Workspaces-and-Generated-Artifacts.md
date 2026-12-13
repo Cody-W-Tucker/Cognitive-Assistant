@@ -21,6 +21,13 @@ workspaces/
 
 Operational tool skills are delivered at `workspaces/skills/tools/<tool>/SKILL.md`. Runtime situation records live separately at `$CA_HOME/ledger/`, and the filled prompts of subagent cards at `$CA_HOME/cards/`; `CA_HOME` defaults under `$XDG_DATA_HOME/cognitive-assistant`.
 
+Durable corrections and independent artifact reviews are append-only in
+`$CA_HOME/ledger/adjustments.jsonl` and
+`$CA_HOME/ledger/adjustment-reviews.jsonl`. Active generalized rules are
+compile inputs; the resulting profile, alignment artifacts, and skills are
+delivered in the workspace, without copying raw blind-test text into them.
+See [Persistent adjustments](decisions/persistent-adjustments.md).
+
 One interview feeds every profile. Its gitignored notes at `workspaces/interview/data/persona-interview-notes.md` are a sequence of entries, each beginning with a `## ` heading that names every situation root the posed question tested, whichever profiles those situations belong to. Optional `### Follow-up` subsections belong to the surrounding entry. The main agent writes entries with `interview add` and `interview follow-up`, which only append, so the line ranges that evidence, skips, and predictions cite never shift. An entry is filed when any evidence cites it, or when `interview skip` records that it holds nothing to file.
 
 Use `python -m core doctor` to see missing or stale outputs and the next process gate. See [Situations and Compass](Situations-and-Compass.md).

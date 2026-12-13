@@ -11,12 +11,14 @@ These prompts provide repeatable instructions for cards printed by `python -m co
 | compare.md | Comparer subagent: judge every prediction an answer tested and record each learning | `{answer}`, `{predictions}` |
 | compass-compile.md | Verifier: compile the compass, grade it, sharpen the hypothetical, or set it aside | `{profile}`, `{situation}`, `{history}`, `{categories}`, `{evidence}` |
 | viability.md | Verifier: test whether the situations predict the person across what is known | `{profile}`, `{progress}`, `{situations}`, `{evidence}` |
-| blind-cases.md | Case writer: held-out hypotheticals for the blind test | `{profile}`, `{needed}`, `{cases}`, `{earlier}`, `{categories}` |
+| blind-cases.md | Case writer: held-out hypotheticals for the blind test | `{profile}`, `{needed}`, `{cases}`, `{earlier}`, `{categories}`, `{boundaries}`, `{tie}` |
 | blind-predict.md | Blind predictor reading only the compiled outputs | `{profile}`, `{arm}`, `{artifacts}`, `{cases}` |
 | blind-control.md | Control predictor with no knowledge of the person | `{profile}`, `{arm}`, `{cases}` |
 | blind-ask.md | Main agent: pose held-out hypotheticals, record answers in the blind notes | `{profile}`, `{cases}`, `{notes}` |
 | blind-judge.md | Blind judge of unlabeled predictions against the answer | `{profile}`, `{cases}` |
-| blind-misses.md | Main agent: route blind test misses back into the loop | `{profile}`, `{misses}`, `{soul}`, `{control}`, `{total}` |
+| blind-misses.md | Independent diagnosis of scored misses | `{profile}`, `{misses}`, `{run}` |
+| adjustment.md | Generalize representation misses into evidence-backed adjustments | `{profile}`, `{run}`, `{diagnosis}`, `{cases}` |
+| adjustment-review.md | Verify coverage in the compiled artifacts | `{profile}`, `{snapshot}`, `{rules}`, `{targets}` |
 | drafter.md | Draft a compile candidate | `{profile}`, `{draft_prompt}`, `{run_dir}`, `{remaining}`, `{labels}` |
 | drafter-finish.md | Finish an interrupted compile candidate | `{profile}`, `{draft_prompt}`, `{candidate}` |
 | synthesis.md | Synthesize the human profile | `{profile}`, `{synthesis_prompt}`, `{human_profile}` |

@@ -5,10 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 
 from core import paths
+from core.adjustments import fingerprint
 
 ACTIVE_POINTER = "active"
 MIN_CANDIDATES = 3
 CANDIDATE_COMPLETE = "<!-- ca-candidate-complete -->"
+ADJUSTMENTS_FINGERPRINT = "adjustments-fingerprint"
 
 
 def runs_root(profile_name: str) -> Path:
@@ -17,6 +19,23 @@ def runs_root(profile_name: str) -> Path:
 
 def set_active(profile_name: str, run: Path) -> None:
     (runs_root(profile_name) / ACTIVE_POINTER).write_text(run.name + "\n", encoding="utf-8")
+
+
+def corrections_current(profile_name: str, run: Path) -> bool:
+    """Whether a prepared run captured the current active corrections.
+
+    Runs predating correction tracking are compatible only when none are active.
+    """
+    if not (run / "draft-prompt.md").is_file():
+        return False
+    marker = run / ADJUSTMENTS_FINGERPRINT
+    try:
+        recorded = marker.read_text(encoding="utf-8").strip()
+    except FileNotFoundError:
+        recorded = ""
+    except OSError:
+        return False
+    return recorded == fingerprint(profile_name)
 
 
 def active_run(profile_name: str) -> Path | None:

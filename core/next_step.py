@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
 
-from core import blind, paths, skill_engine
+from core import adjustment_review, adjustments, blind, paths, skill_engine
 from core.cards import CLAIM_STALE_MINUTES, claim_age, issue as issue_card, stale_claim
 from core.compile_runs import MIN_CANDIDATES, active_run, candidates as run_candidates, label as candidate_label
 from core.config import get_profile, list_profiles
@@ -885,6 +885,7 @@ def _validate_held_out_batch(name: str, rows: list[dict[str, Any]], replay: bool
     return _blind_subagent(
         "write held-out hypotheticals", "blind-cases.md", ["python -m core blind case <case.json>"],
         profile=name, needed=str(target - len(held_out)), cases=_blind_cases_text(rows),
+        boundaries="\n".join(f"- When: {rule['when']} / exception: {rule['unless']}" for rule in adjustments.active(name)),
         tie="The control tied. Test a distinctive tradeoff with two plausible choices." if tied else "",
         earlier=_blind_cases_text(blind.earlier_held_out(name)),
         categories="\n".join(f"- {category}: {count} case(s)" for category, count in counts.items()),
@@ -948,12 +949,27 @@ def _validate_diagnosis_step(name: str, result: dict[str, Any]) -> dict[str, Any
     run = active_run(name)
     if run and (run / "repair-run").is_file() and (run / "repair-run").read_text(encoding="utf-8").strip() == result["run"]:
         return _review("validate", "Recompilation reproduced the same tested outputs. Review the missing rule before retrying.")
+    if not adjustments.covered(name, result["run"]):
+        return _blind_subagent(
+            "generalize missed decisions", "adjustment.md", ["python -m core adjustment add <batch.json>"],
+            profile=name, run=result["run"], diagnosis=decision["reason"],
+            cases=", ".join(row["id"] for row in blind.cases(name) if (row["judgment"] or {}).get("soul") == "missed"),
+        )
     return _compile_prepare(name)
 
 
 def _validate_step(name: str) -> dict[str, Any]:
     if _invalid_skills():
         return _skill_step(name)
+    problem = adjustment_review.blocker(name)
+    if problem:
+        if adjustment_review.latest(name):
+            return _review("validate", problem)
+        return _blind_subagent(
+            "verify adjustment coverage", "adjustment-review.md", ["python -m core adjustment review <review.json>"],
+            profile=name, snapshot=adjustment_review.snapshot(name), rules=adjustments.render(name),
+            targets=json.dumps(adjustment_review.targets(name), indent=2),
+        )
     if blind.current_run(name) is None:
         try:
             blind.replay_cases(name)
@@ -1091,6 +1107,14 @@ def _profile_for_stage(stage: str, requested: str | None) -> str:
 
 
 def _finish(card: dict[str, Any], name: str, scoped: bool) -> dict[str, Any]:
+    if card["skill"] == "persona-compile" and card["stage"] == "compile":
+        shared = card["step"] in {"create SOUL", "create interaction posture", "fill and build alignment specification"}
+        if shared:
+            rules = "\n".join(filter(None, (adjustments.render(p, adjustments.SHARED_TARGETS) for p in list_profiles())))
+        else:
+            rules = adjustments.render(name)
+        if rules:
+            card["prompt"] += "\n\nPreserve these rules in their named targets, including their limits. Do not copy IDs.\n" + rules
     if card["profile"] is None:
         card["profile"] = name
     if scoped and card["profile"]:

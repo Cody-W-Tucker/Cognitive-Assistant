@@ -269,6 +269,32 @@ stopped at, so a run cut off by a usage limit resumes with `next`.
 Alignment skeleton creates editable cue JSON; build validates all ten cues and
 writes the stamped alignment spec.
 
+## Persistent adjustments
+
+- `adjustment add [FILE|-]` accepts one atomic JSON batch covering each missed
+  case of the current run diagnosed for `recompile` exactly once. A fresh,
+  independent blind-test agent submits it, not the diagnosing, predicting, or
+  judging agent. Each adjustment has `profile`, `run`, `cases` (case IDs),
+  `author`, `evidence` (current evidence IDs), `target` (`profile`, `soul`,
+  `posture`, `skill`, `tool`, or `spec`), `cause`, `rule`, `when`, and
+  `unless`. An optional `supersedes` names an active adjustment to replace.
+  To retire one instead, supply the common provenance fields plus
+  `retire: true`, `supersedes`, and `reason`.
+- `adjustment list --profile P [--json]` lists active adjustments.
+- `adjustment review [FILE|-]` records an independent blind-test agent's
+  artifact review before `blind start`. Submit JSON with `profile`, `author`,
+  `snapshot`, and `checks`: one or more `{id, path, quote, reason}` objects
+  identifying the adjustment, its repo-relative target path, an exact excerpt
+  and why it covers the rule. If coverage cannot be verified, submit
+  `{profile, author, snapshot, problem}` instead for human review.
+
+Adjustments and reviews are append-only in
+`$CA_HOME/ledger/adjustments.jsonl` and `adjustment-reviews.jsonl`, respectively.
+Active generalized rules, not raw test text, carry through draft and synthesis
+into artifacts. Changes to adjustments invalidate the compile. Review is bound
+to the adjustment fingerprint and artifact digest, so either changing requires
+a new review. See [Persistent adjustments](decisions/persistent-adjustments.md).
+
 ## Blind test
 
 - `blind start --profile P` opens a run for the current compile stamp and a
@@ -280,6 +306,8 @@ writes the stamped alignment spec.
   the outputs never missed, and whose answer contains no current evidence
   quote of 20 or more characters. `evidence add` rejects the blind test notes as a source.
   Banked cases reuse their recorded answer. At least one question is fresh.
+  For a profile with active adjustments the bank is disabled: replay provides
+  regression coverage and fresh held-out cases test transfer.
   Replay uses the original `Question:` or `Hypothetical:` and its first
   verbatim answer, never a rewritten situation prompt. Only the question
   goes to predictors. Headings, later follow-ups and tentative readings
@@ -312,8 +340,9 @@ promote an answer to a new interview entry. The `validate` gate requires
 nonempty passing replay and five or
 more held-out cases, every case is judged, every soul prediction matched, and
 the soul arm matched more cases than the control. A new compile stamp or any
-change to the tested files needs a new run. `compile prepare` lists the last completed run's misses in the draft
-prompt.
+change to the tested files needs a new run. A recompile diagnosis requires
+adjustments covering every miss before prepare; compile carries active rules,
+not raw test text.
 
 ## Skills and profiles
 

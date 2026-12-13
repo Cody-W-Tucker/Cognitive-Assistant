@@ -65,7 +65,14 @@ Drive the observable workflows with disposable state:
   for one case with the original question. Confirm neither predictor sees
   the answer or follow-up, and the judge gets just the paired answer. Drive
   misses through diagnosis to recompilation, one targeted interview entry,
-  or human review. Try a tie and verify the extra case, then the retry limit.
+  or human review. For recompile, have a fresh independent blind-test agent
+  submit one atomic adjustment batch covering each miss once; verify active
+  rules survive draft and synthesis without raw test text and invalidate the
+  compile when changed. Before `blind start`, independently review exact target
+  excerpts against the current adjustment fingerprint and artifact digest;
+  a problem pauses for human review. Check replay regression and fresh
+  held-out transfer with the bank disabled for adjusted profiles. Try a tie
+  and verify the extra case, then the retry limit.
   `doctor --stage validate` passes only when every case matched and the
   outputs beat the control.
 - Alignment spec: create cues with `alignment-spec skeleton`, then validate and

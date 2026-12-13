@@ -19,6 +19,7 @@ from core.viability import add_parsers as add_viability_parsers
 from core.predictions import add_parsers as add_prediction_parsers
 from core.blind import add_parsers as add_blind_parsers
 from core.cards import add_parser as add_card_parser
+from core.adjustments import add_parsers as add_adjustment_parsers
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -32,6 +33,7 @@ def _build_parser() -> argparse.ArgumentParser:
     add_viability_parsers(subparsers)
     add_prediction_parsers(subparsers)
     add_blind_parsers(subparsers)
+    add_adjustment_parsers(subparsers)
     add_compile_parsers(subparsers)
     add_alignment_parsers(subparsers)
     add_skill_parsers(subparsers)
@@ -49,7 +51,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
-    if args.command in {"situation", "evidence", "interview", "viability", "prediction", "blind", "compile", "alignment-spec", "skill", "card"}:
+    if args.command in {"situation", "evidence", "interview", "viability", "prediction", "blind", "adjustment", "compile", "alignment-spec", "skill", "card"}:
         try:
             args.func(args)
         except (OSError, ValueError) as error:

@@ -84,7 +84,7 @@ def _runs(rows: list[dict[str, Any]], profile: str) -> list[dict[str, Any]]:
 
 
 def current_run(profile: str) -> dict[str, Any] | None:
-    stamp = current_stamp()
+    stamp = current_stamp(profile)
     outputs = artifact_digest(profile)
     runs = [
         row for row in _runs(records(), profile) if row.get("stamp") == stamp and row.get("outputs") == outputs
@@ -112,7 +112,7 @@ def cases(profile: str) -> list[dict[str, Any]]:
     rows = records()
     found = []
     for case in (row for row in rows if row["type"] == "case" and row.get("run") == run["id"]):
-        arms = {row["arm"]: row for row in rows if row["type"] == "prediction" and row.get("case") == case["id"]}
+        arms = {row["arm"]: row for row in rows if row["type"] == "prediction" and row.get("case") == case["id"] and isinstance(row.get("arm"), str)}
         judgment = next((row for row in rows if row["type"] == "judgment" and row.get("case") == case["id"]), None)
         found.append({**case, "predictions": arms, "judgment": judgment, "answer": answer(profile, case, arms)})
     return found
@@ -303,12 +303,18 @@ def replay_cases(profile: str) -> list[dict[str, Any]]:
 
 
 def start(profile: str) -> dict[str, Any]:
+    from core.adjustment_review import blocker
+    from core.adjustments import active
+
     with paths.ledger_lock(ledger_path()):
+        problem = blocker(profile)
+        if problem:
+            raise ValueError(problem)
         if current_run(profile):
             raise ValueError("a blind test run already exists for the current compile stamp")
         run = {
             "type": "run", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "profile": profile,
-            "stamp": current_stamp(), "outputs": artifact_digest(profile), "replay_format": REPLAY_FORMAT,
+            "stamp": current_stamp(profile), "outputs": artifact_digest(profile), "replay_format": REPLAY_FORMAT,
         }
         rows = [run]
         for case in replay_cases(profile):
@@ -316,7 +322,8 @@ def start(profile: str) -> dict[str, Any]:
                 "type": "case", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "run": run["id"],
                 "profile": profile, "origin": "replay", "author": "cli", **case,
             })
-        for banked in bank(profile)[:HELD_OUT - 1]:
+        reusable = [] if active(profile) else bank(profile)[:HELD_OUT - 1]
+        for banked in reusable:
             rows.append({
                 "type": "case", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "run": run["id"],
                 "profile": profile, "origin": "held-out", "bank_of": banked["bank_of"],
