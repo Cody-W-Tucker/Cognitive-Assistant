@@ -332,6 +332,11 @@ a new review. See [Persistent adjustments](decisions/persistent-adjustments.md).
   omitted or conflicting rule, `interview` for one missing decision, or
   `review` for ambiguous cases). Repeated identical outputs, three failed
   runs since the last pass, or a persistent tie stop for human review.
+- `blind resume --profile P --reason TEXT --author WHO` records the person's
+  decision to retry after the three-failed-runs stop. It applies only while
+  that limit holds on the current run, names the person (not the main agent)
+  as author, and restarts the failure count after that run, so diagnosis and
+  recompilation continue and three more failures stop again.
 
 Records are append-only at `$CA_HOME/ledger/blind.jsonl`. Held-out answers go
 to `workspaces/P/data/blind-test-notes.md` under a heading naming the case ID,
