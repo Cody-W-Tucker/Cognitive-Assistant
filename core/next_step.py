@@ -1170,7 +1170,12 @@ def _finish(card: dict[str, Any], name: str, scoped: bool) -> dict[str, Any]:
         else:
             rules = adjustments.render(name)
         if rules:
-            card["prompt"] += "\n\nPreserve these rules in their named targets, including their limits. Do not copy IDs.\n" + rules
+            card["prompt"] += (
+                "\n\nThese corrections bind every compiled artifact, not only their named targets. State each rule "
+                "with its when and unless in its named target. Wherever this artifact covers the same behavior, follow "
+                "the rule and keep its limits: never turn a conditional rule into a blanket default or contradict it. "
+                "Do not copy IDs.\n" + rules
+            )
     if card["profile"] is None:
         card["profile"] = name
     if scoped and card["profile"]:
