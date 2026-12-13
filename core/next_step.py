@@ -750,7 +750,9 @@ def _compile_profile_skills(name: str, human_profile: Path) -> dict[str, Any] | 
         prompt = (
             template
             + f"\n\nRead `{human_profile}` and save each resulting SKILL.md under "
-            + f"`{root}/<slug>/SKILL.md`. Refresh every existing skill in that group."
+            + f"`{root}/<slug>/SKILL.md`. Derive the skill set fresh from this profile: decide which skills it supports, "
+            + "write each one anew without reusing existing skill text, and remove every skill "
+            + "directory in that group that the profile no longer supports."
             + RETURN_PATHS
         )
         return _card(
@@ -771,7 +773,8 @@ def _compile_tool_skills(name: str, human_profile: Path) -> dict[str, Any] | Non
         prompt = (
             template
             + f"\n\nRead `{human_profile}` and save each tool skill at `{root}/<tool>/SKILL.md`. "
-            + "Refresh every existing tool skill."
+            + "Keep the tool set, since tools are fixed contracts, but rewrite each tool skill "
+            + "from this profile without reusing existing skill text."
             + RETURN_PATHS
         )
         return _card(

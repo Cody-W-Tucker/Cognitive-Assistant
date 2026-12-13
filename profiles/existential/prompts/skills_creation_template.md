@@ -84,6 +84,7 @@ Examples:
 </capability_synthesis_method>
 
 <selection_rules>
+- Derive the set and the text of each skill from the current profile material alone. Earlier skills are not evidence: do not copy, refresh, or keep one because it already exists.
 - Create only atomic, reusable capabilities supported by the profile material; do not require one skill per heading and do not invent group names.
 - Produce multiple skills from the same material only when the activation conditions are clearly different and merging them would create a blurry or over-broad skill.
 - Each skill should synthesize across related profile sections, not paraphrase them one by one.

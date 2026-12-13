@@ -28,5 +28,6 @@ Decisions: [Python runtime](decisions/python-runtime.md),
 [one interview for every profile](decisions/shared-interview.md),
 [parallel interview turns](decisions/parallel-interview.md),
 [blind test of the compiled outputs](decisions/blind-soul-test.md),
+[evidence-derived stance](decisions/evidence-derived-stance.md),
 [lean main-agent context](decisions/lean-main-context.md), and
 [interview notes written through the CLI](decisions/interview-notes-commands.md).
