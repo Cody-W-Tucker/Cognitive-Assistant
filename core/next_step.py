@@ -1109,7 +1109,10 @@ def _profile_for_stage(stage: str, requested: str | None) -> str:
 def _finish(card: dict[str, Any], name: str, scoped: bool) -> dict[str, Any]:
     if card["skill"] == "persona-compile" and card["stage"] == "compile":
         shared = card["step"] in {"create SOUL", "create interaction posture", "fill and build alignment specification"}
-        rules = "\n".join(filter(None, (adjustments.render(p) for p in (list_profiles() if shared else [name]))))
+        if shared:
+            rules = "\n".join(filter(None, (adjustments.render(p, adjustments.SHARED_TARGETS) for p in list_profiles())))
+        else:
+            rules = adjustments.render(name)
         if rules:
             card["prompt"] += "\n\nPreserve these rules in their named targets, including their limits. Do not copy IDs.\n" + rules
     if card["profile"] is None:

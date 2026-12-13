@@ -16,6 +16,7 @@ from core.evidence import current_records as current_evidence
 from core.predictions import MAIN_AGENT
 
 TARGETS = ("profile", "soul", "posture", "skill", "tool", "spec")
+SHARED_TARGETS = ("soul", "posture", "spec")
 RULE_FIELDS = ("target", "rule", "when", "unless", "cause")
 
 
@@ -124,10 +125,13 @@ def covered(profile: str, run: str) -> set[str]:
     return {case for row in _records() if row["profile"] == profile and row["run"] == run for case in row["cases"]}
 
 
-def render(profile: str) -> str:
+def render(profile: str, targets: tuple[str, ...] | None = None) -> str:
+    rows = active(profile)
+    if targets is not None:
+        rows = [row for row in rows if row.get("target") in targets]
     return "\n".join(
         json.dumps({key: row[key] for key in ("id", "target", "rule", "when", "unless")}, sort_keys=True)
-        for row in active(profile)
+        for row in rows
     )
 
 
@@ -185,8 +189,29 @@ def add(record: Any) -> list[dict[str, Any]]:
             ):
                 raise ValueError("duplicate active adjustment")
             fields = ("reason",) if row.get("retire") else RULE_FIELDS
+            secrets = []
             for case in cases:
-                for line in [case["hypothetical"], *(case.get("answer") or "").splitlines()]:
+                secrets.append(case["hypothetical"])
+                secrets.extend((case.get("answer") or "").splitlines())
+            seen = {case["id"] for case in cases}
+            rows = blind.records()
+            arms: dict[str, dict[str, dict[str, Any]]] = {}
+            for entry in rows:
+                if entry["type"] == "prediction" and isinstance(entry.get("case"), str):
+                    arms.setdefault(entry["case"], {})[entry["arm"]] = entry
+            for entry in rows:
+                if entry["type"] != "case" or entry.get("profile") != profile or entry["id"] in seen:
+                    continue
+                seen.add(entry["id"])
+                if isinstance(entry.get("hypothetical"), str):
+                    secrets.append(entry["hypothetical"])
+                try:
+                    resolved = blind.answer(profile, entry, arms.get(entry["id"], {}))
+                except (ValueError, KeyError):
+                    resolved = None
+                if resolved:
+                    secrets.extend(resolved.splitlines())
+            for line in secrets:
                     text = " ".join(line.lstrip("> ").split()).casefold()
                     if len(text) >= blind.LEAK_QUOTE and any(text in " ".join(row[key].split()).casefold() for key in fields):
                         raise ValueError("adjustments must not contain test questions or answers")

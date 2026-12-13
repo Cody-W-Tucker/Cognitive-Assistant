@@ -84,7 +84,7 @@ def _runs(rows: list[dict[str, Any]], profile: str) -> list[dict[str, Any]]:
 
 
 def current_run(profile: str) -> dict[str, Any] | None:
-    stamp = current_stamp()
+    stamp = current_stamp(profile)
     outputs = artifact_digest(profile)
     runs = [
         row for row in _runs(records(), profile) if row.get("stamp") == stamp and row.get("outputs") == outputs
@@ -314,7 +314,7 @@ def start(profile: str) -> dict[str, Any]:
             raise ValueError("a blind test run already exists for the current compile stamp")
         run = {
             "type": "run", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "profile": profile,
-            "stamp": current_stamp(), "outputs": artifact_digest(profile), "replay_format": REPLAY_FORMAT,
+            "stamp": current_stamp(profile), "outputs": artifact_digest(profile), "replay_format": REPLAY_FORMAT,
         }
         rows = [run]
         for case in replay_cases(profile):

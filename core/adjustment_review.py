@@ -77,7 +77,7 @@ def record(data: Any) -> str:
         active = adjustments.active(profile)
         if not active or not _compile_gate([get_profile(profile)])[0]:
             raise ValueError("expected a current compile with active adjustments")
-        if data["author"].strip() in {MAIN_AGENT, *(row["author"] for row in active)}:
+        if data["author"].strip().casefold() in {MAIN_AGENT.casefold(), *(str(row["author"]).strip().casefold() for row in active)}:
             raise ValueError("an independent reviewer is required")
         if latest(profile) or snapshot(profile) != data["snapshot"]:
             raise ValueError("stale or already reviewed adjustment snapshot")

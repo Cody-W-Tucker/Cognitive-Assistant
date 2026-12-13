@@ -28,18 +28,19 @@ HANDOFF_GRADE = SETTLED_GRADE
 def _digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()[:12]
 
-def current_stamp() -> str:
+def current_stamp(profile: str | None = None) -> str:
     profile_hashes = []
-    for profile in all_profiles():
+    for p in all_profiles():
         try:
-            digest = _digest(profile.human_profile_path.read_bytes())
+            digest = _digest(p.human_profile_path.read_bytes())
         except OSError:
             digest = "none"
-        profile_hashes.append((profile.name, digest))
+        profile_hashes.append((p.name, digest))
     ids = sorted(f"{row['id']}:{grade(row)}" for row in situation_records() if grade(row) >= HANDOFF_GRADE)
     ledger_hash = _digest("\n".join(ids).encode()) if ids else "none"
     values = dict(profile_hashes)
-    corrections = [(profile.name, corrections_fingerprint(profile.name)) for profile in all_profiles()]
+    names = [profile] if profile is not None else [p.name for p in all_profiles()]
+    corrections = [(name, corrections_fingerprint(name)) for name in names]
     suffix = "".join(f" adjustments-{name}={value}" for name, value in corrections if value)
     return f"<!-- ca-compiled: existential={values.get('existential', 'none')} operational={values.get('operational', 'none')} ledger={ledger_hash}{suffix} -->"
 
