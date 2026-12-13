@@ -61,6 +61,9 @@ Drive the observable workflows with disposable state:
   synthesis; touching an older run directory does not change the run that
   `next` and `doctor` resume, and `doctor --stage compile` shows its progress.
 - Blind test: replay both profiles before asking for held-out cases. Drive
+  two settled roots citing a single answer through `blind start` and check
+  for one case with the original question. Confirm neither predictor sees
+  the answer or follow-up, and the judge gets just the paired answer. Drive
   misses through diagnosis to recompilation, one targeted interview entry,
   or human review. Try a tie and verify the extra case, then the retry limit.
   `doctor --stage validate` passes only when every case matched and the

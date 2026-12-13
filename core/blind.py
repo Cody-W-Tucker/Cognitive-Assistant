@@ -19,6 +19,7 @@ from core.predictions import MAIN_AGENT, matched_roots, predictions
 from core.situations import current_records as current_situations, state
 
 HELD_OUT = 5
+REPLAY_FORMAT = "interview-question-v1"
 EXTRA_CASES = 2
 MAX_FAILURES = 3
 LEAK_QUOTE = 20
@@ -75,12 +76,18 @@ def artifact_digest(profile: str) -> str:
     return digest.hexdigest()[:12]
 
 
+def _runs(rows: list[dict[str, Any]], profile: str) -> list[dict[str, Any]]:
+    return [
+        row for row in rows if row["type"] == "run" and row.get("profile") == profile
+        and row.get("replay_format") == REPLAY_FORMAT
+    ]
+
+
 def current_run(profile: str) -> dict[str, Any] | None:
     stamp = current_stamp()
     outputs = artifact_digest(profile)
     runs = [
-        row for row in records()
-        if row["type"] == "run" and row.get("profile") == profile and row.get("stamp") == stamp and row.get("outputs") == outputs
+        row for row in _runs(records(), profile) if row.get("stamp") == stamp and row.get("outputs") == outputs
     ]
     return runs[-1] if runs else None
 
@@ -159,16 +166,49 @@ def bank(profile: str) -> list[dict[str, Any]]:
     return list(found.values())
 
 
+def _entry_start(source: str, root: str, lines: list[str]) -> int:
+    local = _local_source(source)
+    if not local or local[0].resolve() != paths.INTERVIEW_NOTES_PATH.resolve() or local[1] is None:
+        raise ValueError(f"Expected an interview citation for {root}: {source}")
+    first = local[1]
+    last = local[2] if local[2] is not None else first
+    if not 1 <= first <= last <= len(lines):
+        raise ValueError(f"Invalid interview range: {source}")
+    start = next((i for i in range(first - 1, -1, -1) if lines[i].startswith("## ")), None)
+    if start is None or root not in lines[start] or any(line.startswith("## ") for line in lines[start + 1:last]):
+        raise ValueError(f"Expected one interview entry for {root}: {source}")
+    if any(line.startswith("### ") for line in lines[start + 1:first]):
+        raise ValueError(f"Cannot replay a follow-up without its original question: {source}")
+    return start
+
+
+def _exchange(source: str, root: str, lines: list[str]) -> tuple[int, str, str]:
+    start = _entry_start(source, root, lines)
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith(("## ", "### "))), len(lines))
+    question, marker, response = "\n".join(lines[start + 1:end]).strip().partition("\nAnswer (verbatim):\n")
+    if not marker or not question.startswith(("Question: ", "Hypothetical: ")):
+        raise ValueError(f"Missing original question or answer: {source}")
+    question = question.partition(": ")[2].strip()
+    quoted = []
+    for line in response.strip().splitlines():
+        if not line.startswith(">"):
+            break
+        quoted.append(line)
+    forbidden = (">", "Tentative reading:", "Answer (verbatim):", "Question:", "Hypothetical:")
+    if not question or any(line.startswith(forbidden) for line in question.splitlines()[1:]) or not any(line[1:].strip() for line in quoted):
+        raise ValueError(f"Ambiguous interview exchange: {source}")
+    return start, question, "\n".join(quoted)
+
+
 def answer(profile: str, case: dict[str, Any], arms: dict[str, dict[str, Any]]) -> str | None:
     if case["origin"] == "replay":
-        local = _local_source(case["answer_source"])
-        if local is None or local[1] is None:
-            return None
         try:
-            lines = local[0].read_text(encoding="utf-8").splitlines()
-        except OSError:
+            _, question, text = _exchange(case["answer_source"], case["situation"], _interview_text().splitlines())
+        except ValueError:
             return None
-        return "\n".join(lines[local[1] - 1:local[2] or local[1]])
+        if question != case["hypothetical"] or hashlib.sha256(text.encode()).hexdigest() != case["answer_digest"]:
+            return None
+        return text
     if set(arms) != set(ARMS):
         return None
     after = max(row["notes_lines"] for row in arms.values())
@@ -179,7 +219,7 @@ def answer(profile: str, case: dict[str, Any], arms: dict[str, dict[str, Any]]) 
 
 def replay_passed(rows: list[dict[str, Any]]) -> bool:
     replay = [row for row in rows if row["origin"] == "replay"]
-    return bool(replay) and all(row["judgment"] and row["judgment"]["soul"] == "matched" for row in replay)
+    return bool(replay) and all(row["answer"] and row["judgment"] and row["judgment"]["soul"] == "matched" for row in replay)
 
 
 def held_out_target(rows: list[dict[str, Any]]) -> int:
@@ -210,9 +250,7 @@ def failure_count(profile: str) -> int:
     rows = records()
     judgments = {row["case"]: row for row in rows if row["type"] == "judgment"}
     count = 0
-    for run in reversed(rows):
-        if run["type"] != "run" or run.get("profile") != profile:
-            continue
+    for run in reversed(_runs(rows, profile)):
         batch = [row for row in rows if row["type"] == "case" and row["run"] == run["id"]]
         if any(judgments.get(row["id"], {}).get("soul") == "missed" for row in batch):
             count += 1
@@ -225,7 +263,7 @@ def failure_count(profile: str) -> int:
 
 def last_misses(profile: str) -> list[dict[str, Any]]:
     rows = records()
-    runs = [row for row in rows if row["type"] == "run" and row.get("profile") == profile]
+    runs = _runs(rows, profile)
     judged = {row["case"]: row for row in rows if row["type"] == "judgment"}
     for run in reversed(runs):
         run_cases = [row for row in rows if row["type"] == "case" and row.get("run") == run["id"]]
@@ -237,29 +275,47 @@ def last_misses(profile: str) -> list[dict[str, Any]]:
     return []
 
 
+def replay_cases(profile: str) -> list[dict[str, Any]]:
+    known = {row["id"] for row in current_evidence()}
+    matched = matched_roots()
+    checks = sorted(
+        (row["check"] for row in predictions(profile) if row["check"] and row["check"]["verdict"] == "matched"),
+        key=lambda check: check["created_at"],
+    )
+    sources = {check["situation"]: check["source"] for check in checks}
+    lines = _interview_text().splitlines()
+    entries: dict[int, dict[str, Any]] = {}
+    for situation in current_situations():
+        if situation.get("profile") != profile or state(situation, known, matched) != "settled":
+            continue
+        root = situation["root"]
+        source = sources[root]
+        index, question, text = _exchange(source, root, lines)
+        case = entries.setdefault(index, {
+            "situation": root, "roots": [], "categories": [], "hypothetical": question,
+            "answer_source": source, "answer_digest": hashlib.sha256(text.encode()).hexdigest(),
+        })
+        case["roots"].append(root)
+        case["categories"] = sorted(set(case["categories"]).union(situation.get("categories", [])))
+    if not entries:
+        raise ValueError("replay requires a settled situation")
+    return list(entries.values())
+
+
 def start(profile: str) -> dict[str, Any]:
     with paths.ledger_lock(ledger_path()):
         if current_run(profile):
             raise ValueError("a blind test run already exists for the current compile stamp")
-        known = {row["id"] for row in current_evidence()}
-        matched = matched_roots()
-        checks = {row["situation"]: row["check"] for row in predictions(profile) if row["check"] and row["check"]["verdict"] == "matched"}
         run = {
             "type": "run", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "profile": profile,
-            "stamp": current_stamp(), "outputs": artifact_digest(profile),
+            "stamp": current_stamp(), "outputs": artifact_digest(profile), "replay_format": REPLAY_FORMAT,
         }
         rows = [run]
-        for situation in current_situations():
-            if situation.get("profile") != profile or state(situation, known, matched) != "settled":
-                continue
+        for case in replay_cases(profile):
             rows.append({
                 "type": "case", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "run": run["id"],
-                "profile": profile, "origin": "replay", "situation": situation["root"],
-                "hypothetical": situation["hypothetical"], "categories": situation.get("categories", []),
-                "answer_source": checks[situation["root"]]["source"], "author": "cli",
+                "profile": profile, "origin": "replay", "author": "cli", **case,
             })
-        if len(rows) == 1:
-            raise ValueError("replay requires a settled situation")
         for banked in bank(profile)[:HELD_OUT - 1]:
             rows.append({
                 "type": "case", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "run": run["id"],

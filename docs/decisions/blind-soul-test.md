@@ -55,3 +55,7 @@ control arm are what keep the test from being gamed. The isolation is by
 prompt: a harness that injects memories or past sessions into every subagent
 can still leak context into a predictor, so run the predictors where that
 injection is off.
+
+## Superseding decision (2026-12-12)
+
+The settled-hypothetical replay rule above is superseded: replay cases are the original primary interview question and its paired verbatim answer, one case per entry per profile, without post-answer hints.
