@@ -303,7 +303,13 @@ def replay_cases(profile: str) -> list[dict[str, Any]]:
 
 
 def start(profile: str) -> dict[str, Any]:
+    from core.adjustment_review import blocker
+    from core.adjustments import active
+
     with paths.ledger_lock(ledger_path()):
+        problem = blocker(profile)
+        if problem:
+            raise ValueError(problem)
         if current_run(profile):
             raise ValueError("a blind test run already exists for the current compile stamp")
         run = {
@@ -316,7 +322,8 @@ def start(profile: str) -> dict[str, Any]:
                 "type": "case", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "run": run["id"],
                 "profile": profile, "origin": "replay", "author": "cli", **case,
             })
-        for banked in bank(profile)[:HELD_OUT - 1]:
+        reusable = [] if active(profile) else bank(profile)[:HELD_OUT - 1]
+        for banked in reusable:
             rows.append({
                 "type": "case", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "run": run["id"],
                 "profile": profile, "origin": "held-out", "bank_of": banked["bank_of"],

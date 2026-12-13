@@ -10,7 +10,8 @@ from datetime import datetime, timezone
 from typing import Any
 
 from core import paths, skill_engine
-from core.compile_runs import MIN_CANDIDATES as COMPILE_MIN_CANDIDATES, active_run, candidates as run_candidates, label as candidate_label
+from core.adjustments import fingerprint as corrections_fingerprint
+from core.compile_runs import MIN_CANDIDATES as COMPILE_MIN_CANDIDATES, active_run, candidates as run_candidates, corrections_current, label as candidate_label
 from core.config import all_profiles, list_profiles
 from core.evidence import current_records as evidence_records, ledger_path as evidence_path, verify
 from core.evidence import _stored_record as _stored_evidence
@@ -38,9 +39,13 @@ def current_stamp() -> str:
     ids = sorted(f"{row['id']}:{grade(row)}" for row in situation_records() if grade(row) >= HANDOFF_GRADE)
     ledger_hash = _digest("\n".join(ids).encode()) if ids else "none"
     values = dict(profile_hashes)
-    return f"<!-- ca-compiled: existential={values.get('existential', 'none')} operational={values.get('operational', 'none')} ledger={ledger_hash} -->"
+    corrections = [(profile.name, corrections_fingerprint(profile.name)) for profile in all_profiles()]
+    suffix = "".join(f" adjustments-{name}={value}" for name, value in corrections if value)
+    return f"<!-- ca-compiled: existential={values.get('existential', 'none')} operational={values.get('operational', 'none')} ledger={ledger_hash}{suffix} -->"
 
 def run_after_verdict(profile: str, run: Any) -> bool:
+    if not corrections_current(profile, run):
+        return False
     verdict = current_viability(profile)
     if not verdict or verdict["verdict"] != "viable":
         return False
@@ -147,7 +152,7 @@ def _compile_gate(profiles: list[Any]) -> tuple[bool, list[str]]:
         checks.append(f"{p.name}: {progress}")
         after = bool(run and run_after_verdict(p.name, run))
         if not after:
-            checks.append(f"{p.name}: latest compile run does not follow a current viable verdict")
+            checks.append(f"{p.name}: latest compile run does not follow a current viable verdict or has stale corrections")
         healthy &= valid and after
         for group in ([p.name, "tools"] if p.name == "operational" else [p.name]):
             skills = list((paths.SKILLS_DIR / group).glob("*/SKILL.md"))
@@ -165,13 +170,17 @@ def _compile_gate(profiles: list[Any]) -> tuple[bool, list[str]]:
 
 
 def _validate_gate(profiles: list[Any]) -> tuple[bool, list[str]]:
+    from core.adjustment_review import blocker
     from core.blind import results
 
     healthy = True
     details: list[str] = []
     for p in profiles:
+        problem = blocker(p.name)
         result = results(p.name)
-        healthy &= result["passed"]
+        healthy &= result["passed"] and not problem
+        if problem:
+            details.append(f"{p.name}: {problem}")
         details.append(
             f"{p.name}: replay {'passed' if result['replay_passed'] else 'pending or failed'}; blind test {'passed' if result['passed'] else 'not passed'}; {result['cases']} cases "
             f"({result['held_out']} held-out), {result['judged']} judged, soul {result['soul_matched']} vs control {result['control_matched']} matched"
@@ -269,6 +278,12 @@ def handle_doctor(args: argparse.Namespace) -> int:
 
 
 def stamp_files(stamp: str | None = None) -> None:
+    for profile in all_profiles():
+        run = active_run(profile.name)
+        if (run is not None and not corrections_current(profile.name, run)) or (
+            run is None and corrections_fingerprint(profile.name)
+        ):
+            raise ValueError(f"{profile.name}: compile run has stale corrections; prepare and complete a new run before stamping")
     current = stamp or current_stamp()
     marker = re.compile(r"^<!-- ca-compiled: .* -->$")
     for file in (paths.INTERACTION_POSTURE_PATH, paths.BOOTSTRAP_SOUL_PATH, paths.ALIGNMENT_SPEC_PATH):
