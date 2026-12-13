@@ -20,12 +20,14 @@ written by a separate subagent and posed to the person after both predictions
 are recorded; their answers stay in a separate notes file so they cannot
 shape the outputs under test.
 
-Held-out questions form a bank. A later run reuses earlier held-out questions
+Held-out questions form a bank, except for profiles with active adjustments,
+where the bank is disabled: replay covers regression and fresh held-out cases
+test transfer (see [Persistent adjustments](persistent-adjustments.md)). A later run reuses earlier held-out questions
 whose recorded answers never entered the interview notes, so recompiling the
 same ledger against a new model is tested without asking the person anything
 new; only a short or leaked bank needs fresh questions. A question leaves the bank
 when its case ID appears in the interview notes, when the outputs ever missed
-it (its miss reason goes to the next compile), or when a current evidence
+it (its diagnosis routes to recompile, targeted interview, or human review), or when a current evidence
 quote of 20 or more characters appears in its answer; blind test notes can never be cited as evidence.
 For banked cases the answer already exists while the predictors run, so
 keeping it from them rests on the prompts, as for replay cases. The bank uses
@@ -33,9 +35,11 @@ the oldest eligible questions first. This serves the
 ledger's purpose: build it once, and let any later compile prove itself
 against it.
 
-The test passes when every case matched and the outputs beat the control. A
-held-out miss goes back into the interview; a replay miss starts a fresh
-compile whose draft prompt lists the misses. Any change to the compile stamp
+The test passes when every case matched and the outputs beat the control. Scored
+misses go through an independent diagnosis to recompile, targeted interview,
+or human review with retry limits; a recompile diagnosis requires adjustments
+covering every miss before prepare, and compile carries the active rules rather
+than the raw misses (see [Persistent adjustments](persistent-adjustments.md)). Any change to the compile stamp
 or to the files the predictor reads needs a new run, so a later skill rewrite
 is re-tested.
 

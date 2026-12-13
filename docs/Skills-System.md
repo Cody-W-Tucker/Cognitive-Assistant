@@ -40,8 +40,9 @@ human-invoked skills must also set `disable-model-invocation: true`. Optional
   subagents compare predictions with an answer, compile and grade each compass
   or set it aside, and record the viability verdict.
 - `blind-test`: case writer, blind predictors (compiled outputs only, or a
-  control with no knowledge of the person), blind judge, and independent
-  reviewer of misses for replay and held-out validation.
+  control with no knowledge of the person), blind judge, independent
+  reviewer of misses, and (after a recompile diagnosis) independent author of
+durable adjustments plus independent reviewer of their artifact coverage.
 - `persona-compile`: ensemble compile subagent creates profile and alignment
   artifacts.
 - `skill-enhance`: bounded subagent proposes a validated revision to one
