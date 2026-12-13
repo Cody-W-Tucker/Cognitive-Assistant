@@ -81,6 +81,8 @@ def prepare(profile_name: str) -> Path:
             shutil.copytree(tested[0], run / BASELINE)
             (run / BASELINE_SCORE).write_text(tested[1] + "\n", encoding="utf-8")
             sections.append(_baseline_block(profile_name, run))
+        else:
+            print(f"warning: no snapshot for repaired run {repair_run}; compiling without a tested baseline")
     target = run / "draft-prompt.md"
     target.write_text(profile.prompt("initial_template.md").replace("{context}", "\n\n".join(sections)), encoding="utf-8")
     set_active(profile_name, run)
