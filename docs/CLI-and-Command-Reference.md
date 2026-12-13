@@ -331,7 +331,7 @@ a new review. See [Persistent adjustments](decisions/persistent-adjustments.md).
   `profile`, `run`, `author`, `reason`, and `action` (`recompile` for an
   omitted or conflicting rule, `interview` for one missing decision, or
   `review` for ambiguous cases). Repeated identical outputs, three failed
-  runs since the last pass, or a persistent tie stop for human review.
+  runs since the last pass or resume, or a persistent tie stop for human review.
 - `blind resume --profile P --reason TEXT --author WHO` records the person's
   decision to retry after the three-failed-runs stop. It applies only while
   that limit holds on the current run, names the person (not the main agent)
