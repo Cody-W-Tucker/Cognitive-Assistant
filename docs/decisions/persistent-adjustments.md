@@ -21,6 +21,16 @@ question or answer, even embedded in a different sentence. Shorter shared
 phrases stay allowed, and semantic closeness without verbatim overlap stays
 with independent review. A change to active adjustments invalidates compile.
 
+Every persona-compile card for an artifact receives the active rules: shared
+cards (posture, SOUL, alignment spec) get the shared-target rules of every
+profile, and profile cards get all of that profile's rules. The rules bind each
+artifact, not only the named target: the target states the rule with its when
+and unless, and any other artifact covering the same behavior must follow it
+and keep its limits. An earlier wording asked cards to preserve rules only "in
+their named targets"; the posture writer then flattened a SOUL rule allowing
+downtime after an affecting event into a blanket building default, and the
+adjustment review paused on the contradiction.
+
 Before `blind start`, a separate independent blind-test agent reviews whether
 the artifacts actually express the rules. It submits `adjustment review
 [FILE|-]` JSON with `profile`, `author`, `snapshot`, and `checks` containing
