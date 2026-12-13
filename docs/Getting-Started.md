@@ -48,7 +48,8 @@ Drive the observable workflows with disposable state:
 - Lean main context: every subagent card prints only a card ID and Dispatch
   line; `card ID` prints the prompt with its author and marks it claimed, and
   the next `--wave` shows it as running with the same ID instead of a new
-  card; the question card lists only open situations, ranked, with
+  card, until 30 minutes pass with no result and it shows as stale with its
+  Dispatch line again; the question card lists only open situations, ranked, with
   suggestions recorded by `interview suggest`; two misses on the same
   hypothetical drop a situation from the list and put its compile card in the
   wave; three consecutive misses across rewrites defer the root. After five

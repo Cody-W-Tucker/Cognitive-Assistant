@@ -6,10 +6,13 @@ import argparse
 import hashlib
 import json
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from core import paths
+
+CLAIM_STALE_MINUTES = 30
 
 
 def cards_dir() -> Path:
@@ -30,6 +33,25 @@ def load(identifier: str) -> dict[str, Any] | None:
     except (OSError, ValueError):
         return None
     return row if isinstance(row, dict) else None
+
+
+def claim_age(claimed_at: Any) -> int | None:
+    """Minutes since a card was claimed, or None when it is unclaimed or unreadable."""
+    if not claimed_at or not isinstance(claimed_at, str):
+        return None
+    try:
+        claimed = datetime.fromisoformat(claimed_at)
+    except (ValueError, TypeError):
+        return None
+    if claimed.tzinfo is None:
+        claimed = claimed.replace(tzinfo=timezone.utc)
+    return max(0, int((datetime.now(timezone.utc) - claimed).total_seconds() // 60))
+
+
+def stale_claim(claimed_at: Any) -> bool:
+    """A claim with no result after CLAIM_STALE_MINUTES means its subagent most likely stopped."""
+    age = claim_age(claimed_at)
+    return age is not None and age >= CLAIM_STALE_MINUTES
 
 
 def _body(row: dict[str, Any]) -> str:
@@ -64,11 +86,12 @@ def issue(key: str, skill: str, profile: str, commands: list[str], prompt: str, 
 
 
 def claim(identifier: str) -> str:
+    """Mark a card claimed; a stale claim is renewed, since its earlier subagent stopped."""
     with paths.ledger_lock(cards_dir() / "cards"):
         row = load(identifier)
         if row is None:
             raise ValueError(f"unknown card: {identifier}")
-        if not row.get("claimed_at"):
+        if not row.get("claimed_at") or stale_claim(row["claimed_at"]):
             row["claimed_at"] = paths.utc_now()
             paths.atomic_write(_path(identifier), json.dumps(row, indent=2) + "\n")
     return _body(row)

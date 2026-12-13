@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from core import blind, paths, skill_engine
-from core.cards import issue as issue_card
+from core.cards import CLAIM_STALE_MINUTES, claim_age, issue as issue_card, stale_claim
 from core.compile_runs import MIN_CANDIDATES, active_run, candidates as run_candidates, label as candidate_label
 from core.config import get_profile, list_profiles
 from core.doctor import STAGES, _invalid_skills, current_stamp, run_after_verdict, stage_results
@@ -133,6 +133,7 @@ def _card(
         "key": "",
         "card": "",
         "claimed_at": None,
+        "claim_stale": False,
     }
 
 
@@ -145,7 +146,7 @@ def _issue(card: dict[str, Any]) -> dict[str, Any]:
         return card
     key = card["key"] or f"{card['stage']}:{card['step']}:{card['profile']}:{_digest(card['prompt'])}"
     row = issue_card(key, card["skill"], card["profile"] or "", card["commands"], card["prompt"], card["skill"] in RECORDING_SKILLS)
-    return {**card, "key": key, "card": row["id"], "author": row["author"], "commands": row["commands"], "claimed_at": row["claimed_at"]}
+    return {**card, "key": key, "card": row["id"], "author": row["author"], "commands": row["commands"], "claimed_at": row["claimed_at"], "claim_stale": stale_claim(row["claimed_at"])}
 
 
 def _mine(row: dict[str, Any], name: str) -> bool:
@@ -1147,7 +1148,14 @@ def _print_card(card: dict[str, Any]) -> None:
         print(f"Skill: {card['skill']}")
     if card["card"]:
         if card["claimed_at"]:
-            print(f"Card: {card['card']} (claimed {card['claimed_at']}; its subagent is running. Dispatch it again only if that subagent returned without finishing)")
+            age = claim_age(card["claimed_at"])
+            if age is None:
+                print(f"Card: {card['card']} (claimed {card['claimed_at']}; its subagent is running. Dispatch it again only if that subagent returned without finishing)")
+            elif not stale_claim(card["claimed_at"]):
+                print(f"Card: {card['card']} (claimed {age} min ago; its subagent is running. Dispatch it again only if that subagent returned without finishing)")
+            else:
+                print(f"Card: {card['card']} (claimed {age} min ago with no result after {CLAIM_STALE_MINUTES} min; its subagent most likely stopped, for example at a usage limit, so dispatch it again)")
+                print(f"Dispatch: run the {card['skill'] or 'named'} skill with this prompt and nothing else: \"Run `python -m core card {card['card']}` and follow it. Return only the one line it asks for.\"")
         else:
             print(f"Card: {card['card']}")
             print(f"Dispatch: run the {card['skill'] or 'named'} skill with this prompt and nothing else: \"Run `python -m core card {card['card']}` and follow it. Return only the one line it asks for.\"")
@@ -1173,7 +1181,7 @@ def handle_next(args: argparse.Namespace) -> int:
         print(json.dumps(cards if many else cards[0], indent=2))
         return 0
     if many:
-        running = sum(bool(card["claimed_at"]) for card in cards)
+        running = sum(bool(card["claimed_at"]) and not stale_claim(card["claimed_at"]) for card in cards)
         print(f"# {len(cards)} cards, {running} already running. Dispatch every other subagent card at once in the background with its Dispatch line; the main agent card is yours.\n")
     for index, card in enumerate(cards):
         if index:

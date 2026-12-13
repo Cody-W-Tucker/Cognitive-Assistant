@@ -75,8 +75,12 @@ prepended to the prompt; the subagent sets it on every record it adds.
 
 `card ID` prints a subagent card's author, commands, and prompt, and marks the
 card claimed. A claimed card is never rewritten, and `next` prints it as
-running. Subagents return one line; what they record reaches the main agent on
-its next question card.
+running with the minutes since its claim. A claim with no result after 30
+minutes is stale: its subagent most likely stopped, for example at a usage
+limit, so `next` prints the Dispatch line again, `--wave` stops counting it as
+running, `--json` sets `claim_stale`, and the next `card ID` renews the claim.
+Subagents return one line; what they record reaches the main agent on its next
+question card.
 
 - `next --stage interview` resumes at the current gate. The shared question
   card is a digest: progress, suggested next moves, the open
@@ -109,7 +113,8 @@ its next question card.
   card per profile with unseeded categories. When the wave drains, the wave
   itself falls through to the next gated step. Dispatch independent cards together in
   the background. It lists all pending work, so cards whose subagents are
-  still running reappear marked claimed; do not dispatch those twice.
+  still running reappear marked claimed; do not dispatch those twice. A stale
+  claim reappears with its Dispatch line instead.
 - `next --profile P --viability` returns the viability verifier card for
   that profile for an explicit review.
 
