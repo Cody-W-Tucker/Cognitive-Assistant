@@ -43,7 +43,7 @@ def _notes(profile: str) -> list[str]:
 
 
 def _stored_record(row: Any) -> dict[str, Any]:
-    if not isinstance(row, dict) or row.get("type") not in ("run", "case", "prediction", "judgment", "diagnosis"):
+    if not isinstance(row, dict) or row.get("type") not in ("run", "case", "prediction", "judgment", "diagnosis", "resume"):
         raise ValueError("unknown blind record")
     for key in ("id", "created_at"):
         if not isinstance(row.get(key), str) or not row[key].strip():
@@ -309,8 +309,11 @@ def results(profile: str) -> dict[str, Any]:
 def failure_count(profile: str) -> int:
     rows = records()
     judgments = {row["case"]: row for row in rows if row["type"] == "judgment"}
+    resumed = {row.get("run") for row in rows if row["type"] == "resume" and row.get("profile") == profile}
     count = 0
     for run in reversed(_runs(rows, profile)):
+        if run["id"] in resumed:
+            break
         batch = [row for row in rows if row["type"] == "case" and row["run"] == run["id"]]
         if any(judgments.get(row["id"], {}).get("soul") == "missed" for row in batch):
             count += 1
@@ -509,6 +512,28 @@ def diagnose(record: Any) -> dict[str, Any]:
     return row
 
 
+def resume(record: Any) -> dict[str, Any]:
+    if not isinstance(record, dict) or not all(
+        isinstance(record.get(key), str) and record[key].strip() for key in ("profile", "reason", "author")
+    ):
+        raise ValueError("resume requires profile, reason and author")
+    if record["author"].strip().casefold() == MAIN_AGENT.casefold():
+        raise ValueError("resume records the person's decision; name the person as author")
+    profile = record["profile"]
+    if profile not in list_profiles():
+        raise ValueError("profile must be a registered profile")
+    with paths.ledger_lock(ledger_path()):
+        run = current_run(profile)
+        if run is None or failure_count(profile) < MAX_FAILURES:
+            raise ValueError("resume only lifts a failed-run limit on the current run")
+        row = {
+            "type": "resume", "id": str(uuid.uuid4()), "created_at": paths.utc_now(), "profile": profile,
+            "run": run["id"], "reason": record["reason"].strip(), "author": record["author"].strip(),
+        }
+        paths.append_jsonl(ledger_path(), [row])
+    return row
+
+
 def add_parsers(subparsers: argparse._SubParsersAction[Any]) -> None:
     parser = subparsers.add_parser("blind", help="Blind-test the compiled outputs against the person's answers.")
     commands = parser.add_subparsers(dest="blind_command", required=True)
@@ -519,6 +544,11 @@ def add_parsers(subparsers: argparse._SubParsersAction[Any]) -> None:
         command = commands.add_parser(name)
         command.add_argument("file", nargs="?", default="-")
         command.set_defaults(func=func)
+    command = commands.add_parser("resume")
+    command.add_argument("--profile", required=True, choices=list_profiles())
+    command.add_argument("--reason", required=True)
+    command.add_argument("--author", required=True)
+    command.set_defaults(func=handle_resume)
     command = commands.add_parser("show")
     command.add_argument("--profile", required=True, choices=list_profiles())
     command.add_argument("--json", action="store_true")
@@ -569,3 +599,7 @@ def handle_show(args: argparse.Namespace) -> None:
     for row in result["misses"]:
         flag = ", regressed" if row["regressed"] else ""
         print(f"- miss {row['id']} ({row['origin']}{flag}): {row['hypothetical']}")
+
+
+def handle_resume(args: argparse.Namespace) -> None:
+    print(resume({"profile": args.profile, "reason": args.reason, "author": args.author})["id"])

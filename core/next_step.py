@@ -973,7 +973,12 @@ def _validate_diagnosis_step(name: str, result: dict[str, Any]) -> dict[str, Any
     if not result["misses"]:
         return _review("validate", "Control still tied after extra cases. Review whether the test distinguishes these outputs.")
     if blind.failure_count(name) >= blind.MAX_FAILURES:
-        return _review("validate", f"{name}: three failed runs. Inspect `python -m core blind show --profile {name}` before retrying.")
+        return _review(
+            "validate",
+            f"{name}: three failed runs. Inspect `python -m core blind show --profile {name}` with the person; "
+            f"only on their decision record `python -m core blind resume --profile {name} --reason \"<their decision>\" "
+            "--author <who decided>` to diagnose and retry.",
+        )
     decision = blind.diagnosis(result["run"])
     regression = _regression_note(result)
     if decision is None:
