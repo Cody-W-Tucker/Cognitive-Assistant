@@ -263,7 +263,7 @@ Add at least three finished `candidate-<label>.md` files there before
 synthesis. A drafter ends its candidate with `<!-- ca-candidate-complete -->`
 once the whole profile is written; a candidate without that last line counts
 as interrupted, is left out of synthesis, and gets a `finish interrupted
-candidate` card that completes or rewrites it. `doctor --stage compile` names
+candidate` card that completes or rewrites it. A recompile that repairs a judged blind run instead revises that run's tested artifacts from `baseline/`; see [Persistent adjustments](decisions/persistent-adjustments.md). `doctor --stage compile` names
 the active run, its finished and interrupted candidates, and the step it
 stopped at, so a run cut off by a usage limit resumes with `next`.
 Alignment skeleton creates editable cue JSON; build validates all ten cues and
