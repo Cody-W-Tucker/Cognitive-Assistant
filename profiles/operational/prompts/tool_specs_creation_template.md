@@ -29,10 +29,11 @@ The output should not be a generic description of the tool. It should answer que
 </goal>
 
 <selection_rules>
-1. Emit exactly one file for each supported tool listed above.
-2. Do not invent additional tool categories.
-3. Preserve the idea of the generic tool, but rewrite it so the center of gravity is this user's actual preferences and working style.
-4. If the profile gives weak evidence for a tool, still produce the file, but keep it conservative and clearly bounded.
+1. Write each file from the current profile and the generic contract alone. Do not copy or refresh the text of an earlier tool skill.
+2. Emit exactly one file for each supported tool listed above.
+3. Do not invent additional tool categories.
+4. Preserve the idea of the generic tool, but rewrite it so the center of gravity is this user's actual preferences and working style.
+5. If the profile gives weak evidence for a tool, still produce the file, but keep it conservative and clearly bounded.
 </selection_rules>
 
 <output_requirements>

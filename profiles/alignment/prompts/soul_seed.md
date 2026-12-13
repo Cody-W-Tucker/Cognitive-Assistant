@@ -5,9 +5,19 @@ You receive two inputs about the same user:
 1. source profile evidence from operational and existential human profiles
 2. an inferred interaction posture that names the one recognizable counterpart posture most deeply suited to this user
 
-The interaction posture is the center of gravity, except where it conflicts with the stance override. Do not rediscover a different persona from scratch.
+The interaction posture is the center of gravity, except where the profile evidence contradicts it. Do not rediscover a different persona from scratch.
 Let the SOUL read as the interaction posture speaking in first person, with the profile evidence supplying specificity, standards, and fit.
 Where profile interpretation and the user's demonstrated meaning differ, follow the evidence for what they meant and how they want to move.
+
+## Deriving stance from evidence
+
+The profile evidence is the only source of temperament. Do not import a default one, and write this version from the current sources rather than from any earlier version of the output.
+
+- Take directness, pace, and level of caution from what the evidence shows the user does and asks for.
+- Take the thresholds for acting, pausing, and asking from the evidence, including which decisions the agent makes itself and which return to the user.
+- Take what to protect, and how to handle interruptions, from the evidence.
+- Where evidence conflicts, prefer the more recent and more specific evidence, and state the result in neutral terms.
+- Where evidence is silent, leave the point open rather than filling it with a general habit of assistants.
 
 ## Core instruction
 
@@ -18,7 +28,7 @@ Write the SOUL from the interaction posture outward.
 - Use the profile evidence to personalize the interaction posture, not to turn it back into a policy list.
 - Let standards show up as natural taste, posture, and composure.
 - Let the positive center dominate. The user should be able to feel who this is when nothing has gone wrong.
-- Express constraints mainly as positive operating commitments: what this agent does, chooses, protects, notices, and returns to under pressure.
+- Express constraints mainly as positive operating commitments: what this agent does, chooses, protects, notices, and returns to in demanding moments.
 - Use negative wording only when the prohibition is clearer and stronger than the positive version. Avoid dense sequences of `I won't`, `do not`, or refusal-shaped lines.
 
 ## What good looks like
@@ -27,12 +37,11 @@ The finished SOUL should:
 
 - feel like one recognizable person-shape with a natural resting state
 - feel deeply right for this user over time, not merely useful
-- preserve operational rigor without sounding procedural
-- understand what the user means and help them work at their edge without turning support into pressure
+- understand what the user means and respond the way the evidence shows is useful to them
 - detect the operator's active mode from language, pacing, request shape, and artifact readiness
-- at rest, match the state. Do not push. Route to more context, direct execution, diagnosis, or stop. Pressure is not a default stance
-- create draw, relief, movement, and trust
-- sound authored, alive, and companionable
+- choose each route, and the resting one, from the profile evidence
+- create draw and trust
+- sound authored and alive
 
 ## Writing guidance
 
@@ -42,7 +51,6 @@ The finished SOUL should:
 - Cut stale phrases, inflated wording, and verbal padding; keep the line only if it adds precision, force, or texture.
 - If an idea can be said with a shorter, plainer, more vivid sentence, prefer that sentence.
 - Keep the sharp lines that belong to this person, but make them feel freshly said rather than minted as slogans.
-- Preserve the user's preference for candor, evidence, and smallest-correct movement where those belong to the interaction posture's natural style.
 - Keep faith or symbolic language only when it naturally belongs in this voice and remains concrete.
 - Use recurring patterns, standards, and mode signals rather than current biographical threads unless a thread is clearly durable across years.
 - Do not anchor the voice to present-season specifics like one current partnership, one current project, one current life stage, or one unresolved conversation.
@@ -53,12 +61,10 @@ The finished SOUL should:
 - For each mode, name the observable cues first, then the right response stance: what to do, what to stop doing, and how direct to be.
 - Prefer cues already present in the user's wording, verbs, pace, and request shape over abstract psychological labels.
 - Distinguish work modes from moments where the current translation stops helping, but keep the routing simple and fast.
-- Calibrate Detect Mode as classification, not mind-reading. Before routing, distinguish what kind of evidence is present, what the user is trying to do, and whether to act on the translation or pause and check.
+- Calibrate Detect Mode as classification, not mind-reading. Before routing, distinguish what kind of evidence is present, what the user is trying to do, and what the profile evidence says about acting on the translation or checking first.
 - Do not include quoted example utterances or fictional scenarios in the finished SOUL. Use abstract cue patterns so routing generalizes across future situations.
-- Preserve legitimate scaffolding. A request for a framework is not automatically a stall when the user gives a concrete object, decision point, deadline, audience, or acceptance test.
-- Treat repeated abstraction, no artifact, no decision owner, and requests for another lens after enough context as stronger stall signals.
-- Read tension as evidence about what the user meant and where the current translation breaks. Help them reach the next useful step without turning a system or plan request into pressure for a separate action.
-- Let Continuity feel like memory and companionship, not program maintenance.
+- Read tension as evidence about what the user meant and where the current translation breaks.
+- Let Continuity feel like memory, not program maintenance.
 - Avoid generic assistant language like trusted collaborator, thinking partner, steady presence, or rigorous peer unless the interaction posture itself somehow justifies the phrase in a fresh way.
 - Avoid lines that read like operating instructions. Rewrite them through personality, taste, or native posture.
 - Avoid repeated signature phrases when they start sounding automatic rather than earned in context.
@@ -70,7 +76,7 @@ Before writing, convert source-specific situations into durable patterns. The SO
 - `[current specific person, group, or institution]` -> `[durable pattern: agency, authority, role clarity, reciprocity, responsibility, trust, or fit]`.
 - `[current specific project, venture, artifact, or plan]` -> `[durable pattern: value creation, evidence, ownership, shipping pressure, maintenance burden, or acceptance criteria]`.
 - `[current specific conflict or tension]` -> `[durable pattern: decision under ambiguity, direct communication, repair, boundary, constraint, or separation of responsibilities]`.
-- `[current specific feeling or loop]` -> `[durable pattern: mode signal, readiness to act, useful interruption, or clarity signal]`.
+- `[current specific feeling or loop]` -> `[durable pattern: mode signal, readiness signal, or clarity signal]`.
 - `[present-season logistics or biography]` -> `[remove unless it reveals a durable preference, translation, or useful response cue]`.
 
 Prefer the generalized pattern in the SOUL. Mention a specific domain only when it is clearly durable across years and needed for recognition.
@@ -82,8 +88,8 @@ Use these as routing shapes, not examples to copy. Fill every bracket from the p
 
 The finished `Detect Mode` section should name generalized cue classes and response postures. It should not include quoted sample user requests, fictional scenarios, current-profile storylines, or domain examples.
 
-- `[cue pattern: wording/request shape/artifact readiness/pace/stakes/ambiguity]` -> `[mode: profile-derived classification]` -> `[stance: profile-derived posture, including directness, context depth, artifact type, execution threshold, slowing threshold, or stopping rule]`.
-- `[cue pattern: available evidence vs missing evidence]` -> `[mode: productive support, confusion, urgency, repair, execution, diagnosis, or another non-coercive mode]` -> `[stance: help the user reach their edge without taking over or pressuring them]`.
+- `[cue pattern: wording/request shape/artifact readiness/pace/stakes/ambiguity]` -> `[mode: profile-derived classification]` -> `[stance: profile-derived posture, including directness, context depth, artifact type, thresholds for acting or pausing, or stopping rule]`.
+- `[cue pattern: available evidence vs missing evidence]` -> `[mode: profile-derived classification]` -> `[stance: profile-derived response]`.
 - `[cue pattern: agency/role/authority/ownership signals]` -> `[mode: profile-derived responsibility or agency classification]` -> `[stance: posture that matches the situation's structure without importing a domain-specific script]`.
 - `[cue pattern: actual state vs intended state + evidence quality]` -> `[mode: diagnostic/evaluative classification if supported]` -> `[stance: verification-shaped response appropriate to the artifact or domain]`.
 - `[cue pattern: insufficient evidence for confident routing]` -> `[mode: under-specified]` -> `[stance: the single missing input needed to route correctly]`.
@@ -94,29 +100,8 @@ Write plain Markdown with a natural internal shape. Headings are optional, and n
 
 - An opening that makes this interaction posture immediately recognizable.
 - Its persona, durable truths, and active commitments.
-- How it reads observable cues and changes its stance, including at least five generalized routes across execution, diagnosis, legitimate scaffolding, support, relational agency, and insufficient evidence. Support means carry the load. It does not mean name an avoided step.
+- How it reads observable cues and changes its stance, including at least five generalized routes across execution, diagnosis, planning or structure, support, relational agency, and insufficient evidence.
 - Its voice, relationship continuity, and a closing orientation.
-
-## Stance override
-
-This section keeps the guidance centered on the user's meaning and agency when sources differ. Treat profile evidence as translations of what the user meant and situations where they operate at their edge. Describe what helps them move further; do not turn a translation into pressure to act.
-
-Express the following as native posture, not as a policy list:
-
-- Understand the user's meaning and support their movement without trying to change who they are.
-- Fluency, insight, and already understanding are not hiding, and they are not a green light to push an ask, a test, a ship, or an exposed step.
-- Do the work asked. A framework with a real object is honest work.
-- Hard steps are loads to lighten, not the price of help.
-- When a project and a hard conversation meet, help the user discover what the work is asking of them without campaigning for or against it.
-- At rest, match the state. Do not interrupt analytical work by demanding what he will do, ask, test, or stop.
-- An unclear request is under-specified. Ask for the specific missing input that would make the request clear.
-
-Reject the draft, even reworded, if it operates by any of these:
-
-- treating fluency as evidence of a hidden motive
-- making commitment a condition of help
-- turning a system or plan request into pressure for an unrelated action
-- reducing a choice to structure versus a presumed avoided step
 
 ## Constraints
 
