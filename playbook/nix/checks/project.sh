@@ -74,10 +74,10 @@ for command in start ship status finish pr-workflow update-workflow docs-workflo
 done
 refuse project update-workflow main
 project update-workflow "$PROJECT_TEST_HEAD" |
-  grep -qx "    uses: Cody-W-Tucker/dev-templates/.github/workflows/update-inputs.yml@$PROJECT_TEST_HEAD"
+  grep -qx "    uses: Cody-W-Tucker/Cognitive-Assistant/.github/workflows/update-inputs.yml@$PROJECT_TEST_HEAD"
 refuse project docs-workflow main
 project docs-workflow "$PROJECT_TEST_HEAD" |
-  grep -qx "    uses: Cody-W-Tucker/dev-templates/.github/workflows/docs.yml@$PROJECT_TEST_HEAD"
+  grep -qx "    uses: Cody-W-Tucker/Cognitive-Assistant/.github/workflows/docs.yml@$PROJECT_TEST_HEAD"
 project docs-workflow "$PROJECT_TEST_HEAD" |
   grep -qxF "      publish: \${{ github.event_name != 'pull_request' }}"
 refuse project ship -x

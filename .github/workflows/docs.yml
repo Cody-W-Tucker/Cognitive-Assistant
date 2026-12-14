@@ -6,6 +6,10 @@ on:
         description: Flake input whose locked nixpkgs revision supplies mdBook, so the project's flake is never evaluated
         type: string
         default: nixpkgs
+      book:
+        description: Directory of the mdBook to build, relative to the repository root
+        type: string
+        default: docs
       publish:
         description: Deploy the built book to GitHub Pages
         type: boolean
@@ -22,17 +26,18 @@ jobs:
       - name: Build
         env:
           INPUT: ${{ inputs.nixpkgs-input }}
+          BOOK: ${{ inputs.book }}
         run: |
           rev=$(jq -r --arg input "$INPUT" '.nodes[.nodes.root.inputs[$input]].locked.rev // empty' flake.lock)
           if [ -z "$rev" ]; then
             echo "flake.lock has no locked revision for the input $INPUT; pass the nixpkgs input's name as nixpkgs-input." >&2
             exit 1
           fi
-          nix shell "github:NixOS/nixpkgs/$rev#mdbook" --command mdbook build docs
+          nix shell "github:NixOS/nixpkgs/$rev#mdbook" --command mdbook build "$BOOK"
       - uses: actions/upload-pages-artifact@v3
         if: inputs.publish
         with:
-          path: docs/book
+          path: ${{ inputs.book }}/book
 
   deploy:
     name: Publish to GitHub Pages

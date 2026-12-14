@@ -3,7 +3,7 @@ let
   inherit (lib) mkOption types;
 in
 {
-  key = "github:Cody-W-Tucker/dev-templates#needs";
+  key = "github:Cody-W-Tucker/Cognitive-Assistant?dir=playbook#needs";
   options.playbook.needs = mkOption {
     description = "Why a root is here: the experience someone outside the project relies on it for, which nothing in the code can show. Declare one only where the reason is not obvious; `playbook-roots` lists the roots no need explains.";
     default = { };

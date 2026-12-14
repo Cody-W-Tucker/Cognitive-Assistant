@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
     playbook = {
-      url = "github:Cody-W-Tucker/dev-templates";
+      url = "github:Cody-W-Tucker/Cognitive-Assistant?dir=playbook";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };

@@ -1,4 +1,4 @@
-TEMPLATE_BASE="https://flakehub.com/f/Cody-W-Tucker/dev-templates/*"
+TEMPLATE_BASE="github:Cody-W-Tucker/Cognitive-Assistant?dir=playbook"
 
 show_help() {
   echo "Usage: project <command> [arguments]"

@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1.*.tar.gz";
     playbook = {
-      url = "github:Cody-W-Tucker/dev-templates";
+      url = "path:./playbook";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };

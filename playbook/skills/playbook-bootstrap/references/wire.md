@@ -9,7 +9,7 @@ Every command in this skill reaches the tools as `playbook#<tool>`, which only r
 Find the input that locks the playbook before running anything:
 
 ```sh
-jq -r '.nodes as $n | $n.root.inputs | to_entries[] | select((.value | type) == "string" and $n[.value].original.repo == "dev-templates") | .key' flake.lock
+jq -r '.nodes as $n | $n.root.inputs | to_entries[] | select((.value | type) == "string" and $n[.value].original.repo == "Cognitive-Assistant" and $n[.value].original.dir == "playbook") | .key' flake.lock
 ```
 
 No output means the project has no playbook input yet; add one as below.

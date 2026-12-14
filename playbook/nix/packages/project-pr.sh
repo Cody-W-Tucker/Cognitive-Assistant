@@ -9,9 +9,9 @@ project_usage() {
     ship) echo "Usage: project ship [--] '<what the user asked for>' | project ship --intent-file <path> | project ship (reattach to the branch's run)" ;;
     status) echo "Usage: project status [PR number]" ;;
     finish) echo "Usage: project finish <PR number> <full reviewed head SHA>" ;;
-    pr-workflow) echo "Usage: project pr-workflow <full dev-templates commit SHA>" ;;
-    update-workflow) echo "Usage: project update-workflow <full dev-templates commit SHA>" ;;
-    docs-workflow) echo "Usage: project docs-workflow <full dev-templates commit SHA>" ;;
+    pr-workflow) echo "Usage: project pr-workflow <full Cognitive-Assistant commit SHA>" ;;
+    update-workflow) echo "Usage: project update-workflow <full Cognitive-Assistant commit SHA>" ;;
+    docs-workflow) echo "Usage: project docs-workflow <full Cognitive-Assistant commit SHA>" ;;
     protect) echo "Usage: project protect [--status|--apply]" ;;
   esac
 }
@@ -207,7 +207,7 @@ permissions:
 jobs:
   pr-gate:
     name: Playbook PR gate
-    uses: Cody-W-Tucker/dev-templates/.github/workflows/pr-gate.yml@$1
+    uses: Cody-W-Tucker/Cognitive-Assistant/.github/workflows/pr-gate.yml@$1
 EOF
 }
 
@@ -226,7 +226,7 @@ permissions:
 jobs:
   update:
     name: Update flake inputs
-    uses: Cody-W-Tucker/dev-templates/.github/workflows/update-inputs.yml@$1
+    uses: Cody-W-Tucker/Cognitive-Assistant/.github/workflows/update-inputs.yml@$1
 EOF
 }
 
@@ -249,7 +249,7 @@ permissions:
 jobs:
   docs:
     name: Docs
-    uses: Cody-W-Tucker/dev-templates/.github/workflows/docs.yml@$1
+    uses: Cody-W-Tucker/Cognitive-Assistant/.github/workflows/docs.yml@$1
     with:
       publish: \${{ github.event_name != 'pull_request' }}
 EOF
