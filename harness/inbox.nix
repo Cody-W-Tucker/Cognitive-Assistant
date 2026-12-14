@@ -20,10 +20,12 @@ let
       # Discord rejects messages over 2000 characters.
       content="$(printf '%s\n— %s on %s' "$note" "''${INBOX_FROM:-agent}" "$(uname -n)" | head -c 1990)"
 
+      WEBHOOK_URL="$(< ${config.sops.secrets."discord-inbox-webhook".path})"
+
       jq -n --arg content "$content" \
         '{content: $content, username: "inbox", allowed_mentions: {parse: []}}' |
         curl -fsS -o /dev/null -H 'Content-Type: application/json' --data-binary @- \
-          "$(< ${config.sops.secrets."discord-inbox-webhook".path})"
+          --config <(printf 'url = "%s"\n' "$WEBHOOK_URL")
       echo "noted"
     '';
   };
