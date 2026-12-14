@@ -9,8 +9,9 @@ node spikes/psychoscript-workflow/run.mjs "$PWD"
 ```
 
 The runner copies tracked prompt and skill inputs and creates new `CA_HOME`
-and `CA_REPO` directories under the system temporary directory. It prints their location,
-the synthetic SOUL path, and a JSON transcript with all gate results.
+and `CA_REPO` directories under the system temporary directory. It prints per-turn
+progress and a final JSON summary with their location, the synthetic SOUL path,
+and the result file path; the result file holds the full transcript with all gate results.
 
 ## Flow
 
