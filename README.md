@@ -9,22 +9,22 @@ guidance survives the next model; see [persona/STRATEGY.md](persona/STRATEGY.md)
 ## Run it in a harness
 
 Load loop skills from `.agents/skills/` and shipped skills from
-`workspaces/skills/` (also available through the flake's
+`persona/workspaces/skills/` (also available through the flake's
 `lib.artifacts.skills`). `persona-workflow` runs the workflow driver,
 delegates bounded work to subagents, and gates each stage with the CLI doctor.
-See [Getting Started](docs/Getting-Started.md) for the driver and message budget.
+See [Getting Started](persona/docs/Getting-Started.md) for the driver and message budget.
 
 The stdlib-only CLI makes no model calls. It manages evidence and situation
 ledgers, prepares and synthesizes ensemble compile runs, renders the alignment
 spec, reviews and diffs shipped skills, and gates process stages. Run
-`python -m core --help` (or installed `ca --help`) for all commands.
+`python -m core --help` in the root development shell (or installed `ca --help`) for all commands.
 
 ## Flake outputs
 
-See [Nix Packaging](docs/Nix-Packaging-and-Distribution.md) for the flake
+See [Nix Packaging](persona/docs/Nix-Packaging-and-Distribution.md) for the flake
 outputs. Downstream flakes can consume
 `lib.artifacts.skills`, `.alignment`, profile human profiles and operational
 tool specs without regenerating them.
 
-See [Getting Started](docs/Getting-Started.md) and the
-[documentation index](docs/README.md).
+See [Getting Started](persona/docs/Getting-Started.md) and the
+[documentation index](persona/docs/README.md).

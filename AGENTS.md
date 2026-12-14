@@ -1,7 +1,7 @@
 # Agent Guidelines for Cognitive-Assistant
 
-Full documentation for the Cognitive-Assistant project is in `docs/` (index:
-`docs/README.md`).
+Full documentation for the Cognitive-Assistant persona is in `persona/docs/` (index:
+`persona/docs/README.md`).
 
 ## Layout
 
@@ -14,14 +14,13 @@ renders the alignment spec, reviews and diffs shipped skills, and reports stage
 health.
 
 ```
-core/                 CLI, evidence/situation ledgers, compile prep, alignment rendering,
+persona/core/         CLI, evidence/situation ledgers, compile prep, alignment rendering,
                       skill review, stage-gated doctor
 .agents/skills/       loop skills: orchestrator and bounded stage skills
-profiles/<name>/      committed prompts, questionnaires, and process material
-profiles/workflow/    reusable prompts for CLI-generated workflow cards
-workspaces/<name>/    delivered artifacts and gitignored local data
-workspaces/skills/    shipped skills; workflow/ holds shipped skills only
-workspaces/alignment/ delivered SOUL, interaction posture, alignment spec
+persona/profiles/     committed prompts, questionnaires, and process material
+persona/workspaces/   delivered artifacts and gitignored local data
+persona/workflow/     workflow driver
+persona/docs/         persona documentation
 checks/               Playbook rules, rule fixtures, and encoding check
 playbook/             the operational layer, moved from dev-templates with its history;
                       its own flake, AGENTS.md and checks govern it until it joins the
@@ -32,17 +31,17 @@ Two profiles are registered: `existential` and `operational`.
 
 Runtime state (the situation ledger) lives under CA home (`$CA_HOME`, default
 `$XDG_DATA_HOME/cognitive-assistant`), never in the repo. `$CA_REPO` points
-the CLI at a checkout. See `docs/Workspaces-and-Generated-Artifacts.md`.
+the CLI at a checkout. See `persona/docs/Workspaces-and-Generated-Artifacts.md`.
 
 ## Verification
 
 The turn check evaluates the flake when a turn ends, and the No Mistakes lint
 runs `nix flake check` (`playbook-lint`, the ASCII check, Ruff and
 ShellCheck); do not run them yourself to check your work. Drive the affected
-[workflow scenarios](docs/Getting-Started.md#verification) independently.
+[workflow scenarios](persona/docs/Getting-Started.md#verification) independently.
 Report what was driven and what could not be verified. Do not load or approve `.envrc`.
-Keep project decisions in `docs/decisions/` and operator contracts in the
-corresponding `docs/` page.
+Keep project decisions in `persona/docs/decisions/` and operator contracts in the
+corresponding `persona/docs/` page.
 
 ## Code Style
 
@@ -57,15 +56,15 @@ UPPER_CASE for constants.
 
 **Sessions and context:** the repo reads no harness sessions. Skills tell the
 harness agent to search sessions and notes with whatever its harness provides;
-evidence is recorded with `python -m core evidence add` and linked from
+In the root development shell, evidence is recorded with `python -m core evidence add` and linked from
 situations with `python -m core situation add`. No harness gets special
 treatment: skills name capabilities, never one harness's tools.
 
-**Profiles:** each profile is declared once in `core/config.py` by name and
+**Profiles:** each profile is declared once in `persona/core/config.py` by name and
 paths. Shared locations (skill store, alignment artifacts, CA home) are in
-`core/paths.py`. To add a profile, declare and register it there, add its
-process material under `profiles/`, and update relevant `.agents/skills/`
-guidance. See `docs/Layer-Profiles.md`.
+`persona/core/paths.py`. To add a profile, declare and register it there, add its
+process material under `persona/profiles/`, and update relevant `.agents/skills/`
+guidance. See `persona/docs/Layer-Profiles.md`.
 
 ## Making changes
 

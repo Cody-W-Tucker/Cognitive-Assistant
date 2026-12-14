@@ -29,7 +29,7 @@ ignore = [
 max-complexity = 15
 
 [lint.per-file-ignores]
-"core/cli.py" = ["BLE001"] # Dispatch translates stage failures, including optional provider errors, to an exit status.
+"persona/core/cli.py" = ["BLE001"] # Dispatch translates stage failures, including optional provider errors, to an exit status.
 
 [lint.pylint]
 max-args = 7
