@@ -3,7 +3,7 @@
 The project purpose and constraints are in [STRATEGY.md](../STRATEGY.md).
 Cognitive-Assistant runs inside a harness: `.agents/skills/` runs and gates the
 loop, while the CLI manages evidence and situation ledgers, ensemble compile
-preparation and synthesis, alignment-spec rendering, skill review and diff,
+preparation and synthesis, alignment-spec rendering, skill review,
 and stage health. The CLI makes no model calls.
 
 Start with [Overview](Overview.md), then [Getting Started](Getting-Started.md).

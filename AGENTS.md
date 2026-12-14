@@ -10,8 +10,7 @@ The harness agent runs the loop through `.agents/skills/`: `persona-workflow`
 runs the PsychoScript workflow driver, delegates bounded work to subagents, and
 gates each stage with `doctor`. The Python CLI makes no model calls. It keeps
 evidence and situation ledgers, prepares and synthesizes ensemble compile runs,
-renders the alignment spec, reviews and diffs shipped skills, and reports stage
-health.
+renders the alignment spec, reviews shipped skills, and reports stage health.
 
 ```
 persona/core/         CLI, evidence/situation ledgers, compile prep, alignment rendering,

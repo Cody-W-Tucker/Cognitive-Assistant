@@ -14,8 +14,8 @@ evidence ledger -> situation compass clusters -> handoff
 ```
 
 The CLI makes no model calls. It manages evidence and situation ledgers,
-prepares and synthesizes ensemble runs, renders the alignment spec, reviews and
-diffs shipped skills, and gates stages through `doctor`. Situations below grade
+prepares and synthesizes ensemble runs, renders the alignment spec, reviews
+shipped skills, and gates stages through `doctor`. Situations below grade
 2 stay out of handoff. The skill runs the driver within its message budget;
 see [Getting Started](Getting-Started.md) for the budget and resume.
 

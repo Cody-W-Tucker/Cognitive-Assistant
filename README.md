@@ -16,7 +16,7 @@ See [Getting Started](persona/docs/Getting-Started.md) for the driver and messag
 
 The stdlib-only CLI makes no model calls. It manages evidence and situation
 ledgers, prepares and synthesizes ensemble compile runs, renders the alignment
-spec, reviews and diffs shipped skills, and gates process stages. Run
+spec, reviews shipped skills, and gates process stages. Run
 `python -m core --help` in the root development shell (or installed `ca --help`) for all commands.
 
 ## Flake outputs

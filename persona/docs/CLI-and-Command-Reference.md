@@ -292,5 +292,4 @@ not raw test text.
 
 - `skill list [--json]`
 - `skill review SLUG`
-- `skill diff SLUG FILE`
 - `python -m core list-profiles`
