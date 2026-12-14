@@ -36,10 +36,12 @@ if [ ! -e "$env_file" ]; then
   mkdir -p "$cache"
   tmp_file=$(mktemp "$env_file.XXXXXX")
   trap 'rm -f -- "$tmp_file"' EXIT
-  if ! PATH=$agent_path nix print-dev-env --option warn-dirty false "$root" >"$tmp_file" 2>/dev/null; then
+  if PATH=$agent_path nix print-dev-env --option warn-dirty false "$root" >"$tmp_file" 2>/dev/null; then
+    mv -f -- "$tmp_file" "$env_file"
+  else
     : >"$tmp_file"
+    ln "$tmp_file" "$env_file" 2>/dev/null || [ -e "$env_file" ]
   fi
-  ln "$tmp_file" "$env_file" 2>/dev/null || [ -e "$env_file" ]
   rm -f -- "$tmp_file"
   trap - EXIT
   find "$cache" -maxdepth 1 -name '*.sh' -mmin +1440 -delete 2>/dev/null || true
