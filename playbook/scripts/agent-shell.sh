@@ -34,12 +34,16 @@ env_file=$cache/$key.sh
 
 if [ ! -e "$env_file" ]; then
   mkdir -p "$cache"
-  if PATH=$agent_path nix print-dev-env --option warn-dirty false "$root" >"$env_file.tmp" 2>/dev/null; then
-    mv "$env_file.tmp" "$env_file"
+  tmp_file=$(mktemp "$env_file.XXXXXX")
+  trap 'rm -f -- "$tmp_file"' EXIT
+  if PATH=$agent_path nix print-dev-env --option warn-dirty false "$root" >"$tmp_file" 2>/dev/null; then
+    mv -f -- "$tmp_file" "$env_file"
   else
-    : >"$env_file"
-    rm -f "$env_file.tmp"
+    : >"$tmp_file"
+    ln "$tmp_file" "$env_file" 2>/dev/null || [ -e "$env_file" ]
   fi
+  rm -f -- "$tmp_file"
+  trap - EXIT
   find "$cache" -maxdepth 1 -name '*.sh' -mmin +1440 -delete 2>/dev/null || true
 fi
 
