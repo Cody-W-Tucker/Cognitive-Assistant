@@ -9,6 +9,7 @@ export PROJECT_TEST_LOG="$temp/api.log"
 export PROJECT_TEST_RUN="$temp/run.log" PROJECT_TEST_SYNC="$temp/sync.log"
 export PROJECT_TEST_RULE="$temp/rule.json"
 export PROJECT_TEST_SETTINGS="$temp/settings.json"
+export PROJECT_TEST_NIX="$temp/nix.log"
 printf '{"allow_squash_merge":true,"delete_branch_on_merge":false}\n' >"$PROJECT_TEST_SETTINGS"
 
 cli=$1
@@ -183,6 +184,20 @@ gh() {
 }
 export -f gh
 
+nix() {
+  printf '%s %s\n' "$PWD" "$1 ${!#}" >>"$PROJECT_TEST_NIX"
+  case "$1" in
+    eval)
+      [ "$PROJECT_TEST_AFTER_MERGE" != broken ] || return 1
+      if [ "$PROJECT_TEST_AFTER_MERGE" = absent ]; then echo false; else echo true; fi
+      ;;
+    run) [ "$PROJECT_TEST_AFTER_MERGE" = passes ] ;;
+    *) return 99 ;;
+  esac
+}
+export -f nix
+export PROJECT_TEST_AFTER_MERGE=passes
+
 project protect | jq -e '.enforcement == "active"' >/dev/null
 test ! -e "$PROJECT_TEST_LOG"
 refuse project protect --status
@@ -201,6 +216,7 @@ refuse project finish 9 "$base"
 refuse grep -q 'method PUT' "$PROJECT_TEST_LOG"
 project finish 9 "$PROJECT_TEST_HEAD" >"$temp/finish.out" 2>"$temp/finish.err"
 grep -q "Git could not fast-forward it" "$temp/finish.err"
+test ! -e "$PROJECT_TEST_NIX"
 test -d "$worktree"
 grep -q "^The work for this PR is still in $worktree on feat/test\. Remove both with git -C .* worktree remove .* once it holds nothing the PR lacks; if it does, ask the person\.$" "$temp/finish.out"
 git -C "$temp/repo" fetch -q origin
@@ -214,5 +230,19 @@ test ! -e "$worktree"
 refuse git -C "$temp/repo" show-ref --verify --quiet refs/heads/feat/test
 project finish 9 "$PROJECT_TEST_HEAD" >"$temp/finish.out"
 refuse grep -q "still in" "$temp/finish.out"
+test ! -e "$PROJECT_TEST_NIX"
+touch "$temp/repo/flake.nix"
+for PROJECT_TEST_AFTER_MERGE in passes absent fails broken; do
+  : >"$PROJECT_TEST_NIX"
+  project finish 9 "$PROJECT_TEST_HEAD" >"$temp/finish.out" 2>"$temp/finish.err"
+  case "$PROJECT_TEST_AFTER_MERGE" in
+    passes | fails) grep -qxF "$temp/repo run .#after-merge" "$PROJECT_TEST_NIX" ;;
+    *) refuse grep -q ' run ' "$PROJECT_TEST_NIX" ;;
+  esac
+  case "$PROJECT_TEST_AFTER_MERGE" in
+    fails | broken) grep -q "after-merge step failed.*Retry with cd .* && nix run \.#after-merge" "$temp/finish.err" ;;
+    *) refuse grep -q "after-merge" "$temp/finish.err" ;;
+  esac
+done
 cd "$temp/repo"
 test "$(git rev-parse HEAD)" = "$(git --git-dir="$temp/origin.git" rev-parse trunk)"

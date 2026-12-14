@@ -128,7 +128,11 @@ project_finish() {
   result=$(gh api --hostname github.com --method PUT "repos/$repo/pulls/$1/merge" -f merge_method=squash -f "sha=$2")
   jq -e '.merged == true' <<<"$result" >/dev/null || project_error "GitHub did not merge the PR."
   printf 'Merged https://github.com/%s/pull/%s\n' "$repo" "$1"
-  project_update_primary "$primary" "$base"
+  if project_update_primary "$primary" "$base"; then
+    project_after_merge "$primary"
+  elif [ -f "$primary/flake.nix" ]; then
+    printf 'Any after-merge package did not run. Once the main checkout has the merge, run cd %q && nix run .#after-merge if the flake has one.\n' "$primary" >&2
+  fi
   worktree=""
   if [ -n "$head" ]; then
     worktree=$(git -C "$primary" worktree list --porcelain |
@@ -146,12 +150,25 @@ project_update_primary() {
   if [ "$current" != "$base" ]; then
     printf 'Left the main checkout at %s on %s; switch it to %s and pull to get the merge.\n' \
       "$primary" "${current:-a detached HEAD}" "$base" >&2
+    return 1
   elif git -C "$primary" pull -q --ff-only origin "$base"; then
     printf 'Updated %s in %s to include the merge.\n' "$base" "$primary"
   else
     printf 'Left %s in %s as it was, because Git could not fast-forward it (see above). Resolve that, then run git -C %q pull --ff-only.\n' \
       "$base" "$primary" "$primary" >&2
+    return 1
   fi
+}
+
+project_after_merge() {
+  local primary=$1 exposed
+  [ -f "$primary/flake.nix" ] || return 0
+  if exposed=$(PROJECT_FLAKE=$primary nix eval --impure --json --expr \
+    "((builtins.getFlake (builtins.getEnv \"PROJECT_FLAKE\")).packages.\${builtins.currentSystem} or { }) ? after-merge"); then
+    [ "$exposed" = true ] || return 0
+    (cd "$primary" && nix run .#after-merge) && return 0
+  fi
+  printf 'WARNING: the PR is merged, but the after-merge step failed (see above). Retry with cd %q && nix run .#after-merge\n' "$primary" >&2
 }
 
 project_status() {
