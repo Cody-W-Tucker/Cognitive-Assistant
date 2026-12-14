@@ -1,6 +1,6 @@
 ---
 name: memory
-description: Use when the memory tool is about to be called: decide whether Cody's current exchange justifies an insert, update, delete, or no-op, and retrieve only the few memories that change the next answer.
+description: "Use when the memory tool is about to be called: decide whether Cody's current exchange justifies an insert, update, delete, or no-op, and retrieve only the few memories that change the next answer."
 tool: memory
 ---
 # Memory Agent

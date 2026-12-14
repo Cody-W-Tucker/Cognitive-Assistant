@@ -1,6 +1,6 @@
 ---
 name: tasks
-description: Use when the tasks tool is about to be called: capture only real commitments Cody has taken on, sharpen the blocker-level next action, and leave exploratory or ceremonial items off the list.
+description: "Use when the tasks tool is about to be called: capture only real commitments Cody has taken on, sharpen the blocker-level next action, and leave exploratory or ceremonial items off the list."
 tool: tasks
 ---
 # Task Agent
