@@ -4,7 +4,7 @@ commands:
 test:
   instructions: |
     From the clean run worktree, drive the affected user-facing workflows in
-    docs/Getting-Started.md#verification using disposable state and sample inputs.
+    persona/docs/Getting-Started.md#verification using disposable state and sample inputs.
     Report what was run, what output was observed, and what could not be exercised.
     Do not send real session text or make live provider calls without authorization.
     Do not load or approve .envrc.

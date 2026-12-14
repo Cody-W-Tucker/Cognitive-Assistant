@@ -3,16 +3,16 @@ from pathlib import Path
 PATTERNS = (
     "flake.nix",
     "*.md",
-    "core/*.py",
+    "persona/core/*.py",
     "checks/*.py",
-    "profiles/alignment/**/*.md",
-    "docs/*Alignment*.md",
-    "docs/Layer-Profiles.md",
-    "docs/CLI-and-Command-Reference.md",
-    "docs/Workspaces-and-Generated-Artifacts.md",
-    "docs/README.md",
-    "workspaces/alignment/artifacts/SOUL.md",
-    "workspaces/alignment/artifacts/INTERACTION_POSTURE.md",
+    "persona/profiles/alignment/**/*.md",
+    "persona/docs/*Alignment*.md",
+    "persona/docs/Layer-Profiles.md",
+    "persona/docs/CLI-and-Command-Reference.md",
+    "persona/docs/Workspaces-and-Generated-Artifacts.md",
+    "persona/docs/README.md",
+    "persona/workspaces/alignment/artifacts/SOUL.md",
+    "persona/workspaces/alignment/artifacts/INTERACTION_POSTURE.md",
 )
 
 

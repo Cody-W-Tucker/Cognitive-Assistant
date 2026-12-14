@@ -54,7 +54,7 @@
         humanProfile = workspaceDir + "/artifacts/human_profile.md";
       };
 
-      skillsDir = ./workspaces/skills;
+      skillsDir = ./persona/workspaces/skills;
       skillCategories = builtins.attrNames (
         nixpkgs.lib.filterAttrs (_: fileType: fileType == "directory") (builtins.readDir skillsDir)
       );
@@ -82,11 +82,11 @@
         }) skillEntries
       );
 
-      existential = mkLayerExports ./workspaces/existential;
-      operational = (mkLayerExports ./workspaces/operational) // {
+      existential = mkLayerExports ./persona/workspaces/existential;
+      operational = (mkLayerExports ./persona/workspaces/operational) // {
         toolSpecs = {
-          memory = ./workspaces/skills/tools/memory/SKILL.md;
-          tasks = ./workspaces/skills/tools/tasks/SKILL.md;
+          memory = ./persona/workspaces/skills/tools/memory/SKILL.md;
+          tasks = ./persona/workspaces/skills/tools/tasks/SKILL.md;
         };
       };
     in
@@ -102,21 +102,21 @@
               pkgs.python314
             ];
             text = ''
-              export PYTHONPATH=${self}
+              export PYTHONPATH=${self}/persona
               exec python -P -m core "$@"
             '';
           };
           ca-workflow = pkgs.buildNpmPackage {
             pname = "ca-workflow";
             version = "1.0.0";
-            src = ./workflow;
+            src = ./persona/workflow;
             nodejs = pkgs.nodejs_24;
-            npmDeps = pkgs.importNpmLock { npmRoot = ./workflow; };
+            npmDeps = pkgs.importNpmLock { npmRoot = ./persona/workflow; };
             npmConfigHook = pkgs.importNpmLock.npmConfigHook;
             npmFlags = [ "--ignore-scripts" ];
             dontNpmBuild = true;
             makeWrapperArgs = [
-              "--set CA_WORKFLOW_CORE ${self}"
+              "--set CA_WORKFLOW_CORE ${self}/persona"
               "--prefix PATH : ${pkgs.python314}/bin"
             ];
           };
@@ -154,9 +154,9 @@
       lib = {
         artifacts = {
           alignment = {
-            spec = ./workspaces/alignment/artifacts/alignment_spec.md;
-            translationLayer = ./workspaces/alignment/artifacts/SOUL.md;
-            interactionPosture = ./workspaces/alignment/artifacts/INTERACTION_POSTURE.md;
+            spec = ./persona/workspaces/alignment/artifacts/alignment_spec.md;
+            translationLayer = ./persona/workspaces/alignment/artifacts/SOUL.md;
+            interactionPosture = ./persona/workspaces/alignment/artifacts/INTERACTION_POSTURE.md;
           };
           inherit existential operational;
           skills = {
@@ -186,6 +186,7 @@
             ]
             ++ nixpkgs.lib.optionals (tools != { }) (nativeLinters pkgs);
             shellHook = nixpkgs.lib.optionalString (tools != { }) ''
+              export PYTHONPATH="$PWD/persona''${PYTHONPATH:+:$PYTHONPATH}"
               ${tools.playbook-skills}/bin/playbook-skills
               ${tools.playbook-rules}/bin/playbook-rules init bash nix python
               ${tools.playbook-agents}/bin/playbook-agents init
