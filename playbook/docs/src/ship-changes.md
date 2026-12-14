@@ -25,5 +25,5 @@ The shared PR gate and the weekly update pull request stay one-time opt-ins. The
 | To change | File |
 | --- | --- |
 | Ship command | [nix/packages/project.nix](../../nix/packages/project.nix) |
-| Shared PR gate caller | [.github/workflows/pr-gate.yml](../../.github/workflows/pr-gate.yml) |
-| Shared update caller | [.github/workflows/update-inputs.yml](../../.github/workflows/update-inputs.yml) |
+| Shared PR gate caller | [.github/workflows/pr-gate.yml](https://github.com/Cody-W-Tucker/Cognitive-Assistant/blob/main/.github/workflows/pr-gate.yml) |
+| Shared update caller | [.github/workflows/update-inputs.yml](https://github.com/Cody-W-Tucker/Cognitive-Assistant/blob/main/.github/workflows/update-inputs.yml) |
