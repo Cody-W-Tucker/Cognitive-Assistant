@@ -337,6 +337,22 @@ def require_committed(root: Path, artifacts: list[Artifact]) -> None:
         raise Failure(f"commit these before pushing as production, or use --label dev: {', '.join(dirty)}")
 
 
+def record_entry(entries: dict[str, dict], artifact: Artifact, response: dict | None) -> None:
+    version = response.get("version") if isinstance(response, dict) else None
+    if type(version) is not int:
+        raise Failure("server response has no integer version")
+    if artifact.kind == "skill":
+        entries["skills"][artifact.name] = {
+            "version": version,
+            "files": {path: sha256(content) for path, content in artifact.files.items()},
+        }
+    else:
+        entries["prompts"][artifact.name] = {
+            "version": version,
+            "sha256": sha256(next(iter(artifact.files.values()))),
+        }
+
+
 def run(client: Client, artifacts: list[Artifact], label: str, message: str, dry_run: bool) -> int:
     counts: dict[str, int] = {}
     failed = []
@@ -358,19 +374,7 @@ def run(client: Client, artifacts: list[Artifact], label: str, message: str, dry
         try:
             outcome, response = sync(client, artifact, label, message, dry_run)
             if label == "production" and not dry_run:
-                version = response.get("version") if isinstance(response, dict) else None
-                if type(version) is not int:
-                    raise Failure("server response has no integer version")
-                if artifact.kind == "skill":
-                    entries["skills"][artifact.name] = {
-                        "version": version,
-                        "files": {path: sha256(content) for path, content in artifact.files.items()},
-                    }
-                else:
-                    entries["prompts"][artifact.name] = {
-                        "version": version,
-                        "sha256": sha256(next(iter(artifact.files.values()))),
-                    }
+                record_entry(entries, artifact, response)
         except Unreachable:
             raise
         except Failure as error:
