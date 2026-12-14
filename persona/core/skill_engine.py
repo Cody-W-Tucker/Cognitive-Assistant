@@ -30,6 +30,20 @@ def iter_skills() -> list[Path]:
     return sorted(paths.SKILLS_DIR.glob("*/*/SKILL.md"))
 
 
+def inventory(*fields: str) -> list[dict[str, str]]:
+    """Read the requested frontmatter fields in skill-store order."""
+    rows = []
+    for path in iter_skills():
+        row = {"slug": path.parent.name, "group": path.parent.parent.name}
+        if fields:
+            content = path.read_text(encoding="utf-8")
+            for field in fields:
+                default = "agent" if field == "invocation" else ""
+                row[field] = extract_frontmatter_value(content, field) or default
+        rows.append(row)
+    return rows
+
+
 def find_skill(slug: str) -> Path | None:
     """Find a skill by slug across groups."""
     validate_skill_slug(slug)

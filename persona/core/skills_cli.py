@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime
-from pathlib import Path
 from typing import Any
 
 from core import skill_engine
@@ -21,15 +20,9 @@ def add_parsers(subparsers: argparse._SubParsersAction[Any]) -> None:
     command.add_argument("slug")
     command.set_defaults(func=handle_review)
 
-def metadata(path: Path) -> dict[str, str]:
-    content = path.read_text(encoding="utf-8")
-    return {"slug": path.parent.name, "group": path.parent.parent.name,
-            "invocation": skill_engine.extract_frontmatter_value(content, "invocation") or "agent",
-            "tool": skill_engine.extract_frontmatter_value(content, "tool") or ""}
-
 def handle_list(args: argparse.Namespace) -> None:
     import json
-    rows = [metadata(path) for path in skill_engine.iter_skills()]
+    rows = skill_engine.inventory("invocation", "tool")
     print(json.dumps(rows, indent=2) if args.json else "\n".join(f"{r['slug']} {r['group']} {r['invocation']} {r['tool']}" for r in rows))
 
 def handle_review(args: argparse.Namespace) -> None:
