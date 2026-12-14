@@ -1,0 +1,24 @@
+{
+  "id": "no-checker-suppression",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to silence a type checker, linter or security scanner in the code, or void a name so it stops being reported as unused.",
+  "notice": "A suppression written in the code switches a check off where nobody reviews it, hides every later fault on the same line or file, and outlives its reason. Agents reach for it the moment a check blocks them, so the project's checks stop meaning anything.",
+  "do": "Fix what the checker reports. When a rule is wrong for this project, change it in the checker's configuration, with the reason beside it, where the decision is visible and applies everywhere.",
+  "origin": "Cleanup scans of agent-written projects kept finding checker suppressions; across 12 agent-written repositories the rules find 55 suppressions in 6 of them and 5 voided names in 2. The playbook already refuses ast-grep-ignore for the same reason, and once projects rely on each language's own linter, this rule is what stops an agent from switching that linter off line by line.",
+  "retire_when": "Agents fix or reconfigure instead of suppressing, so the rule stops firing in agent turns.",
+  "signals": 1,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/bash/no-checker-suppression-bash.yml",
+    "checks/rules/elixir/no-checker-suppression-elixir.yml",
+    "checks/rules/go/no-checker-suppression-go.yml",
+    "checks/rules/javascript/no-checker-suppression-javascript.yml",
+    "checks/rules/javascript/no-voided-symbol-javascript.yml",
+    "checks/rules/python/no-checker-suppression-python.yml",
+    "checks/rules/tsx/no-checker-suppression-tsx.yml",
+    "checks/rules/tsx/no-voided-symbol-tsx.yml",
+    "checks/rules/typescript/no-checker-suppression-typescript.yml",
+    "checks/rules/typescript/no-voided-symbol-typescript.yml"
+  ]
+}

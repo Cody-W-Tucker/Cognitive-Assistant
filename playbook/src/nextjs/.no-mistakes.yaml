@@ -1,0 +1,11 @@
+commands:
+  prepare: sh scripts/with-check-tools.sh setup
+  lint: nix flake check && sh scripts/with-check-tools.sh npm run lint && sh scripts/with-check-tools.sh npm run typecheck
+  format: sh scripts/with-check-tools.sh npm run format
+
+test:
+  prepare: true
+  instructions: |
+    Build the site with `sh scripts/with-check-tools.sh npm run build`.
+    Serve it with `sh scripts/with-check-tools.sh npm run start` and use every changed page in a real browser at 1440 and 390 pixel widths, with keyboard focus and reduced motion.
+    Report what was driven live and what was only read.

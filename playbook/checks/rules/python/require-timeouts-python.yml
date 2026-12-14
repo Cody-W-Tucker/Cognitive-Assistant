@@ -1,0 +1,36 @@
+id: require-timeouts-python
+language: python
+severity: error
+rule:
+  kind: 'call'
+  all:
+    - any:
+        - has:
+            field: 'function'
+            regex: '^subprocess\.(run|call|check_call|check_output)$'
+        - has:
+            field: 'function'
+            regex: '^subprocess\.Popen\([\s\S]*\)\.(wait|communicate)$'
+    - not:
+        has:
+          field: 'arguments'
+          has:
+            any:
+              - kind: 'keyword_argument'
+                has:
+                  field: 'name'
+                  regex: '^timeout$'
+              - kind: 'dictionary_splat'
+message: >-
+  Without a timeout this call waits for as long as the other side stays
+  silent, so one stuck process or server hangs the whole program with no
+  error to act on. Pass timeout= with the longest wait the caller can
+  accept, and handle the timeout error where something useful can be done.
+metadata:
+  lesson: require-timeouts
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/test_*.py'
+  - '**/*_test.py'
+  - '**/conftest.py'

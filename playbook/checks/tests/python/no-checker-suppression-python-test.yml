@@ -1,0 +1,31 @@
+id: no-checker-suppression-python
+valid:
+  - |
+    x = []  # type: list[str]
+  - |
+    s = "# noqa"
+  - |
+    x = 1  # nosecond pass
+  - |
+    # -*- coding: utf-8 -*-
+invalid:
+  - |
+    x = f()  # type: ignore
+  - |
+    x = f()  # type: ignore[attr-defined]
+  - |
+    import os  # noqa: F401
+  - |
+    # ruff: noqa: E501
+  - |
+    # flake8: noqa
+  - |
+    x = f()  # pyright: ignore[reportAttributeAccessIssue]
+  - |
+    import subprocess  # nosec B404
+  - |
+    x = 1  # pylint: disable=invalid-name
+  - |
+    # mypy: ignore-errors
+  - |
+    x = f()  # mypy: disable-error-code="attr-defined"

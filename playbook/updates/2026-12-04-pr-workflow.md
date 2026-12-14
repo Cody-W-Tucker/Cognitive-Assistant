@@ -1,0 +1,12 @@
+# Enable the shared PR gate
+
+The workflow comes from nix-config. The playbook ships the common process; each project still owns its checks, review policy and deployments.
+
+1. Update the pinned dev-templates input and make its `project` package available. nix-config already installs that package. Install and initialize No Mistakes separately and keep your project's `.no-mistakes.yaml`.
+2. Run `project pr-workflow <full-dev-templates-commit-SHA>` to print the GitHub workflow. Save it as `.github/workflows/playbook-pr.yml`. Review and land it using the project's existing process. If the project already has a PR gate, keep it until the replacement has passed on a real PR. This GitHub reference is pinned separately from `flake.lock`; review and update both pins when adopting a new release.
+3. Confirm a test PR reports **Playbook PR gate / No Mistakes** before requiring it. Run `project protect` to preview the ruleset, then have a repository admin run `project protect --apply` explicitly; do not run it as part of an automated update. The command adds a ruleset for the default branch (PR required, squash only, required check, no force pushes or branch deletion) and turns on automatic deletion of merged branches. It doesn't replace any existing ruleset. `project protect --status` checks this setup without writing.
+4. Once the new check is required and working, remove the old requirement and workflow. For nix-config, keep host builds and `update` as local policy. If an existing automation needs an exemption, identify its dedicated GitHub login and set `exempt-authors` on the caller job. Do not exempt an ordinary agent login or copy a branch-name exemption. Keep the old workflow until the scheduled lock update works with the new setup.
+
+The gate checks the No Mistakes declaration against the current PR head; that declaration is editable PR text, not cryptographic proof of a run. The calling workflow is also part of the repository. Review changes to it like changes to any other check. This setup does not distinguish you from agents using your credentials. To reserve merging for maintainers, give agents a separate identity and use a separate GitHub rule restricting who can update the default branch. Give maintainers an exception to that rule, not to the required checks. Until configured, the maintainer-only merge step remains a convention.
+
+For stacked work, the ruleset protects the default branch, not intermediate branches; keep the project's own review process for those branches.

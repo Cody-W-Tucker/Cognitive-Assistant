@@ -1,0 +1,53 @@
+id: no-swallowed-errors-python
+language: python
+severity: error
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/test_*.py'
+  - '**/*_test.py'
+utils:
+  reported:
+    any:
+      - kind: pass_statement
+      - kind: comment
+      - kind: expression_statement
+        has:
+          kind: call
+          has:
+            field: function
+            regex: '^(print|(self\.)?_?(log|logger|logging|LOG|LOGGER)\.\w+)$'
+  logs:
+    kind: expression_statement
+    has:
+      kind: call
+      has:
+        field: function
+        regex: '^(print|(self\.)?_?(log|logger|logging|LOG|LOGGER)\.\w+)$'
+rule:
+  kind: except_clause
+  has:
+    kind: block
+    all:
+      - has:
+          matches: logs
+      - not:
+          has:
+            not:
+              matches: reported
+  not:
+    inside:
+      kind: try_statement
+      inside:
+        kind: block
+        inside:
+          any:
+            - kind: for_statement
+            - kind: while_statement
+message: >-
+  This handler hides the failure: the caller carries on as if the call
+  worked and the real cause surfaces later somewhere unrelated. Let the
+  error propagate, or raise, throw or return something the caller has to
+  deal with.
+metadata:
+  lesson: no-swallowed-errors

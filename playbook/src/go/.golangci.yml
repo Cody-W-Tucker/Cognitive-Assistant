@@ -1,0 +1,23 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - errcheck
+    - funlen
+    - gocognit
+    - govet
+    - ineffassign
+    - nestif
+    - staticcheck
+    - unused
+  settings:
+    funlen:
+      lines: 150
+      statements: -1
+    gocognit:
+      min-complexity: 15
+    nestif:
+      min-complexity: 5
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

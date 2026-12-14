@@ -1,0 +1,31 @@
+id: no-import-time-side-effects-python
+language: python
+severity: error
+rule:
+  kind: call
+  all:
+    - has:
+        field: function
+        regex: '^(sys\.path\.(insert|append)|([\w.]+\.)?(load_dotenv|setup_logging|basicConfig|dictConfig|fileConfig))$'
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - kind: function_definition
+            - kind: class_definition
+            - kind: lambda
+            - kind: if_statement
+              has:
+                field: condition
+                regex: '__name__\s*==\s*.__main__.|.__main__.\s*==\s*__name__'
+message: >-
+  Code at module level runs whenever anything imports the module, so
+  editing the import path, loading environment files or configuring
+  logging here changes the whole process behind the importer's back and
+  depends on import order. Do it inside the program's entry point, under
+  the main guard or in a function the entry point calls.
+metadata:
+  lesson: no-import-time-side-effects
+ignores:
+  - "**/tests/**"
+  - "**/__main__.py"

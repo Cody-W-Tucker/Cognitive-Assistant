@@ -1,0 +1,52 @@
+id: no-swallowed-errors-tsx
+language: tsx
+severity: error
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/__tests__/**'
+  - '**/*.test.*'
+  - '**/*.spec.*'
+rule:
+  kind: catch_clause
+  has:
+    field: body
+    kind: statement_block
+    has:
+      kind: expression_statement
+      has:
+        kind: call_expression
+        has:
+          field: function
+          regex: '^console\.\w+$'
+    not:
+      has:
+        not:
+          any:
+            - regex: '^[{};]$'
+            - kind: comment
+            - kind: empty_statement
+            - kind: expression_statement
+              has:
+                kind: call_expression
+                has:
+                  field: function
+                  regex: '^console\.\w+$'
+  not:
+    inside:
+      kind: try_statement
+      inside:
+        kind: statement_block
+        inside:
+          any:
+            - kind: for_statement
+            - kind: for_in_statement
+            - kind: while_statement
+            - kind: do_statement
+message: >-
+  This handler hides the failure: the caller carries on as if the call
+  worked and the real cause surfaces later somewhere unrelated. Let the
+  error propagate, or raise, throw or return something the caller has to
+  deal with.
+metadata:
+  lesson: no-swallowed-errors

@@ -1,0 +1,77 @@
+id: no-noop-function-python
+valid:
+  - |
+    def f(x):
+        print("a")
+        print("b")
+  - |
+    def f(x):
+        """Doc."""
+        log.info("a")
+        return None
+  - |
+    def f(x):
+        log.info("a")
+        x.save()
+        return None
+  - |
+    def f(x):
+        if x:
+            return 1
+        log.info("a")
+        return None
+  - |
+    def f(x):
+        if x:
+            pass
+        else:
+            x.save()
+        log.info("a")
+        return
+  - |
+    @hook
+    def f(x):
+        print("a")
+        print("b")
+        return
+  - |
+    class A:
+        def __exit__(self, *a):
+            print("a")
+            print("b")
+            return None
+  - |
+    def _print_usage():
+        print("a")
+        print("b")
+        print("c")
+invalid:
+  - |
+    def f(x):
+        log.info("a")
+        log.info("b")
+        return None
+  - |
+    def f(x):
+        """Doc."""
+        pass
+        pass
+        return
+  - |
+    async def sync(x):
+        if not x:
+            return
+        elif x > 1:
+            print("big")
+        else:
+            pass
+        logger.debug("synced")
+        return None
+  - |
+    def f(x):
+        # todo
+        print(x)
+        if x:
+            if x.y:
+                logging.info("y")
+        return

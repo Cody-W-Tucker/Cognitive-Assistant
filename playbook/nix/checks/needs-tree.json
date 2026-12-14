@@ -1,0 +1,8 @@
+[
+  {"host": "server", "name": "site", "experience": "Visitors read the site.", "partOf": null, "roots": []},
+  {"host": "server", "name": "search", "experience": "Visitors find a page by searching.", "partOf": "site", "roots": ["services.example-search"]},
+  {"host": "server", "name": "backups", "experience": "Last night's data comes back after a disk dies.", "partOf": null, "roots": ["services.example-backup"]}
+]
+[
+  {"host": "laptop", "name": "search", "experience": "Visitors find a page by searching.", "partOf": "site", "roots": ["services.example-search"]}
+]

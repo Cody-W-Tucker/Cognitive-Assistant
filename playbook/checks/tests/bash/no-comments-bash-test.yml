@@ -1,0 +1,16 @@
+id: no-comments-bash
+valid:
+  - |
+    #!/usr/bin/env bash
+    echo hi
+  - |
+    # shellcheck disable=SC2034
+    x=1
+  - |
+    echo "a # b"
+invalid:
+  - |
+    # explains the next line
+    echo hi
+  - |
+    echo hi # trailing note

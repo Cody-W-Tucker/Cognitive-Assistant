@@ -1,0 +1,17 @@
+{
+  "id": "build-where-learned",
+  "status": "prose",
+  "form": "skill",
+  "when": "You are about to put a mechanism learned in one project into the playbook, or a feature request carries one.",
+  "notice": "Built straight into the playbook against the one project that taught it, a mechanism takes that project's shape: its module naming, its framework's internals, the quirks of its two hosts. It reads as general because the only project it is tested on passes, and every other project inherits code it cannot use. Its examples carry the same shape: the services and hosts of the one project they were copied from.",
+  "do": "Build and prove the mechanism in the project where it was learned. Send home only the contract it plugs into, once a second project would use it unchanged; anything that reads one project's layout or one framework's internals stays in that project as its adapter. Examples in the playbook use neutral names such as example, never the services, hosts or tools of the project that taught the lesson.",
+  "origin": "Declared needs were first written into the playbook against a single NixOS configuration built on an aspect framework. The playbook ended up parsing that framework's internal module labels and walking its aspect tree, with workarounds for its quirks, before review saw that the playbook had been fitted to one project's shape.",
+  "retire_when": "Changes to the playbook arrive as feature requests from projects that already run the mechanism, and none of them carries code that reads a single project's structure.",
+  "signals": 2,
+  "reviewed": "2026-12-07",
+  "mechanism": [
+    "AGENTS.md",
+    "skills/playbook-extract/SKILL.md",
+    "skills/playbook-request-feature/SKILL.md"
+  ]
+}

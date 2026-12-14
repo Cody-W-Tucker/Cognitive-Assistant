@@ -1,0 +1,17 @@
+id: no-frozen-tear-tests-tsx
+valid:
+  - |
+    import { test, choice } from "@anomaly/tear/mbt";
+  - |
+    import { serveTests } from "@anomaly/tear/host";
+  - |
+    import { gen } from "./pbt";
+  - |
+    import x from "@anomaly/tearing/pbt";
+invalid:
+  - |
+    import { gen, property } from "@anomaly/tear/pbt";
+  - |
+    import { propTest } from '@anomaly/tear/pbt/vitest';
+  - |
+    import { dst, openTest } from "@anomaly/tear/dst";

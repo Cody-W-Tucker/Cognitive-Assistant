@@ -1,0 +1,2 @@
+commands:
+  lint: nix flake check

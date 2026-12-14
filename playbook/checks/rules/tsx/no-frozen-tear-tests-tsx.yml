@@ -1,0 +1,16 @@
+id: no-frozen-tear-tests-tsx
+language: tsx
+severity: hint
+rule:
+  kind: import_statement
+  has:
+    field: source
+    regex: '^.@anomaly/tear/(pbt|dst)(/[^"'']*)?.$'
+message: >-
+  A tear property test or exported replay runs with every change and freezes
+  what the code did the day it was written, so it reads as proof long after
+  its reason is gone. Drive the root with a tear model (@anomaly/tear/mbt) from
+  the pipeline's test step and put the run and any replay token in the change;
+  a token that reproduces an upstream breakage belongs in a workaround's probe.
+metadata:
+  lesson: tests-are-not-proof

@@ -1,0 +1,6 @@
+backups: Last night's data comes back after a disk dies.
+  - server: services.example-backup
+site: Visitors read the site.
+  search: Visitors find a page by searching.
+    - server: services.example-search
+    - laptop: services.example-search

@@ -1,0 +1,68 @@
+id: no-dead-function-python
+language: python
+severity: hint
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/test_*.py'
+  - '**/*_test.py'
+utils:
+  nothing:
+    any:
+      - kind: pass_statement
+      - kind: return_statement
+        regex: '^return(\s+None)?$'
+  statement:
+    not:
+      kind: comment
+  docstring:
+    kind: expression_statement
+    has:
+      any:
+        - kind: string
+        - kind: concatenated_string
+rule:
+  kind: function_definition
+  not:
+    inside:
+      kind: decorated_definition
+  has:
+    field: body
+    any:
+      - has:
+          matches: nothing
+          nthChild:
+            position: 1
+            ofRule:
+              matches: statement
+        not:
+          has:
+            nthChild:
+              position: 2
+              ofRule:
+                matches: statement
+      - all:
+          - has:
+              matches: docstring
+              nthChild:
+                position: 1
+                ofRule:
+                  matches: statement
+          - has:
+              matches: nothing
+              nthChild:
+                position: 2
+                ofRule:
+                  matches: statement
+          - not:
+              has:
+                nthChild:
+                  position: 3
+                  ofRule:
+                    matches: statement
+message: >-
+  This code does nothing, yet its name and callers say it does, so readers
+  build on behaviour that is not there. Delete it with its call sites, or
+  write the behaviour it promises.
+metadata:
+  lesson: no-placeholder-stubs

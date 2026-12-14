@@ -1,0 +1,15 @@
+{
+  "id": "coherent-rules",
+  "status": "prose",
+  "form": "skill",
+  "when": "The project's rules have grown by several changes since anyone read them together, or a template, tool or command they name has been removed or renamed.",
+  "notice": "Each rule is checked when it is written, against the files beside it, so nobody sees the body as a whole: a removal leaves references behind, a pointer names a place one template never set up, two notes of the same date prescribe incompatible steps, and rules written before the vision keep stating facts the project no longer has.",
+  "do": "Every few weeks, in a session that wrote none of the rules, read them all together: resolve every name they put in backticks, follow every pointer into each situation it applies in, check each stated fact against the tree, have two independent readers look for rules that cannot all hold, and tag each rule with the vision clause it serves. Fix what the person approves in one change.",
+  "origin": "A first read of the playbook's own rules found seven faults that lint, review and the pipeline had passed: references to two removed templates, a lock-file rule the templates broke, a stale tool list, a decisions pointer with no place in one template or in the seeded section, two same-date update notes prescribing incompatible probe forms, and two skills disagreeing on when Verify may run.",
+  "retire_when": "Runs over several months find no faults beyond slips, because changes to the rules already arrive coherent.",
+  "signals": 7,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "skills/playbook-coherence/SKILL.md"
+  ]
+}

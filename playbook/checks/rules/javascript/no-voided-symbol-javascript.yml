@@ -1,0 +1,26 @@
+id: no-voided-symbol-javascript
+language: javascript
+severity: error
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/__tests__/**'
+  - '**/*.test.*'
+  - '**/*.spec.*'
+rule:
+  kind: expression_statement
+  has:
+    kind: unary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^void$'
+      - has:
+          field: argument
+          kind: identifier
+message: >-
+  Voiding a name only silences the unused-variable check, so the leftover
+  binding stays and the check can no longer point at it. Delete the unused
+  name, or use it for what it was meant to do.
+metadata:
+  lesson: no-checker-suppression

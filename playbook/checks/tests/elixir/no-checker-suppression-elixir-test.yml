@@ -1,0 +1,17 @@
+id: no-checker-suppression-elixir
+valid:
+  - |
+    x = "# credo:disable-for-next-line"
+  - |
+    IO.puts("hi")
+invalid:
+  - |
+    # credo:disable-for-next-line
+    IO.inspect(x)
+  - |
+    # credo:disable-for-this-file
+    defmodule A do
+    end
+  - |
+    # credo:disable-for-lines:3 Credo.Check.Warning.IoInspect
+    IO.inspect(x)

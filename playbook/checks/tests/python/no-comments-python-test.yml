@@ -1,0 +1,63 @@
+id: no-comments-python
+valid:
+  - |
+    #!/usr/bin/env python3
+    a = 1
+  - |
+    # -*- coding: utf-8 -*-
+    a = 1
+  - |
+    a = f()  # type: ignore[attr-defined]
+  - |
+    import os  # noqa: F401
+  - |
+    a = f()  # pyright: ignore[reportGeneralTypeIssues]
+  - |
+    # pylint: disable=invalid-name
+    a = 1
+  - |
+    # mypy: disable-error-code=misc
+    a = 1
+  - |
+    def f():
+        """Docstring, with a # sign."""
+        return "# not a comment"
+  - |
+    run(cmd)  # nosec B602
+  - |
+    if debug:  # pragma: no cover
+        pass
+  - |
+    # fmt: off
+    a = [1,2]
+    # fmt: on
+  - |
+    a = [1,2]  # fmt: skip
+  - |
+    # ruff: noqa: F401
+    import os
+  - |
+    # flake8: noqa
+    import os
+  - |
+    # isort: skip_file
+    import os
+invalid:
+  - |
+    # explains the next line
+    a = 1
+  - |
+    a = 1  # trailing note
+  - |
+    # fmt is odd here
+    a = 1
+  - |
+    # pragma matters
+    a = 1
+  - |
+    def f():
+        # inside
+        return 1
+  - |
+    # typed loosely on purpose
+    a = 1

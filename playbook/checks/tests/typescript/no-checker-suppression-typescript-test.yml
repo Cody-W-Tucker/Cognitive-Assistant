@@ -1,0 +1,57 @@
+id: no-checker-suppression-typescript
+valid:
+  - |
+    // eslint is configured at the root
+    run();
+  - |
+    /* eslint-env node */
+    run();
+  - |
+    // prettier-ignore
+    const a = [1,2];
+  - |
+    const s = "// @ts-ignore";
+  - |
+    /// <reference types="node" />
+  - |
+    // biome is configured at the root
+    run();
+invalid:
+  - |
+    // @ts-ignore
+    run();
+  - |
+    // @ts-expect-error untyped
+    run();
+  - |
+    // @ts-nocheck
+    run();
+  - |
+    /* @ts-ignore */
+    run();
+  - |
+    // eslint-disable-next-line no-console
+    run();
+  - |
+    /* eslint-disable */
+    run();
+  - |
+    run(); // eslint-disable-line
+  - |
+    /**
+     * eslint-disable no-alert
+     */
+    run();
+  - |
+    // biome-ignore lint/suspicious/noExplicitAny: legacy
+    run();
+  - |
+    /* biome-ignore format: table */
+    run();
+  - |
+    // biome-ignore-all lint: generated
+    run();
+  - |
+    // biome-ignore-start lint: block
+    run();
+    // biome-ignore-end lint: block

@@ -1,0 +1,14 @@
+id: no-checker-suppression-python
+language: python
+severity: error
+rule:
+  kind: comment
+  regex: '^#\s*((type|pyright):\s*ignore|(ruff|flake8):\s*noqa|noqa|nosec|pylint:\s*disable|mypy:\s*(ignore-errors|disable-error-code))\b'
+message: >-
+  Silencing the checker leaves the fault where it is and hides every later
+  one on the same line or file, and nobody revisits it. Fix the cause:
+  correct the type or the code, add the missing declaration, or, when the
+  rule is wrong for this project, change it in the checker's configuration
+  where the decision is visible.
+metadata:
+  lesson: no-checker-suppression

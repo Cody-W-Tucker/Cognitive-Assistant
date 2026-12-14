@@ -1,0 +1,15 @@
+{
+  "id": "no-import-time-side-effects",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to load environment files, configure logging or change sys.path at the top level of a Python module.",
+  "notice": "Importing the module then changes the whole process: tests, tools and other entry points inherit environment, logging and import paths they never asked for, in whatever order imports happen to run.",
+  "do": "Do it once in the program's entry point, under main or the __main__ guard, and pass what the module needs in.",
+  "origin": "Cleanup scans of agent-written projects kept finding module-level load_dotenv, logging setup and sys.path edits; the rule finds 8 in 4 of 12 agent-written repositories. No standard Python linter checks it.",
+  "retire_when": "Agents configure the process only in entry points, so the rule stops firing in agent turns.",
+  "signals": 1,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/python/no-import-time-side-effects-python.yml"
+  ]
+}

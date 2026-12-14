@@ -1,0 +1,19 @@
+name: Playbook PR gate
+on:
+  workflow_call:
+    inputs:
+      exempt-authors:
+        description: Exact automation logins allowed to skip No Mistakes
+        type: string
+        default: ""
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  no-mistakes:
+    name: No Mistakes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: kunchenguid/no-mistakes/.github/actions/require-no-mistakes@5732d1ed88a1572fa6115d6ede5d69bfec097946
+        with:
+          exempt-authors: ${{ inputs.exempt-authors }}

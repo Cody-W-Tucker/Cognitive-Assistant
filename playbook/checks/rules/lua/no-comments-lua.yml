@@ -1,0 +1,15 @@
+id: no-comments-lua
+language: lua
+severity: error
+rule:
+  kind: comment
+  not:
+    regex: '^(#!|---@)'
+message: >-
+  A comment explains or defers a problem instead of resolving it, goes stale
+  where nobody looks, and agents read it as a rule, which makes the code
+  harder to rewrite later. Delete it: rename the code so it says the same
+  thing, and put a reason the project must keep where AGENTS.md says the
+  project records decisions.
+metadata:
+  lesson: no-comments

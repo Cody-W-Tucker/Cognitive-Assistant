@@ -1,0 +1,35 @@
+id: no-comments-typescript
+valid:
+  - |
+    const a = 1;
+  - |
+    /// <reference types="astro/client" />
+  - |
+    // eslint-disable-next-line no-console
+    console.log(a);
+  - |
+    // @ts-expect-error untyped
+    const b: number = '1';
+  - |
+    #!/usr/bin/env node
+    const a = 1;
+  - |
+    const url = "https://example.com/#a";
+  - |
+    /**
+     * @systomic-inside FieldLabel|aria-label|aria-labelledby
+     */
+    export declare function Checkbox(): void;
+invalid:
+  - |
+    // explains the next line
+    const a = 1;
+  - |
+    /* block note */
+    const a = 1;
+  - |
+    const a = 1; // trailing note
+  - |
+    /** @systomic-allow tone neutral */
+    /** keeps tone neutral */
+    export declare function Badge(): void;

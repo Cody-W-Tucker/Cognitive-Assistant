@@ -1,0 +1,22 @@
+{
+  "id": "tear",
+  "status": "trial",
+  "serves": "Verify: drive a stateful root the way its callers do, through many orders of actions and actions at once, where one scenario run by hand cannot reach the race or the lost update; and Workarounds: a replay token is a probe that reproduces an upstream breakage exactly.",
+  "holds": "Nothing kept in the project: a model of a root's actions and the facts its replies and snapshots must show, and a replay token for each failure found, which reproduces it on any machine.",
+  "offer": "This project ships code with state: a service, a queue, a cache, a CLI that rewrites its own files. tear drives it through seeded sequences of actions, several at once when callers overlap, shrinks any failure to the fewest steps and prints a token that replays it, so Verify can show a change keeps its rules under orders nobody tries by hand.",
+  "applies": {
+    "file": "package.json",
+    "jq": "[.dependencies, .devDependencies] | add // {} | keys | any(IN(\"express\", \"fastify\", \"hono\", \"koa\", \"effect\", \"ws\", \"socket.io\", \"pg\", \"mysql2\", \"drizzle-orm\", \"@prisma/client\", \"bullmq\", \"ioredis\", \"wrangler\"))"
+  },
+  "package": "tear",
+  "program": "tear",
+  "skill": "tear",
+  "usage": [
+    "test"
+  ],
+  "setup": "Start a new session, load the playbook-verify skill and its model-runs reference, then the tear skill, and pick one root whose callers can overlap or whose state outlives a call. Write a first model of two to four actions with named assertions on what its replies and snapshots must show, plant a bug to see it fail, replay the token, and wire it into the pipeline's test step as the reference says; where the tear skill says to add property tests or pin failures, the reference and the no-frozen-tear-tests rule take precedence.",
+  "settle_when": "A project's Verify has run a model on changes to a root for a few weeks and it found or ruled out a real state or concurrency fault the scenario runs missed; settle it with what kinds of roots that showed it fits, or retire it.",
+  "retire_when": "Its models only restate what the scenario runs already show, or keeping a model in step with its root costs more than the faults it finds.",
+  "origin": "A spike on anomalyco/tear modelled the playbook's own rule lifecycle and found, in minutes, that two playbook-rules commands run at once silently lost one change, which no scenario run had shown.",
+  "reviewed": "2026-12-10"
+}
