@@ -1,0 +1,8 @@
+{
+  "name": "cognitive-assistant-langfuse-opencode",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@langfuse/opencode-observability-plugin": "0.7.0"
+  }
+}

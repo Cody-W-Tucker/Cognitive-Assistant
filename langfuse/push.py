@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -161,6 +162,7 @@ class Client:
             raise Failure(f"set {', '.join(missing)}")
         base, public, secret = (os.environ[name] for name in names)
         self.base = base.rstrip("/")
+        self.project = sha256(public)
         self.authorization = "Basic " + base64.b64encode(f"{public}:{secret}".encode()).decode()
 
     def request(
@@ -227,8 +229,8 @@ def merged_tags(remote: dict | None, layer: str) -> list[str]:
     return sorted({layer, *(remote or {}).get("tags", [])})
 
 
-def push_prompt(client: Client, artifact: Artifact, remote: dict | None, label: str, message: str) -> None:
-    client.request(
+def push_prompt(client: Client, artifact: Artifact, remote: dict | None, label: str, message: str) -> dict:
+    return client.request(
         "POST",
         "/api/public/v2/prompts",
         body={
@@ -242,7 +244,7 @@ def push_prompt(client: Client, artifact: Artifact, remote: dict | None, label: 
     )
 
 
-def push_skill(client: Client, artifact: Artifact, label: str, message: str) -> None:
+def push_skill(client: Client, artifact: Artifact, label: str, message: str) -> dict:
     created = client.request(
         "POST",
         "/api/public/skills",
@@ -254,23 +256,58 @@ def push_skill(client: Client, artifact: Artifact, label: str, message: str) -> 
     skill = f"/api/public/skills/{segment(artifact.name)}"
     client.request("PATCH", skill, body={"tags": merged_tags(created, artifact.layer)})
     client.request("PATCH", f"{skill}/versions/{created['version']}", body={"labels": [label]})
+    return created
 
 
-def sync(client: Client, artifact: Artifact, label: str, message: str, dry_run: bool) -> str:
+def sync(client: Client, artifact: Artifact, label: str, message: str, dry_run: bool) -> tuple[str, dict | None]:
     base = "/api/public/v2/prompts" if artifact.kind == "prompt" else "/api/public/skills"
     remote, found = current(client, f"{base}/{segment(artifact.name)}", label)
     if remote is not None and not differs(artifact, remote):
-        return "unchanged"
+        return "unchanged", remote
     state = "new" if remote is None else f"changed from {found} v{remote['version']}"
     if dry_run:
         print(f"would push {artifact.kind} {artifact.name} ({state})")
-        return "would push"
+        return "would push", None
     if artifact.kind == "prompt":
-        push_prompt(client, artifact, remote, label, message)
+        result = push_prompt(client, artifact, remote, label, message)
     else:
-        push_skill(client, artifact, label, message)
+        result = push_skill(client, artifact, label, message)
     print(f"pushed {artifact.kind} {artifact.name} ({state})")
-    return "pushed"
+    return "pushed", result
+
+
+def manifest_base_url(base: str) -> str:
+    try:
+        parsed = urllib.parse.urlsplit(base)
+        if parsed.scheme.lower() not in ("http", "https") or not parsed.hostname:
+            raise ValueError("expected an HTTP server URL")
+        host = parsed.hostname.lower()
+        if ":" in host:
+            host = f"[{host}]"
+        port = parsed.port
+        if port and (parsed.scheme.lower(), port) not in (("http", 80), ("https", 443)):
+            host += f":{port}"
+        return urllib.parse.urlunsplit((parsed.scheme.lower(), host, parsed.path.rstrip("/"), "", ""))
+    except ValueError as error:
+        raise Failure(f"invalid Langfuse base URL: {error}") from error
+
+
+def write_manifest(client: Client, entries: dict[str, dict]) -> None:
+    cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+    directory = cache / "cognitive-assistant"
+    temporary = None
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=directory, delete=False) as handle:
+            temporary = Path(handle.name)
+            json.dump({"baseUrl": manifest_base_url(client.base), "project": client.project, **entries}, handle, sort_keys=True)
+            handle.write("\n")
+        os.replace(temporary, directory / "langfuse-versions.json")
+    except OSError as error:
+        raise Failure(f"cannot write Langfuse versions manifest: {error}") from error
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def require_merged(root: Path) -> None:
@@ -304,6 +341,7 @@ def run(client: Client, artifacts: list[Artifact], label: str, message: str, dry
     counts: dict[str, int] = {}
     failed = []
     unavailable = set()
+    entries: dict[str, dict] = {"skills": {}, "prompts": {}}
     for kind, path in (("prompt", "/api/public/v2/prompts"), ("skill", "/api/public/skills")):
         try:
             client.request("GET", path, {"limit": "1"})
@@ -318,7 +356,21 @@ def run(client: Client, artifacts: list[Artifact], label: str, message: str, dry
             counts["skipped"] = counts.get("skipped", 0) + 1
             continue
         try:
-            outcome = sync(client, artifact, label, message, dry_run)
+            outcome, response = sync(client, artifact, label, message, dry_run)
+            if label == "production" and not dry_run:
+                version = response.get("version") if isinstance(response, dict) else None
+                if type(version) is not int:
+                    raise Failure("server response has no integer version")
+                if artifact.kind == "skill":
+                    entries["skills"][artifact.name] = {
+                        "version": version,
+                        "files": {path: sha256(content) for path, content in artifact.files.items()},
+                    }
+                else:
+                    entries["prompts"][artifact.name] = {
+                        "version": version,
+                        "sha256": sha256(next(iter(artifact.files.values()))),
+                    }
         except Unreachable:
             raise
         except Failure as error:
@@ -328,6 +380,8 @@ def run(client: Client, artifacts: list[Artifact], label: str, message: str, dry
     print(f"label {label}: " + ", ".join(f"{count} {outcome}" for outcome, count in sorted(counts.items())))
     for failure in failed:
         print(f"FAILED {failure}", file=sys.stderr)
+    if not failed and label == "production" and not dry_run:
+        write_manifest(client, entries)
     return int(bool(failed))
 
 
