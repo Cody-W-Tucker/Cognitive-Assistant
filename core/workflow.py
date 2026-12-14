@@ -156,48 +156,90 @@ def _finish(path: Path, session: dict[str, Any], args: dict[str, Any]) -> dict[s
     return terminal
 
 
+def _load_session(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        return {"used": 0, "offer": None, "terminal": None}
+    session = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(session, dict):
+        raise TypeError("workflow session must be an object")
+    if "used" not in session or "offer" not in session or "terminal" not in session:
+        raise KeyError("workflow session is missing required keys")
+    if not isinstance(session["used"], int):
+        raise TypeError("workflow session has an invalid shape")
+    return session
+
+
+def _status(_path: Path, session: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
+    health = report()
+    status: dict[str, Any] = {
+        "health": health,
+        "exchanges": _budget(session),
+        "offer": session["offer"],
+        "terminal": session["terminal"],
+    }
+    if (args.get("include_work") and not session["offer"] and not session["terminal"]
+            and not any(health["corrupt_lines"].values())):
+        status["batch"] = workflow_tasks.work(health["current_stage"])
+    return status
+
+
+def _restart(path: Path, session: dict[str, Any], _args: dict[str, Any]) -> dict[str, Any]:
+    if not session["terminal"]:
+        raise ValueError("restart requires a finished or blocked session")
+    pending = session["offer"]
+    _save(path, {"used": 2 if pending else 0, "offer": pending, "terminal": None})
+    return {"restarted": True}
+
+
+def _perform_action(_path: Path, _session: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
+    if args in _current_work()["actions"]:
+        workflow_tasks.perform(args)
+        return {"performed": args["kind"]}
+    return {"performed": None}
+
+
+def _pending(_path: Path, session: dict[str, Any], _args: dict[str, Any]) -> Any:
+    return _offer_status(session["offer"]) if session["offer"] else None
+
+
+def _reserve(_path: Path, _session: dict[str, Any], args: dict[str, Any]) -> Any:
+    return cards.reserve(_ids(args.get("ids"), "cards"))
+
+
+def _release(_path: Path, session: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
+    identifier = _text(args.get("id"), "card ID")
+    current = _offer_status(session["offer"]) if session["offer"] else _current_work()
+    if identifier not in {task["id"] for task in current["workers"] if task["running"]}:
+        raise ValueError("only an unfinished running card can be retried")
+    cards.release(identifier)
+    return {"released": identifier}
+
+
+_HANDLERS = {
+    "action": _perform_action,
+    "offer": _new_offer,
+    "pending": _pending,
+    "reply": _reply,
+    "reserve": _reserve,
+    "release": _release,
+    "finish": _finish,
+}
+
+
 def request(method: str, args: dict[str, Any]) -> Any:
     path = _session_path()
     with paths.ledger_lock(path):
-        session = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"used": 0, "offer": None, "terminal": None}
+        session = _load_session(path)
         if method == "status":
-            health = report()
-            status = {"health": health, "exchanges": _budget(session), "offer": session["offer"], "terminal": session["terminal"]}
-            if (args.get("include_work") and not session["offer"] and not session["terminal"]
-                    and not any(health["corrupt_lines"].values())):
-                status["batch"] = workflow_tasks.work(health["current_stage"])
-            return status
+            return _status(path, session, args)
         if method == "restart":
-            if not session["terminal"]:
-                raise ValueError("restart requires a finished or blocked session")
-            pending = session["offer"]
-            _save(path, {"used": 2 if pending else 0, "offer": pending, "terminal": None})
-            return {"restarted": True}
+            return _restart(path, session, args)
         if session["terminal"]:
             return session["terminal"]
-        if method == "action":
-            if args in _current_work()["actions"]:
-                workflow_tasks.perform(args)
-                return {"performed": args["kind"]}
-            return {"performed": None}
-        if method == "offer":
-            return _new_offer(path, session, args)
-        if method == "pending":
-            return _offer_status(session["offer"]) if session["offer"] else None
-        if method == "reply":
-            return _reply(path, session, args)
-        if method == "reserve":
-            return cards.reserve(_ids(args.get("ids"), "cards"))
-        if method == "release":
-            identifier = _text(args.get("id"), "card ID")
-            current = _offer_status(session["offer"]) if session["offer"] else _current_work()
-            if identifier not in {task["id"] for task in current["workers"] if task["running"]}:
-                raise ValueError("only an unfinished running card can be retried")
-            cards.release(identifier)
-            return {"released": identifier}
-        if method == "finish":
-            return _finish(path, session, args)
-        raise ValueError(f"unknown workflow method: {method}")
+        handler = _HANDLERS.get(method)
+        if handler is None:
+            raise ValueError(f"unknown workflow method: {method}")
+        return handler(path, session, args)
 
 
 def serve(_args: argparse.Namespace) -> None:
@@ -209,7 +251,7 @@ def serve(_args: argparse.Namespace) -> None:
             with contextlib.redirect_stdout(io.StringIO()):
                 value = request(call.get("method", ""), call["args"])
             response = {"ok": True, "value": value}
-        except Exception as error:
+        except (ValueError, TypeError, KeyError, OSError) as error:
             response = {"ok": False, "error": str(error)}
         print(json.dumps(response, ensure_ascii=False), flush=True)
 
