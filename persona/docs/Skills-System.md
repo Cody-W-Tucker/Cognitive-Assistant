@@ -3,7 +3,7 @@
 There are two skill stores with different jobs:
 
 - `.agents/skills/<slug>/SKILL.md` contains the skills that run this repository's
-  persona loop. The harness loads these skills; `persona-workflow` runs the
+  persona loop. The harness loads these skills; `persona-interview` runs the
   workflow driver and dispatches bounded work to stage skills (see
   [Getting Started](Getting-Started.md) and that skill).
 - `persona/workspaces/skills/<group>/<slug>/SKILL.md` contains skills delivered for
@@ -21,10 +21,10 @@ human-invoked skills must also set `disable-model-invocation: true`. Optional
 
 ## Loop skills
 
-- `persona-workflow`: main-agent orchestrator; see
-  `.agents/skills/persona-workflow/SKILL.md` and
+- `persona-interview`: main-agent orchestrator; see
+  `.agents/skills/persona-interview/SKILL.md` and
   [Getting Started](Getting-Started.md) for the driver events and message budget.
-- `persona-interview`: main agent poses questions that each test several
+  The main agent poses questions that each test several
   hypothetical situations across profiles, seeded by the questionnaire
   categories, dispatches each wave of background cards at once, and records
   resumable notes in one shared interview that feeds every profile; compilation writes
