@@ -50,7 +50,7 @@ There is one flake at the root; components are folders, not flakes.
 Each step is its own change, and each starts with every check passing.
 
 1. This map, with the persona strategy moved to its folder.
-2. `dev-templates` moves into `playbook/` with its history, unchanged; `dev-templates` becomes a flake that re-exports this one until its consumers are repointed, then it is archived.
+2. `dev-templates` moves into `playbook/` with its history, unchanged; then every flake that takes it as an input is pointed here directly, and `dev-templates` is archived.
 3. The Langfuse client: prompt push and version tags on traces. What it replaces is deleted.
 4. Duplicates are removed one at a time, each compared against a Langfuse baseline taken before the cut.
 5. The persona workflow becomes the interview, and its code moves into `persona/`.

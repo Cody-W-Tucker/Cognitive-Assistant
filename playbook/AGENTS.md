@@ -1,4 +1,4 @@
-# AGENTS.md - Development Guide for dev-templates
+# AGENTS.md - Development Guide for the playbook
 
 This document provides guidance for AI agents working on the Nix flake templates repository.
 

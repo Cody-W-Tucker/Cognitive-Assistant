@@ -6,7 +6,7 @@ Ready-made Nix flake templates, each with a dev shell per language. Adopted temp
 
 Read the manual: [Introduction](./docs/src/index.md) · [Start a project from a template](./docs/src/start-template.md) (what your choice gives you) · [Adopt the playbook checks](./docs/src/adopt-playbook.md) (what changes and which findings need your decision) · [Check and ship a change](./docs/src/ship-changes.md) (when review pauses and why green stays open) · [Opt into a manual](./docs/src/add-manual.md) (when your request becomes a page)
 
-Published book: <https://cody-w-tucker.github.io/dev-templates/>
+Published book: <https://cody-w-tucker.github.io/Cognitive-Assistant/>
 
 [Start a project from a template](./docs/src/start-template.md) lists each template identifier.
 

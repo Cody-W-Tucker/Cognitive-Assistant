@@ -2,9 +2,9 @@ name: Playbook manual
 on:
   push:
     branches: [main]
-    paths: ["docs/**", "starter/docs/**", ".github/workflows/*docs.yml"]
+    paths: ["playbook/docs/**", "playbook/starter/docs/**", ".github/workflows/docs.yml", ".github/workflows/playbook-docs.yml"]
   pull_request:
-    paths: ["docs/**", "starter/docs/**", ".github/workflows/*docs.yml"]
+    paths: ["playbook/docs/**", "playbook/starter/docs/**", ".github/workflows/docs.yml", ".github/workflows/playbook-docs.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,4 +14,5 @@ jobs:
   docs:
     uses: ./.github/workflows/docs.yml
     with:
+      book: playbook/docs
       publish: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}

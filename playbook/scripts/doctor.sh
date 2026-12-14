@@ -31,7 +31,7 @@ system=$(nix eval --impure --raw --expr builtins.currentSystem)
 
 alias=""
 if [ -f flake.lock ]; then
-  alias=$(jq -r '.nodes as $n | $n.root.inputs | to_entries[] | select(.key != "playbook" and (.value | type) == "string" and $n[.value].original.repo == "dev-templates") | .key' flake.lock | head -n 1)
+  alias=$(jq -r '.nodes as $n | $n.root.inputs | to_entries[] | select(.key != "playbook" and (.value | type) == "string" and $n[.value].original.repo == "Cognitive-Assistant" and $n[.value].original.dir == "playbook") | .key' flake.lock | head -n 1)
 fi
 if [ -f flake.lock ] && [ "$(jq -r '.nodes.root.inputs.playbook // empty' flake.lock)" != "" ]; then
   pass "flake input: playbook is locked in flake.lock"
