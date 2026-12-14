@@ -46,9 +46,9 @@ durable adjustments plus independent reviewer of their artifact coverage.
 - `skill-enhance`: bounded subagent proposes a validated revision to one
   shipped skill.
 - `cognitive-assistant-cli`: companion guidance for running the workflow CLI
-  (`next`, `doctor`, and the stage commands).
+  (`card`, `doctor`, and the stage commands).
 
-Workflow card prompts live in `profiles/workflow/`. The `next` command fills
+Workflow card prompts live in `profiles/workflow/`. The workflow fills
 their placeholders from profile, note, and ledger state. A subagent's filled
 prompt is written to `$CA_HOME/cards/` and read with `python -m core card ID`;
 every subagent prompt ends by asking for one line back. Workflow skills live

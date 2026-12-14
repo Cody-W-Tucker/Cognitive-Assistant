@@ -13,7 +13,6 @@ from core.evidence import add_parsers as add_evidence_parsers
 from core.compile import add_parsers as add_compile_parsers
 from core.alignment_spec import add_parsers as add_alignment_parsers
 from core.skills_cli import add_parsers as add_skill_parsers
-from core.next_step import add_parser as add_next_parser
 from core.interview import add_parsers as add_interview_parsers
 from core.viability import add_parsers as add_viability_parsers
 from core.predictions import add_parsers as add_prediction_parsers
@@ -38,7 +37,6 @@ def _build_parser() -> argparse.ArgumentParser:
     add_compile_parsers(subparsers)
     add_alignment_parsers(subparsers)
     add_skill_parsers(subparsers)
-    add_next_parser(subparsers)
     add_card_parser(subparsers)
     add_workflow_parser(subparsers)
     from core.doctor import add_parser
@@ -64,13 +62,6 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         try:
             return handle_doctor(args)
-        except (OSError, ValueError) as error:
-            raise SystemExit(f"{args.command}: {error}") from error
-    if args.command == "next":
-        from core.next_step import handle_next
-
-        try:
-            return handle_next(args)
         except (OSError, ValueError) as error:
             raise SystemExit(f"{args.command}: {error}") from error
     if args.command == "list-profiles":

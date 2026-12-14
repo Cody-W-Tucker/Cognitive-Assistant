@@ -1,6 +1,6 @@
 ---
 name: situation-compass
-description: Use when a `next` card asks you to seed situations, compare predictions with the person's answer, compile or set aside a situation compass, or record a viability verdict.
+description: Use when a workflow card asks you to seed situations, compare predictions with the person's answer, compile or set aside a situation compass, or record a viability verdict.
 ---
 
 ## Steps

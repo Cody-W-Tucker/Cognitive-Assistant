@@ -12,7 +12,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from core import blind, cards, interview, next_step, paths, workflow_tasks
+from core import blind, cards, interview, paths, work_cards, workflow_tasks
 from core.doctor import report, stage_results
 from core.predictions import open_prediction
 
@@ -66,7 +66,7 @@ def _new_offer(path: Path, session: dict[str, Any], args: dict[str, Any]) -> dic
         offer = {"id": identifier, "kind": "held_out", "questions": [available[case] for case in selected]}
     elif args["kind"] == "interview":
         main = work["main"] or {}
-        if main.get("kind") not in {"pose a hypothetical", "resolve one validation gap"}:
+        if main.get("kind") != "interview":
             raise ValueError("there is no current interview question")
         title = main.get("title") or _text(args.get("title"), "title")
         question = _text(args.get("question"), "question")
@@ -74,9 +74,8 @@ def _new_offer(path: Path, session: dict[str, Any], args: dict[str, Any]) -> dic
         if any(line.lstrip().startswith("##") for line in question.splitlines()) or "\n" in title:
             raise ValueError("question and title must not introduce a notes heading")
         offered = {"id": "interview", "question": question}
-        predictors = next_step.next_cards(predict=roots, question=question) if roots else []
         offer = {"id": identifier, "kind": "interview", "questions": [offered], "roots": roots,
-                 "title": title, "predictors": [card["card"] for card in predictors]}
+                 "title": title, "predictors": work_cards.issue_predictions(roots, question)}
     else:
         raise ValueError("expected an interview or held-out question")
     _offer_status(offer)

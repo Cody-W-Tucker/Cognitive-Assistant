@@ -12,7 +12,57 @@ from typing import Any
 
 from core import paths
 from core.config import get_profile, list_profiles
-from core.evidence import _local_source
+from core.evidence import _local_source, current_records as evidence_records
+
+
+def note_lines() -> tuple[Path, list[str]] | None:
+    note_path = paths.INTERVIEW_NOTES_PATH
+    try:
+        lines = note_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        resolved = note_path.resolve()
+    except OSError:
+        return None
+    return (resolved, lines) if lines else None
+
+
+def entry_ranges(lines: list[str]) -> list[tuple[int, int]]:
+    starts = [index for index, line in enumerate(lines) if line.startswith("## ")] or [0]
+    entries = []
+    for start, boundary in zip(starts, [*starts[1:], len(lines)], strict=True):
+        end = boundary - 1
+        while end >= start and not lines[end].strip():
+            end -= 1
+        if end >= start:
+            entries.append((start + 1, end + 1))
+    return entries
+
+
+def _source_bounds(source: str, resolved_notes: Path) -> tuple[int, int] | None:
+    match = re.fullmatch(r"(.*):(\d+)(?:-(\d+))?", source)
+    if not match:
+        return None
+    try:
+        if (paths.REPO_ROOT / match[1]).resolve() != resolved_notes:
+            return None
+    except OSError:
+        return None
+    first = int(match[2])
+    return first, int(match[3]) if match[3] else first
+
+
+def uncovered_ranges() -> list[tuple[int, int]]:
+    loaded = note_lines()
+    if loaded is None:
+        return []
+    resolved, lines = loaded
+    filed = [
+        bounds for row in (*evidence_records(), *skips())
+        if (bounds := _source_bounds(row.get("source", ""), resolved)) is not None
+    ]
+    return [
+        (start, end) for start, end in entry_ranges(lines)
+        if not any(first <= end and last >= start for first, last in filed)
+    ]
 
 
 def skip_ledger_path() -> Path:
@@ -180,7 +230,6 @@ def _receipted_entry(receipt: str, body: list[str]) -> str | None:
 
 
 def add_follow_up(question: str, answer: str, reading: str) -> str:
-    from core.next_step import _entry_ranges, _source_bounds, _uncovered_ranges
     from core.predictions import predictions
 
     for name, value in (("--question", question), ("--answer", answer), ("--reading", reading)):
@@ -188,7 +237,7 @@ def add_follow_up(question: str, answer: str, reading: str) -> str:
             raise ValueError(f"{name} must be non-empty")
     with paths.ledger_lock(paths.INTERVIEW_NOTES_PATH):
         lines = paths.INTERVIEW_NOTES_PATH.read_text(encoding="utf-8").splitlines() if paths.INTERVIEW_NOTES_PATH.exists() else []
-        entries = [entry for entry in _entry_ranges(lines) if lines[entry[0] - 1].startswith("## ")]
+        entries = [entry for entry in entry_ranges(lines) if lines[entry[0] - 1].startswith("## ")]
         if not entries:
             raise ValueError("the notes hold no entry to follow up; add one with `interview add`")
         last = entries[-1]
@@ -205,7 +254,7 @@ def add_follow_up(question: str, answer: str, reading: str) -> str:
                 if bounds is not None and bounds[0] <= last[1] and last[0] <= bounds[1]:
                     compared = True
                     break
-        if last not in _uncovered_ranges() or compared:
+        if last not in uncovered_ranges() or compared:
             raise ValueError("the last entry is already filed or compared; add the follow-up as a new entry with `interview add`")
         return f"{paths.INTERVIEW_NOTES_SOURCE}:{last[0]}-{_append_notes(['### Follow-up', '', *_block(question, answer, reading)])}"
 

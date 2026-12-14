@@ -20,7 +20,7 @@ from core.predictions import _stored_record as _stored_prediction, ledger_path a
 from core.situations import DIRECTIONS, SETTLED_GRADE, current_records as situation_records, grade, ledger_path as situation_path, stale_evidence_ids, state
 from core.situations import _stored_record as _stored_situation
 from core.viability import _stored_record as _stored_viability, current as current_viability, ledger_path as viability_path, status as viability_status
-from core.interview import _stored_record as _stored_skip, skip_ledger_path as skips_path
+from core.interview import _stored_record as _stored_skip, skip_ledger_path as skips_path, uncovered_ranges
 
 STAGES = ("interview", "evidence", "situations", "compile", "validate", "skills")
 MIN_EVIDENCE_PER_PROFILE = 3
@@ -84,8 +84,7 @@ def _interview_gate() -> tuple[bool, str]:
     notes = paths.INTERVIEW_NOTES_PATH
     if not notes.is_file() or not notes.stat().st_size:
         return False, f"missing/empty shared interview notes: {paths.INTERVIEW_NOTES_SOURCE}"
-    from core.next_step import _uncovered_ranges
-    pending = _uncovered_ranges()
+    pending = uncovered_ranges()
     if pending:
         return False, f"entries awaiting filing: {len(pending)}"
     return True, "shared interview notes present and every entry filed"
@@ -202,7 +201,6 @@ def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:
             healthy, detail = _interview_gate()
             details.append(detail)
         elif stage == "evidence":
-            from core.next_step import _uncovered_ranges
             for p in profiles:
                 rows = [r for r in evidence if r.get("profile") in (None, p.name)]
                 failed = 0
@@ -212,7 +210,7 @@ def stage_results(profile_name: str | None = None) -> list[dict[str, Any]]:
                     except (ValueError, KeyError):
                         failed += 1
                 linked = {i for s in situations if s.get("profile") in (None, p.name) for d in DIRECTIONS for i in s["compass"][d]["evidence"]}
-                pending = _uncovered_ranges()
+                pending = uncovered_ranges()
                 details.append(f"{p.name}: {len(rows)}/{MIN_EVIDENCE_PER_PROFILE}, unlinked={sum(r['id'] not in linked for r in rows)}, unverified={sum(not r.get('verified') for r in rows)}, failed re-check={failed}, pending entries={len(pending)}")
                 healthy &= len(rows) >= MIN_EVIDENCE_PER_PROFILE and failed == 0 and not pending
         elif stage == "situations":
@@ -278,11 +276,10 @@ def handle_doctor(args: argparse.Namespace) -> int:
         print("Corrupt ledger lines: " + ", ".join(f"{k}={v}" for k, v in corrupt.items()))
         gate_passed = args.stage is not None and all(row["healthy"] for row in selected)
         next_stage = current if args.stage is None or gate_passed else args.stage
-        instructions = {"interview":"Run `python -m core next`.", "evidence":"Run `python -m core next`.", "situations":"Run `python -m core next`.", "compile":"Run `python -m core next`.", "validate":"Run `python -m core next`.", "skills":"Run `python -m core next`."}
         if gate_passed:
-            print(f"Gate passed: {args.stage}. Rerun `python -m core next` for the next step.")
+            print(f"Gate passed: {args.stage}. Run `ca-workflow plan` to continue.")
         else:
-            print("Next: " + (instructions[next_stage] + " The main agent gates with `python -m core doctor --stage " + next_stage + "`." if next_stage in instructions else "Workflow complete."))
+            print("Next: " + ("Run `ca-workflow plan`." if next_stage in STAGES else "Workflow complete."))
     return 0 if all(row["healthy"] for row in selected) else 1
 
 

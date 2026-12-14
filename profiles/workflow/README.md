@@ -1,10 +1,10 @@
 # Workflow prompts
 
-These prompts provide repeatable instructions for cards printed by `python -m core next`. Every evidence, situation-compass, situation-predict, and blind-test card prepends a fresh `Author:` ID that the subagent sets on each record it adds; the CLI rejects a verifier whose ID produced what it verifies. The CLI writes each filled subagent prompt to `$CA_HOME/cards/` and the main agent dispatches only its ID; every subagent prompt asks for one line back, because what subagents record reaches the main agent on its next question card.
+These prompts provide repeatable instructions for workflow cards. Every evidence, situation-compass, situation-predict, and blind-test card prepends a fresh `Author:` ID that the subagent sets on each record it adds; the CLI rejects a verifier whose ID produced what it verifies. Filled subagent prompts live in `$CA_HOME/cards/`; the driver emits tasks for the main agent to dispatch by ID, and workers return one line.
 
 | File | Use | Placeholders |
 |---|---|---|
-| interview.md | Main agent: digest of open situations and suggested next moves; pick a cluster across profiles, pose one question, dispatch their predictors | `{notes}`, `{progress}`, `{suggest}`, `{open}`, `{recent}`, `{suggestions}`, `{unseeded}`, `{gaps}` |
+| interview.md | Main agent: digest of open situations and suggested next moves; propose a question and roots to the driver | `{notes}`, `{progress}`, `{suggest}`, `{open}`, `{recent}`, `{suggestions}`, `{unseeded}`, `{gaps}` |
 | seed.md | Producer: raise situations from unseeded questionnaire categories | `{profile}`, `{seeds}`, `{situations}` |
 | evidence.md | Producer: split an answer into evidence, extend it from other sources, place it in every profile's situations, raise new ones | `{source}`, `{start}`, `{end}`, `{situations}`, `{categories}` |
 | predict.md | Predictor: predict the person's answer for one situation a posed question tests, before seeing it | `{profile}`, `{root}`, `{hypothetical}`, `{question}`, `{situation}`, `{history}` |
@@ -14,7 +14,6 @@ These prompts provide repeatable instructions for cards printed by `python -m co
 | blind-cases.md | Case writer: held-out hypotheticals for the blind test | `{profile}`, `{needed}`, `{cases}`, `{earlier}`, `{categories}`, `{boundaries}`, `{tie}` |
 | blind-predict.md | Blind predictor reading only the compiled outputs | `{profile}`, `{arm}`, `{artifacts}`, `{cases}` |
 | blind-control.md | Control predictor with no knowledge of the person | `{profile}`, `{arm}`, `{cases}` |
-| blind-ask.md | Main agent: pose held-out hypotheticals, record answers in the blind notes | `{profile}`, `{cases}`, `{notes}` |
 | blind-judge.md | Blind judge of unlabeled predictions against the answer | `{profile}`, `{cases}` |
 | blind-misses.md | Independent diagnosis of scored misses | `{profile}`, `{misses}`, `{run}` |
 | adjustment.md | Generalize representation misses into evidence-backed adjustments | `{profile}`, `{run}`, `{diagnosis}`, `{cases}` |

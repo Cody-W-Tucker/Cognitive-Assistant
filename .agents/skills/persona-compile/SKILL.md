@@ -1,6 +1,6 @@
 ---
 name: persona-compile
-description: Use when a `next` card is in the compile stage, or the person asks to rebuild their persona artifacts, for example on a new model.
+description: Use when a workflow card is in the compile stage, or the person asks to rebuild their persona artifacts, for example on a new model.
 ---
 
 ## Steps

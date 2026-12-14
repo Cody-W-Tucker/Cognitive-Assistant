@@ -35,7 +35,7 @@ async function plan() {
       continue;
     }
     if (batch.workers.length) return dispatch(batch.workers, "work");
-    if (batch.main?.kind === "pause for human review") {
+    if (batch.main?.kind === "review") {
       return finish({ kind: "blocked", reason: batch.main.context });
     }
     if (state.exchanges <= 0) {

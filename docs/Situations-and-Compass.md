@@ -61,23 +61,22 @@ search sessions or call models.
 
 The main agent's context is the costly one, so subagents return one line and
 write everything else to the ledgers; the main agent sees their work as the
-digest on its next question card (see the
-[CLI reference](CLI-and-Command-Reference.md#next-step)).
+digest on its compose event (see the
+[CLI reference](CLI-and-Command-Reference.md#workflow-driver)).
 
 A situation is the compass plus a prediction. The questionnaire's categories
 seed situations; nobody tracks which question an answer covered.
 
 1. A seed subagent raises situations for categories that have none, each
    with a hypothetical question. These start in the `hypothetical` state.
-2. The main agent picks one to four open situations (state `hypothetical`), across profiles, that
-   one concrete question can test, dispatches a predictor subagent per
-   situation in the background at once, and poses the question to the
-   person. Each predictor predicts the direction of the answer for its own
+2. On `compose`, the main agent picks one to four open situations (state
+   `hypothetical`) across profiles that one question can test and sends the
+   title, question, and roots to `ca-workflow propose`. The driver handles
+   predictor dispatch and emits `ask` when ready. Each predictor predicts the direction of the answer for its own
    situation from the ledgers and any source it can search, without seeing
    the answer.
-3. The main agent appends the answer under a heading naming every situation
-   root the question tested, runs `next --wave`, dispatches every card it
-   prints in parallel, then waits for the next decision from `next`. The
+3. The main agent sends the verbatim answer and tentative reading to
+   `ca-workflow reply`. The driver files it and emits subsequent work. The
    evidence subagent splits the answer into atomic
    evidence, extends it from memories, past sessions, and other sources,
    places each line in the right direction of every situation it applies to,
@@ -93,10 +92,10 @@ seed situations; nobody tracks which question an answer covered.
    higher and its latest prediction of its current hypothetical matched. One
    answer can settle several situations at once. When the latest two
    predictions of a situation's current hypothetical both missed, the question
-   card stops listing it and `next --wave` sends it to a compiler, which
+    compose context stops listing it and the driver sends it to a compiler, which
    rewrites the hypothetical or sets the situation aside.
 6. After three consecutive misses across wordings, defer the root. With a
-   settled example, `next` asks for independent readiness review after five
+    settled example, the driver asks for independent readiness review after five
    checked turns, three without a match, or exhaustion of open situations.
    A `viable` verdict authorizes a draft. `not_yet` identifies one decision
    that needs clarification. See [bounded discovery](decisions/bounded-discovery.md).
