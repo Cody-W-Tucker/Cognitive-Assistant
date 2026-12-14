@@ -9,8 +9,8 @@ interface as `ca`. Runtime ledgers and compile runs live under `$CA_HOME`.
 
 Stages are process gates. Overall mode reports every gate, current stage, corrupt evidence/situation
 ledger line counts, and the compile stamp.
-`--stage S` reports only that gate and exits 0 only when it passes. The `Next:`
-line points to `python -m core next`. Thresholds are constants in
+`--stage S` reports only that gate and exits 0 only when it passes. Use
+`ca-workflow plan` through `persona-workflow` to resume. Thresholds are constants in
 `core/doctor.py`.
 
 `doctor --stamp --write` replaces existing stamps in all three alignment
@@ -41,96 +41,35 @@ Interview commands:
   `workspaces/interview/data/persona-interview-notes.md`.
 - `interview suggest --root ROOT --reason "WHY" --author AUTHOR` records the
   open situation an evidence subagent thinks the main agent should ask about
-  next, at `$CA_HOME/ledger/interview-suggestions.jsonl`. The question card
+  next, at `$CA_HOME/ledger/interview-suggestions.jsonl`. The compose context
   lists the newest suggestions whose situation is still open and has not been
   predicted since.
 
 One interview feeds every profile. An interview entry is filed once any
 evidence cites it or it is skipped, whichever profile the evidence serves.
 
-## Next step
+<a id="next-step"></a>
+## Workflow driver
 
-`next [--profile P] [--stage S] [--predict ROOT [ROOT ...]] [--question TEXT] [--wave] [--viability] [--json]`
-prints a deterministic step card with commands, the responsible agent, and an
-expanded prompt when needed. Repeat `next` after completing the card. `--json`
-returns the same card fields as JSON, including the full prompt: one object
-for a single card, a list when `--wave` or several `--predict` roots print
-several cards.
+The main agent uses `persona-workflow` and `ca-workflow plan`, not the Python
+worker CLI, to drive the workflow. `plan` emits one JSON event: dispatch tasks,
+wait for claimed work, compose a question, ask an offer, continue, complete, or
+block. Dispatch each task in a separate subagent with its skill and card ID.
+`python -m core card ID` prints its author, commands, and prompt and claims it;
+workers return one line and write records through the Python CLI.
 
-A main agent card prints its commands and prompt. A subagent card prints only
-its card ID and a Dispatch line, which is all the main agent passes to the
-subagent; the prompt and commands are written to `$CA_HOME/cards/ID.json`.
-The ID is derived from what the card is for (an entry's line range, a
-comparison's predictions, a situation record, a predicted root with the notes
-length and question, a seed's categories, a viability fingerprint, or the
-prompt itself), so printing the same pending work again gives the same card
-and author. Every card carries a `profile` field
-and prints a `Profile:` line when it is set; shared cards (evidence,
-comparison, pose-a-hypothetical) have an empty profile and serve every
-profile. Without `--profile`, the evidence, situations, and validate stages
-prioritize unfinished gates, replaying both profiles before held-out cases.
-`Then` preserves an explicit profile scope only. Evidence, situation-compass,
-situation-predict, and blind-test cards carry their own `author` ID (`dispatch-<uuid>`), also
-prepended to the prompt; the subagent sets it on every record it adds.
+For `compose`, send `{"title":"...","question":"...","roots":["..."]}`
+to `ca-workflow propose`. The driver handles predictor tasks; ask only when it
+emits `ask`. Send `{"offer":"...","answers":{"<id>":"verbatim answer"},"reading":"..."}`
+to `ca-workflow reply`, omitting the reading for held-out answers. Continue
+with the returned events. For a worker known to have stopped without completing,
+send `{"id":"<card>"}` to `ca-workflow retry`. See
+[Getting Started](Getting-Started.md) and the `persona-workflow` skill.
 
-`card ID` prints a subagent card's author, commands, and prompt, and marks the
-card claimed. A claimed card is never rewritten, and `next` prints it as
-running with the minutes since its claim. A claim with no result after 30
-minutes is stale: its subagent most likely stopped, for example at a usage
-limit, so `next` prints the Dispatch line again, `--wave` stops counting it as
-running, `--json` sets `claim_stale`, and the next `card ID` renews the claim.
-Subagents return one line; what they record reaches the main agent on its next
-question card.
-
-- `next --stage interview` resumes at the current gate. The shared question
-  card is a digest: progress, suggested next moves, the open
-  (`hypothetical`) situations of every profile ranked with each one's last
-  learning, the most recently changed situations, the evidence subagents'
-  suggested next hypotheticals, unseeded categories, and viability gaps.
-  Settled and set-aside situations appear only as counts. Open situations are
-  ranked: grade 2 or higher and complete first (those whose last prediction
-  missed after the rest), then those below grade 2, then those a posed
-  question is already testing. A situation whose latest two non-void checks both missed
-  its current hypothetical is left off.
-- Three consecutive non-void misses on one root defer it across rewrites.
-  With at least one settled situation, readiness review follows five checked
-  turns, three turns without a match, exhaustion of open situations, or
-  changed inputs after a verdict. Without a settled example, ten checked
-  turns or no available roots prompt human review.
-- `next --predict ROOT [ROOT ...] [--question TEXT]` returns one predictor
-  card per root, each with its own author ID, for hypothetical situations of
-  any profile (each situation's own profile is used; no `--profile` needed).
-  `--question` is the question actually posed when it tests several
-  situations at once; each predictor sees its situation's hypothetical and
-  that question, which defaults to the hypothetical. The main agent dispatches
-  every predictor in the background at once while posing the question. An
-  unknown root is an error.
-- `next --wave` prints every discovery card that can run in parallel now: an
-  evidence card for every unfiled notes entry and one comparison card per
-  answered entry, covering every unchecked prediction that entry answers;
-  when none of those are pending, a compass-compile card for every situation
-  awaiting compile or missed twice on its current hypothetical, and a seed
-  card per profile with unseeded categories. When the wave drains, the wave
-  itself falls through to the next gated step. Dispatch independent cards together in
-  the background. It lists all pending work, so cards whose subagents are
-  still running reappear marked claimed; do not dispatch those twice. A stale
-  claim reappears with its Dispatch line instead.
-- `next --profile P --viability` returns the viability verifier card for
-  that profile for an explicit review.
-
-Discovery work is served first, whichever profile is unhealthy: the newest
-shared notes entry awaiting filing gets the evidence card; an entry that
-answers unchecked predictions gets one comparison card for all of them,
-dispatched to a comparer subagent (it need not wait for the entry to be
-filed); a situation
-awaiting compile in any profile, or whose current hypothetical missed twice,
-gets the compass-compile card; questionnaire
-categories of any profile that no situation (set-aside ones included) names
-get the seed card. Then, per profile: a current `viable` verdict gets the
-situations gate; otherwise `next` selects a readiness review, a question, or a pause for human review.
-Viability, the situations gate, compile, the blind test, and skills stay per
-profile. Compile cards start with `compile prepare` whenever
-the active run predates the current viable verdict.
+Discovery serves evidence, comparisons, compass compilation and seeding before
+readiness and compilation. Viability, compile, blind testing and skills remain
+per profile. The driver handles readiness reviews and pauses; a current
+`viable` verdict is required for compilation.
 
 ## Evidence
 
@@ -223,7 +162,7 @@ verifiers rests on each card carrying its own stable ID.
 
 Predictions and checks are append-only at `$CA_HOME/ledger/predictions.jsonl`.
 A prediction is matched when it was directionally true; learnings appear on
-the next pose, predictor, and compile cards.
+the compose context and the predictor and compass-compile cards.
 
 ## Viability
 
@@ -243,7 +182,7 @@ prediction awaits comparison.
 New `not_yet` records require one question ending in `?` in `gaps`. Give
 the decision it affects in `reason`. Old `not_yet` records trigger a fresh
 review. Two consecutive blocked readiness reviews pause for human input.
-After resolving the blocker use `next --profile P --viability` to reassess.
+After resolving the blocker resume with `ca-workflow plan` to reassess.
 
 ## Compile and alignment
 
@@ -256,7 +195,7 @@ Prepare requires a current `viable` verdict and writes `draft-prompt.md` in a
 new `$CA_HOME/compile/P/<run-id>/`, grouping each settled situation under the
 questionnaire categories it names and listing other evidence separately. The compile gate accepts only a run
 prepared after that verdict.
-Prepare also records the run ID in `$CA_HOME/compile/P/active`; `next`,
+Prepare also records the run ID in `$CA_HOME/compile/P/active`; the workflow,
 `doctor`, and `compile synthesize` without `--run` all use that run, falling
 back to the run with the newest `draft-prompt.md` when the pointer is absent.
 Add at least three finished `candidate-<label>.md` files there before
@@ -265,7 +204,7 @@ once the whole profile is written; a candidate without that last line counts
 as interrupted, is left out of synthesis, and gets a `finish interrupted
 candidate` card that completes or rewrites it. A recompile that repairs a judged blind run instead revises that run's tested artifacts from `baseline/`; see [Persistent adjustments](decisions/persistent-adjustments.md). `doctor --stage compile` names
 the active run, its finished and interrupted candidates, and the step it
-stopped at, so a run cut off by a usage limit resumes with `next`.
+stopped at, so a run cut off by a usage limit resumes with `ca-workflow plan`.
 Alignment skeleton creates editable cue JSON; build validates all ten cues and
 writes the stamped alignment spec.
 

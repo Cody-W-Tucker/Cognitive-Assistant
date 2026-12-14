@@ -1,6 +1,6 @@
 ---
 name: persona-evidence
-description: Use when a `next` card assigns you interview-note lines, files, or sessions to turn into evidence records.
+description: Use when a workflow card assigns you interview-note lines, files, or sessions to turn into evidence records.
 ---
 
 ## Steps

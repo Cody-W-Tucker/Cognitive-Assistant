@@ -1,6 +1,6 @@
 ---
 name: skill-enhance
-description: Use when a `next` card names a shipped skill to repair or revise from new evidence or situations.
+description: Use when a workflow card names a shipped skill to repair or revise from new evidence or situations.
 ---
 
 ## Steps

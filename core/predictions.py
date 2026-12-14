@@ -12,6 +12,7 @@ from typing import Any
 from core import paths
 from core.config import list_profiles
 from core.evidence import _local_source, current_records as current_evidence
+from core.interview import entry_ranges, note_lines
 from core.situations import current_records as current_situations, matched_from, state
 
 VERDICTS = ("matched", "missed", "void")
@@ -103,6 +104,21 @@ def matched_roots() -> dict[str, str]:
 
 def open_prediction(root: str) -> dict[str, Any] | None:
     return next((row for row in predictions() if row["situation"] == root and row["check"] is None), None)
+
+
+def answer_entry(prediction: dict[str, Any]) -> tuple[int, int] | None:
+    loaded = note_lines()
+    if loaded is None:
+        return None
+    _, lines = loaded
+    root = prediction["situation"]
+    used = {row["check"]["source"] for row in predictions() if row["check"] and row["situation"] == root}
+    return next((
+        (start, end) for start, end in reversed(entry_ranges(lines))
+        if start > prediction.get("notes_lines", 0)
+        and root in lines[start - 1]
+        and f"{paths.INTERVIEW_NOTES_SOURCE}:{start}-{end}" not in used
+    ), None)
 
 
 def add(record: Any) -> dict[str, Any]:

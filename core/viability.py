@@ -13,7 +13,7 @@ from typing import Any
 from core import paths
 from core.config import list_profiles
 from core.evidence import all_records as all_evidence, current_records as current_evidence, ledger_path as evidence_ledger
-from core.predictions import MAIN_AGENT, matched_roots, notes_lines, predictions, records as prediction_records
+from core.predictions import MAIN_AGENT, answer_entry, matched_roots, notes_lines, predictions, records as prediction_records
 from core.situations import current_records as current_situations, ledger_path as situation_ledger, state, stored_records
 
 VERDICTS = ("viable", "not_yet")
@@ -129,9 +129,7 @@ def add(record: Any) -> dict[str, Any]:
             states = [state(item, known, matched) for item in current_situations() if _mine(item, profile)]
             if "settled" not in states or "awaiting compile" in states:
                 raise ValueError("viable requires at least one settled situation and none awaiting compile")
-            from core.next_step import _answer_entry
-
-            if any(item["check"] is None and _answer_entry(item) for item in predictions(profile)):
+            if any(item["check"] is None and answer_entry(item) for item in predictions(profile)):
                 raise ValueError("compare the answered predictions before recording viable")
         row["readiness"] = True
         row["notes_lines"] = notes_lines()

@@ -1,6 +1,6 @@
 ---
 name: blind-test
-description: Use when a `next` card asks you to write held-out hypotheticals, make or judge blind predictions, diagnose scored misses, or author or review durable adjustments.
+description: Use when a workflow card asks you to write held-out hypotheticals, make or judge blind predictions, diagnose scored misses, or author or review durable adjustments.
 ---
 
 ## Steps

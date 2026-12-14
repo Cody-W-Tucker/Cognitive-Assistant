@@ -10,12 +10,30 @@ ledger location is under `$XDG_DATA_HOME/cognitive-assistant`.
 Start with:
 
 ```sh
-python -m core next
+nix run .#ca-workflow -- plan
 ```
 
-`persona-workflow` runs the cards from `python -m core next` and delegates
-bounded work with the card prompt. The doctor reports stage health and gates
-progression.
+The `persona-workflow` skill runs the PsychoScript driver, delegates its
+independent worker cards, and presents only the questions and final result.
+Run from a writable checkout or set `CA_REPO` to one. Resume with `plan`; the
+current question, worker claims, and message budget survive a new harness
+session.
+
+The driver allows up to seven question/reply exchanges, holding the fifteenth
+message for a handoff or blocker. It batches held-out questions when needed.
+Only a current compile and passing independent validation in both profiles
+produce a `complete` result. If evidence or validation needs more work than
+fits, `blocked` preserves the work already done. A person can elect a fresh
+budget with `ca-workflow restart`.
+
+For manual inspection and maintenance, `python -m core card` and
+`doctor` are still available. To run without the flake package, install the
+locked driver dependency with `npm ci --prefix workflow --ignore-scripts` on
+Node 24+, then use `node workflow/cli.mjs plan` with Python on `PATH`.
+Harness adapters that can keep a process open can use `ca-workflow serve`.
+Send one JSON request per line, such as `{"kind":"plan"}`; each response is
+`{"ok":true,"event":...}` or `{"ok":false,"error":"..."}`. The process reuses
+the same Python worker. Dispatch remains a harness capability.
 
 ## Commands
 
@@ -28,38 +46,33 @@ the eligible ledger or profiles change.
 
 Drive the observable workflows with disposable state:
 
-- Fresh checkout: `python -m core next` reports the current card; `doctor
-  --stage interview` reports that gate alone.
+- Driver: after installing its locked dependency, run
+  `python3 -m unittest workflow/test_integration.py -v`. The test supplies
+  scripted worker results through the real CLI, from a blank workspace to a
+  validated artifact. It also exercises duplicate dispatch, replaying an
+  answer receipt, and blocking on corrupt evidence.
+- Fresh checkout: `ca-workflow plan` emits the current event; `python -m core
+  doctor --stage interview` reports that gate alone.
 - Evidence and situation ledgers: use `evidence template/add/list/check` and
   `situation template/add/list/show/handoff`; malformed or unverified local
   quotes are handled as specified in the [CLI reference](CLI-and-Command-Reference.md).
-- Discovery loop: a fresh profile gets the seed card; seeded situations are
-  hypothetical and give the main agent the shared pose card listing every
-  profile's situations; `next --predict ROOT ROOT --question TEXT` gives one
-  predictor card per root, each with its own author and the posed question,
-  without `--profile`; an answer recorded with `interview add` under a heading
-  naming both roots makes `next --wave` print the shared evidence card and one
-  comparison card covering both predictions before deciding whether to ask again; a
-  check by the prediction's own author is rejected; a compiler whose author
-  wrote any record in the chain is rejected; grade 2 plus a matched
-  prediction settles a situation, so one answer can settle both; and
-  `next --profile P --viability` gives a verdict that goes stale when evidence,
-  situations, or predictions change.
-- Lean main context: every subagent card prints only a card ID and Dispatch
-  line; `card ID` prints the prompt with its author and marks it claimed, and
-  the next `--wave` shows it as running with the same ID instead of a new
-  card, until 30 minutes pass with no result and it shows as stale with its
-  Dispatch line again; the question card lists only open situations, ranked, with
-  suggestions recorded by `interview suggest`; two misses on the same
-  hypothetical drop a situation from the list and put its compile card in the
-  wave; three consecutive misses across rewrites defer the root. After five
-  checked turns with a settled example, expect a readiness card instead of
-  another question. Two blocked reviews pause for human input.
+- Discovery loop: drive `plan` through seed tasks and a `compose` event. Propose
+  one question covering roots in both profiles; dispatch the predictor tasks,
+  ask only on `ask`, and send the verbatim answer via `reply`. Verify the
+  shared evidence and comparison work is dispatched, a predictor cannot check
+  its own prediction, and a grade 2 compass plus a match settles a situation.
+  A viability verdict goes stale when its inputs change.
+- Lean main context: `card ID` prints the worker prompt and claims it; resume
+  with `plan` without dispatching a second copy of running work. Retry a known
+  stopped worker through `retry`. Two misses on the same hypothetical send it
+  to a compiler; three consecutive misses across rewrites defer the root.
+  After five checked turns with a settled example, expect independent readiness
+  review rather than another question. Two blocked reviews pause for input.
 - Compile ensemble: with a current `viable` verdict, `compile prepare --profile P` writes a draft prompt;
   provide at least three finished candidates and run `compile synthesize`. A candidate
   without the completion marker gets the finish card and is left out of
   synthesis; touching an older run directory does not change the run that
-  `next` and `doctor` resume, and `doctor --stage compile` shows its progress.
+  the workflow and `doctor` resume, and `doctor --stage compile` shows its progress.
 - Blind test: replay both profiles before asking for held-out cases. Drive
   two settled roots citing a single answer through `blind start` and check
   for one case with the original question. Confirm neither predictor sees

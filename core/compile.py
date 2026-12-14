@@ -38,7 +38,7 @@ def _situation_block(situation: dict[str, Any], by_id: dict[str, dict[str, Any]]
 def prepare(profile_name: str) -> Path:
     profile = get_profile(profile_name)
     if (current_viability(profile_name) or {}).get("verdict") != "viable":
-        raise ValueError(f"{profile_name} has no current viable verdict; run `python -m core next`")
+        raise ValueError(f"{profile_name} has no current viable verdict; run `ca-workflow plan`")
     misses = last_misses(profile_name)
     repair_run = misses[0]["run"] if misses else None
     if repair_run and (current_run(profile_name) or {}).get("id") == repair_run:

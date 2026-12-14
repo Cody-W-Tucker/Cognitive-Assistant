@@ -7,8 +7,9 @@ guidance survives the next model. See [STRATEGY.md](STRATEGY.md).
 
 Load loop skills from `.agents/skills/` and shipped skills from
 `workspaces/skills/` (also available through the flake's
-`lib.artifacts.skills`). `persona-workflow` orchestrates the process, delegates
-bounded stages to subagents, and gates each stage with the CLI doctor.
+`lib.artifacts.skills`). `persona-workflow` runs the workflow driver,
+delegates bounded work to subagents, and gates each stage with the CLI doctor.
+See [Getting Started](docs/Getting-Started.md) for the driver and message budget.
 
 The stdlib-only CLI makes no model calls. It manages evidence and situation
 ledgers, prepares and synthesizes ensemble compile runs, renders the alignment
@@ -17,8 +18,8 @@ spec, reviews and diffs shipped skills, and gates process stages. Run
 
 ## Flake outputs
 
-The flake provides `packages.ca` (also `default`), `packages.turn-check`,
-`checks`, `devShell`, and `lib.artifacts`. Downstream flakes can consume
+See [Nix Packaging](docs/Nix-Packaging-and-Distribution.md) for the flake
+outputs. Downstream flakes can consume
 `lib.artifacts.skills`, `.alignment`, profile human profiles and operational
 tool specs without regenerating them.
 

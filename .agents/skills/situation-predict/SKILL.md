@@ -1,6 +1,6 @@
 ---
 name: situation-predict
-description: Use when a `next` card asks you to predict how the person would answer a hypothetical situation.
+description: Use when a workflow card asks you to predict how the person would answer a hypothetical situation.
 ---
 
 ## Steps

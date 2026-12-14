@@ -4,7 +4,8 @@ There are two skill stores with different jobs:
 
 - `.agents/skills/<slug>/SKILL.md` contains the skills that run this repository's
   persona loop. The harness loads these skills; `persona-workflow` runs the
-  cards from `python -m core next` and dispatches bounded work to stage skills.
+  workflow driver and dispatches bounded work to stage skills (see
+  [Getting Started](Getting-Started.md) and that skill).
 - `workspaces/skills/<group>/<slug>/SKILL.md` contains skills delivered for
   downstream agent use. The flake's `lib.artifacts.skills` lists this store.
 
@@ -20,12 +21,9 @@ human-invoked skills must also set `disable-model-invocation: true`. Optional
 
 ## Loop skills
 
-- `persona-workflow`: main-agent orchestrator and stage gate owner; states
-  when to use a subagent (every producing, predicting, comparing, and
-   verifying step) and when not to (talking to the person and running
-   deterministic CLI commands), and keeps the main agent's
-  context small: it passes each subagent only a card ID, and subagents return
-  one line.
+- `persona-workflow`: main-agent orchestrator; see
+  `.agents/skills/persona-workflow/SKILL.md` and
+  [Getting Started](Getting-Started.md) for the driver events and message budget.
 - `persona-interview`: main agent poses questions that each test several
   hypothetical situations across profiles, seeded by the questionnaire
   categories, dispatches each wave of background cards at once, and records
@@ -48,9 +46,9 @@ durable adjustments plus independent reviewer of their artifact coverage.
 - `skill-enhance`: bounded subagent proposes a validated revision to one
   shipped skill.
 - `cognitive-assistant-cli`: companion guidance for running the workflow CLI
-  (`next`, `doctor`, and the stage commands).
+  (`card`, `doctor`, and the stage commands).
 
-Workflow card prompts live in `profiles/workflow/`. The `next` command fills
+Workflow card prompts live in `profiles/workflow/`. The workflow fills
 their placeholders from profile, note, and ledger state. A subagent's filled
 prompt is written to `$CA_HOME/cards/` and read with `python -m core card ID`;
 every subagent prompt ends by asking for one line back. Workflow skills live
