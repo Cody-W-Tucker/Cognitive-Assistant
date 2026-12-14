@@ -5,6 +5,7 @@ PATTERNS = (
     "*.md",
     "persona/core/*.py",
     "checks/*.py",
+    "langfuse/*.py",
     "persona/profiles/alignment/**/*.md",
     "persona/docs/*Alignment*.md",
     "persona/docs/Layer-Profiles.md",
