@@ -3,6 +3,9 @@
 The flake provides:
 
 - `packages.ca` and `packages.default`: the `ca` CLI.
+- `packages.ca-workflow`: the PsychoScript workflow driver, with Node and a
+  Python worker packaged together. Run from the writable checkout, or use
+  `CA_REPO` to pick the checkout receiving notes and artifacts.
 - `packages.turn-check`: the harness turn check.
 - `lib.artifacts`: shipped skills, compiled alignment artifacts, profiles and
   operational tool specs.

@@ -650,7 +650,9 @@ def _compile_prepare(name: str) -> dict[str, Any]:
     )
 
 
-def _compile_candidates(name: str, run: Path, complete: list[Path], unfinished: list[Path]) -> dict[str, Any]:
+def _compile_candidates(
+    name: str, run: Path, complete: list[Path], unfinished: list[Path], target: Path | None = None,
+) -> dict[str, Any]:
     if unfinished:
         return _card(
             "compile",
@@ -670,7 +672,7 @@ def _compile_candidates(name: str, run: Path, complete: list[Path], unfinished: 
         "drafter.md",
         profile=name,
         draft_prompt=str(run / "draft-prompt.md"),
-        run_dir=str(run),
+        target=str(target or run / "candidate-<unique-label>.md"),
         remaining=str(max(0, MIN_CANDIDATES - len(complete))),
         labels=", ".join(candidate_label(path) for path in complete) or "none",
     )
@@ -859,7 +861,7 @@ def _compile_stamps(name: str) -> dict[str, Any]:
     )
 
 
-def _compile_step(name: str) -> dict[str, Any]:
+def _compile_profile_step(name: str) -> dict[str, Any] | None:
     run = active_run(name)
     if run is None or not run_after_verdict(name, run):
         return _compile_prepare(name)
@@ -872,6 +874,14 @@ def _compile_step(name: str) -> dict[str, Any]:
     human_profile = get_profile(name).human_profile_path
     if _stale(human_profile, synthesis):
         return _compile_human_profile(name, synthesis)
+    return None
+
+
+def _compile_step(name: str) -> dict[str, Any]:
+    profile_step = _compile_profile_step(name)
+    if profile_step is not None:
+        return profile_step
+    human_profile = get_profile(name).human_profile_path
     for step in (_compile_alignment(name, human_profile),
                  _compile_profile_skills(name, human_profile),
                  _compile_tool_skills(name, human_profile),
@@ -931,16 +941,24 @@ def _validate_held_out_batch(name: str, rows: list[dict[str, Any]], replay: bool
     )
 
 
+def _prediction_arm(name: str, rows: list[dict[str, Any]], replay: bool, arm: str) -> dict[str, Any] | None:
+    missing = [row for row in rows if arm not in row["predictions"]]
+    if not missing:
+        return None
+    batch = "held-out" if replay else "replay"
+    prompt_name = "blind-predict.md" if arm == "soul" else "blind-control.md"
+    return _blind_subagent(
+        f"{batch} {arm} predictions", prompt_name, ["python -m core blind predict <prediction.json>"],
+        profile=name, cases=_blind_cases_text(missing), arm=arm,
+        artifacts="\n".join(f"- {path}" for path in blind.artifacts(name)),
+    )
+
+
 def _validate_prediction_batch(name: str, rows: list[dict[str, Any]], replay: bool, held_out: list[dict[str, Any]]) -> dict[str, Any] | None:
-    for arm, prompt_name in (("soul", "blind-predict.md"), ("control", "blind-control.md")):
-        missing = [row for row in rows if arm not in row["predictions"]]
-        if missing:
-            batch = "held-out" if replay else "replay"
-            return _blind_subagent(
-                f"{batch} {arm} predictions", prompt_name, ["python -m core blind predict <prediction.json>"],
-                profile=name, cases=_blind_cases_text(missing), arm=arm,
-                artifacts="\n".join(f"- {path}" for path in blind.artifacts(name)),
-            )
+    for arm in blind.ARMS:
+        prediction = _prediction_arm(name, rows, replay, arm)
+        if prediction:
+            return prediction
     unanswered = [row for row in held_out if row["answer"] is None]
     if unanswered:
         prompt = _prompt("blind-ask.md", profile=name, cases=_blind_cases_text(unanswered), notes=str(blind.notes_path(name)))
@@ -958,13 +976,15 @@ def _validate_gap_card(name: str, result: dict[str, Any], decision: dict[str, An
     notes = _note_lines() or (None, [])
     if any(line.startswith("## ") and result["run"] in line for line in notes[1]):
         return _review("validate", "The targeted answer was already recorded. Review its evidence links before asking again.")
-    return _card(
+    card = _card(
         "interview", "resolve one validation gap", "main agent", [],
         f"{decision['reason']}\nUse the existing held-out answer if sufficient, otherwise ask only the missing question. "
         f"Record verbatim via `python -m core interview add --title \"Validation gap {result['run']}\" "
         "--question \"<question>\" --answer - --reading \"<reading>\"`. File the answer before recompiling.",
         "run `python -m core next`",
     )
+    card["answer_title"] = f"Validation gap {result['run']}"
+    return card
 
 
 def _validate_diagnosis_step(name: str, result: dict[str, Any]) -> dict[str, Any]:

@@ -239,16 +239,26 @@ def add_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
     parser.add_argument("--stamp", action="store_true")
     parser.add_argument("--write", action="store_true")
 
+def report(profile: str | None = None) -> dict[str, Any]:
+    from core.adjustment_review import ledger_path as reviews_path, _stored_record as _stored_review
+    from core.adjustments import _stored_batch as _stored_adjustments
+    from core.blind import _stored_record as _stored_blind, ledger_path as blind_path
+
+    rows = stage_results(profile)
+    current = next((r["stage"] for r in rows if not r["healthy"]), "complete")
+    corrupt = {"evidence": _corrupt(evidence_path(), _stored_evidence), "situations": _corrupt(situation_path(), _stored_situation), "predictions": _corrupt(predictions_path(), _stored_prediction), "viability": _corrupt(viability_path(), _stored_viability), "interview-skips": _corrupt(skips_path(), _stored_skip), "blind": _corrupt(blind_path(), _stored_blind), "adjustments": _corrupt(adjustments_path(), _stored_adjustments), "adjustment-reviews": _corrupt(reviews_path(), _stored_review)}
+    return {"current_stage": current, "stages": rows, "corrupt_lines": corrupt, "stamp": current_stamp()}
+
+
 def handle_doctor(args: argparse.Namespace) -> int:
-    stamp = current_stamp()
     if args.stamp:
         if args.write:
-            stamp_files(stamp)
+            stamp_files()
             return 0
-        print(stamp)
+        print(current_stamp())
         return 0
-    rows = stage_results(args.profile)
-    current = next((r["stage"] for r in rows if not r["healthy"]), "complete")
+    health = report(args.profile)
+    rows, current, corrupt = health["stages"], health["current_stage"], health["corrupt_lines"]
     if args.stage is None:
         blocked = False
         for row in rows:
@@ -259,13 +269,8 @@ def handle_doctor(args: argparse.Namespace) -> int:
             elif not row["healthy"]:
                 blocked = True
     selected = [r for r in rows if args.stage is None or r["stage"] == args.stage]
-    from core.adjustment_review import ledger_path as reviews_path, _stored_record as _stored_review
-    from core.adjustments import _stored_batch as _stored_adjustments
-    from core.blind import _stored_record as _stored_blind, ledger_path as blind_path
-
-    corrupt = {"evidence": _corrupt(evidence_path(), _stored_evidence), "situations": _corrupt(situation_path(), _stored_situation), "predictions": _corrupt(predictions_path(), _stored_prediction), "viability": _corrupt(viability_path(), _stored_viability), "interview-skips": _corrupt(skips_path(), _stored_skip), "blind": _corrupt(blind_path(), _stored_blind), "adjustments": _corrupt(adjustments_path(), _stored_adjustments), "adjustment-reviews": _corrupt(reviews_path(), _stored_review)}
     if args.json:
-        print(json.dumps({"current_stage": current, "stages": selected, "corrupt_lines": corrupt, "stamp": stamp}, indent=2))
+        print(json.dumps({**health, "stages": selected}, indent=2))
     else:
         print(f"Current stage: {current}")
         for row in selected:

@@ -136,22 +136,47 @@ def _append_notes(lines: list[str]) -> int:
     return len(note_path.read_text(encoding="utf-8").splitlines())
 
 
-def add_entry(roots: list[str], title: str, question: str, answer: str, reading: str, without_prediction: bool = False) -> str:
+def add_entry(
+    roots: list[str], title: str, question: str, answer: str, reading: str,
+    without_prediction: bool = False, *, receipt: str | None = None,
+) -> str:
     for name, value in (("--title", title), ("--question", question), ("--answer", answer), ("--reading", reading)):
         if not value.strip():
             raise ValueError(f"{name} must be non-empty")
     with paths.ledger_lock(paths.INTERVIEW_NOTES_PATH):
         found = _situation_roots(roots)
+        heading = " - ".join(part for part in (datetime.now().date().isoformat(), ", ".join(found), " ".join(title.split())) if part)
+        body = ["", *_block(question, answer, reading)]
+        if receipt:
+            existing = _receipted_entry(receipt, body)
+            if existing is not None:
+                return existing
+            heading += f" [workflow:{receipt}]"
         waiting = [] if without_prediction else _awaiting_prediction(found)
         if waiting:
             raise ValueError(
                 f"the prediction for {', '.join(waiting)} is not recorded yet; hold the answer and add it once the predictor returns, "
                 "or pass --without-prediction if the predictor returned without recording one"
             )
-        heading = " - ".join(part for part in (datetime.now().date().isoformat(), ", ".join(found), " ".join(title.split())) if part)
-        entry = [f"## {heading}", "", *_block(question, answer, reading)]
+        entry = [f"## {heading}", *body]
         last = _append_notes(entry)
         return f"{paths.INTERVIEW_NOTES_SOURCE}:{last - len(entry) + 1}-{last}"
+
+
+def _receipted_entry(receipt: str, body: list[str]) -> str | None:
+    try:
+        lines = paths.INTERVIEW_NOTES_PATH.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return None
+    marker = f" [workflow:{receipt}]"
+    for index, line in enumerate(lines):
+        if not line.startswith("## ") or not line.endswith(marker):
+            continue
+        end = index + 1 + len(body)
+        if lines[index + 1:end] != body:
+            raise ValueError("a different answer was already filed for this question")
+        return f"{paths.INTERVIEW_NOTES_SOURCE}:{index + 1}-{end}"
+    return None
 
 
 def add_follow_up(question: str, answer: str, reading: str) -> str:

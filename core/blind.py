@@ -465,6 +465,25 @@ def add_prediction(record: Any) -> dict[str, Any]:
     return row
 
 
+def record_answers(answers: dict[str, str]) -> None:
+    entries = []
+    with paths.ledger_lock(ledger_path()):
+        for identifier, text in answers.items():
+            case = _case(identifier)
+            if case["origin"] != "held-out" or set(case["predictions"]) != set(ARMS):
+                raise ValueError(f"{identifier} needs both blind predictions before recording an answer")
+            body = "\n".join(f"> {line.rstrip()}" if line.strip() else ">" for line in text.strip().splitlines())
+            entry = f"## {identifier}\n{body}"
+            if case["answer"] == entry:
+                continue
+            if case["answer"] is not None:
+                raise ValueError(f"{identifier} already has a different answer")
+            entries.append((notes_path(case["profile"]), entry))
+        for path, entry in entries:
+            prior = path.read_text(encoding="utf-8").rstrip() if path.exists() else ""
+            paths.atomic_write(path, f"{prior}\n\n{entry}\n".lstrip("\n"))
+
+
 def add_judgment(record: Any) -> dict[str, Any]:
     record = _require(record, ("case", "first", "second", "reason", "author"))
     if record["first"] not in VERDICTS or record["second"] not in VERDICTS:

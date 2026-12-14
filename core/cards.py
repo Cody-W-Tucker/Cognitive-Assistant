@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -95,6 +96,34 @@ def claim(identifier: str) -> str:
             row["claimed_at"] = paths.utc_now()
             paths.atomic_write(_path(identifier), json.dumps(row, indent=2) + "\n")
     return _body(row)
+
+
+def reserve(identifiers: list[str]) -> list[str]:
+    reserved = []
+    with paths.ledger_lock(cards_dir() / "cards"):
+        for identifier in identifiers:
+            if not re.fullmatch(r"[0-9a-f]{12}", identifier):
+                raise ValueError(f"invalid card ID: {identifier}")
+            row = load(identifier)
+            if row is None:
+                raise ValueError(f"unknown card: {identifier}")
+            if row.get("claimed_at") and not stale_claim(row["claimed_at"]):
+                continue
+            row["claimed_at"] = paths.utc_now()
+            paths.atomic_write(_path(identifier), json.dumps(row, indent=2) + "\n")
+            reserved.append(identifier)
+    return reserved
+
+
+def release(identifier: str) -> None:
+    if not re.fullmatch(r"[0-9a-f]{12}", identifier):
+        raise ValueError("invalid card ID")
+    with paths.ledger_lock(cards_dir() / "cards"):
+        row = load(identifier)
+        if row is None:
+            raise ValueError(f"unknown card: {identifier}")
+        row["claimed_at"] = None
+        paths.atomic_write(_path(identifier), json.dumps(row, indent=2) + "\n")
 
 
 def add_parser(subparsers: argparse._SubParsersAction[Any]) -> None:

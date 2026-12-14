@@ -10,12 +10,30 @@ ledger location is under `$XDG_DATA_HOME/cognitive-assistant`.
 Start with:
 
 ```sh
-python -m core next
+nix run .#ca-workflow -- plan
 ```
 
-`persona-workflow` runs the cards from `python -m core next` and delegates
-bounded work with the card prompt. The doctor reports stage health and gates
-progression.
+The `persona-workflow` skill runs the PsychoScript driver, delegates its
+independent worker cards, and presents only the questions and final result.
+Run from a writable checkout or set `CA_REPO` to one. Resume with `plan`; the
+current question, worker claims, and message budget survive a new harness
+session.
+
+The driver allows up to seven question/reply exchanges, holding the fifteenth
+message for a handoff or blocker. It batches held-out questions when needed.
+Only a current compile and passing independent validation in both profiles
+produce a `complete` result. If evidence or validation needs more work than
+fits, `blocked` preserves the work already done. A person can elect a fresh
+budget with `ca-workflow restart`.
+
+For manual inspection and maintenance, `python -m core next`, `card`, and
+`doctor` are still available. To run without the flake package, install the
+locked driver dependency with `npm ci --prefix workflow --ignore-scripts` on
+Node 24+, then use `node workflow/cli.mjs plan` with Python on `PATH`.
+Harness adapters that can keep a process open can use `ca-workflow serve`.
+Send one JSON request per line, such as `{"kind":"plan"}`; each response is
+`{"ok":true,"event":...}` or `{"ok":false,"error":"..."}`. The process reuses
+the same Python worker. Dispatch remains a harness capability.
 
 ## Commands
 
@@ -28,6 +46,11 @@ the eligible ledger or profiles change.
 
 Drive the observable workflows with disposable state:
 
+- Driver: after installing its locked dependency, run
+  `python3 -m unittest workflow/test_integration.py -v`. The test supplies
+  scripted worker results through the real CLI, from a blank workspace to a
+  validated artifact. It also exercises duplicate dispatch, replaying an
+  answer receipt, and blocking on corrupt evidence.
 - Fresh checkout: `python -m core next` reports the current card; `doctor
   --stage interview` reports that gate alone.
 - Evidence and situation ledgers: use `evidence template/add/list/check` and

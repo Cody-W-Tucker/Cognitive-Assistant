@@ -106,6 +106,20 @@
               exec python -P -m core "$@"
             '';
           };
+          ca-workflow = pkgs.buildNpmPackage {
+            pname = "ca-workflow";
+            version = "1.0.0";
+            src = ./workflow;
+            nodejs = pkgs.nodejs_24;
+            npmDeps = pkgs.importNpmLock { npmRoot = ./workflow; };
+            npmConfigHook = pkgs.importNpmLock.npmConfigHook;
+            npmFlags = [ "--ignore-scripts" ];
+            dontNpmBuild = true;
+            makeWrapperArgs = [
+              "--set CA_WORKFLOW_CORE ${self}"
+              "--prefix PATH : ${pkgs.python314}/bin"
+            ];
+          };
           default = self.packages.${pkgs.stdenv.hostPlatform.system}.ca;
         }
         // nixpkgs.lib.optionalAttrs (playbookPackages pkgs != { }) {
