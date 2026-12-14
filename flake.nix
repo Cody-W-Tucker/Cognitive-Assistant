@@ -121,6 +121,27 @@
             ];
           };
           default = self.packages.${pkgs.stdenv.hostPlatform.system}.ca;
+          langfuse-opencode = pkgs.buildNpmPackage {
+            pname = "langfuse-opencode";
+            version = "0.7.0";
+            src = ./langfuse;
+            nodejs = pkgs.nodejs_24;
+            npmDeps = pkgs.importNpmLock { npmRoot = ./langfuse; };
+            npmConfigHook = pkgs.importNpmLock.npmConfigHook;
+            npmFlags = [ "--ignore-scripts" ];
+            dontNpmBuild = true;
+            installPhase = ''
+              runHook preInstall
+              mkdir -p "$out/lib/langfuse-opencode"
+              cp -r node_modules/@langfuse/opencode-observability-plugin/dist/. "$out/lib/langfuse-opencode/"
+              cp node_modules/@langfuse/opencode-observability-plugin/package.json "$out/lib/langfuse-opencode/"
+              cp node_modules/@langfuse/opencode-observability-plugin/LICENSE "$out/lib/langfuse-opencode/"
+              cp versions.mjs "$out/lib/langfuse-opencode/"
+              node patch-opencode.mjs "$out/lib/langfuse-opencode"
+              cp "$out/lib/langfuse-opencode/index.js" "$out/lib/langfuse-opencode/index.mjs"
+              runHook postInstall
+            '';
+          };
           langfuse-push = pkgs.writeShellApplication {
             name = "langfuse-push";
             runtimeInputs = [
