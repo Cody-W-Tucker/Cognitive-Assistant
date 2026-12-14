@@ -9,7 +9,6 @@ from typing import Any
 
 from core import paths, skill_engine
 from core.doctor import current_stamp
-from core.skill_engine import extract_frontmatter_value
 
 NAMES = (
     "Clear Purpose", "Defined Scope", "Grounded Claims", "Gaps Acknowledged",
@@ -57,17 +56,8 @@ Verdict logic:
 - REWORK: any FAIL, or compounding WEAK indicating the artifact does not hold together.
 """
 
-def inventory() -> list[dict[str, str]]:
-    result = []
-    for path in skill_engine.iter_skills():
-        content = path.read_text(encoding="utf-8")
-        result.append({"slug": path.parent.name, "group": path.parent.parent.name,
-                       "description": extract_frontmatter_value(content, "description") or "",
-                       "invocation": extract_frontmatter_value(content, "invocation") or "agent"})
-    return result
-
 def skeleton(output: str | None = None) -> Path:
-    data = {"items": [{"item": n, "name": name, "check": "", "satisfied": [], "failed": [], "fix": "", "skills": []} for n, name in enumerate(NAMES, 1)], "skills": inventory()}
+    data = {"items": [{"item": n, "name": name, "check": "", "satisfied": [], "failed": [], "fix": "", "skills": []} for n, name in enumerate(NAMES, 1)], "skills": skill_engine.inventory("description", "invocation")}
     target = Path(output) if output else paths.ca_home() / "alignment-spec-cues.json"
     paths.atomic_write(target, json.dumps(data, indent=2) + "\n")
     print(target)
@@ -75,7 +65,8 @@ def skeleton(output: str | None = None) -> Path:
 
 def build(cues_path: str) -> Path:
     data = json.loads(Path(cues_path).read_text(encoding="utf-8"))
-    skills = {item["slug"] for item in inventory()}
+    inventory = skill_engine.inventory()
+    skills = {item["slug"] for item in inventory}
     items = data.get("items") if isinstance(data, dict) else None
     if not isinstance(items, list) or len(items) != 10:
         raise ValueError("cues must contain all 10 checklist items")
@@ -104,7 +95,7 @@ def build(cues_path: str) -> Path:
             raise ValueError(f"unknown skills: {', '.join(sorted(unknown))}")
         lines.extend([f"\n### {index}. {item['name']}", f"\n**Check:** {item.get('check', '')}", "\n**Satisfied when:**", *[f"- {v}" for v in item["satisfied"]], "\n**Failed when:**", *[f"- {v}" for v in item["failed"]], f"\n**Fix:** {item['fix']}"])
     lines.extend(["\n## Skill coverage", "", "| Skill | " + " | ".join(str(i) for i in range(1, 11)) + " |", "|---|" + "---|" * 10])
-    for skill in inventory():
+    for skill in inventory:
         covered = {str(item["item"]) for item in items if skill["slug"] in item.get("skills", [])}
         lines.append("| " + skill["slug"] + " | " + " | ".join("X" if str(i) in covered else "" for i in range(1, 11)) + " |")
     lines.extend([SPEC_POSTAMBLE.rstrip(), "", current_stamp(), ""])
