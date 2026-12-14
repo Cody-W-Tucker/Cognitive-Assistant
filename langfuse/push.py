@@ -273,6 +273,26 @@ def sync(client: Client, artifact: Artifact, label: str, message: str, dry_run: 
     return "pushed"
 
 
+def require_merged(root: Path) -> None:
+    try:
+        ref = git(root, "symbolic-ref", "refs/remotes/origin/HEAD").strip()
+    except Failure:
+        ref = "refs/remotes/origin/main"
+    default = ref.removeprefix("refs/remotes/origin/")
+    branch = git(root, "rev-parse", "--abbrev-ref", "HEAD").strip()
+    refusal = "refusing to push as production"
+    advice = "use --label dev for experiments"
+    if branch != default:
+        where = "a detached HEAD" if branch == "HEAD" else branch
+        raise Failure(f"{refusal}: the checkout is on {where}, not the default branch {default}; {advice}")
+    try:
+        remote = git(root, "rev-parse", "--verify", f"{ref}^{{commit}}")
+    except Failure as error:
+        raise Failure(f"{refusal}: there is no origin/{default} to compare with; fetch origin, or {advice}") from error
+    if git(root, "rev-parse", "HEAD") != remote:
+        raise Failure(f"{refusal}: {default} differs from origin/{default}; pull the merged commit, or {advice}")
+
+
 def require_committed(root: Path, artifacts: list[Artifact]) -> None:
     changed = set(git(root, "diff", "--name-only", "-z", "HEAD").split("\0"))
     dirty = sorted(changed & {path for artifact in artifacts for path in artifact.sources})
@@ -332,6 +352,7 @@ def main() -> int:
         message = ""
         if not args.dry_run:
             if args.label == "production":
+                require_merged(root)
                 require_committed(root, artifacts)
             message = git(root, "log", "-1", "--format=%h %s").strip()[:500]
         return run(client, artifacts, args.label, message, args.dry_run)
