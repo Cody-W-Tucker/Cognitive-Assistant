@@ -22,7 +22,7 @@ let
       exec ${
         lib.getExe inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.mcp-remote
       } "https://hister.${osConfig.codyos.site.domain}/mcp" \
-        --header "Authorization:''${HISTER_AUTH}" "$@"
+        --header "Authorization:\''${HISTER_AUTH}" "$@"
     '';
   };
 in
