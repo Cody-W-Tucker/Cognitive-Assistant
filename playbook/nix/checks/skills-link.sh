@@ -38,3 +38,14 @@ if [ "$(readlink ".agents/skills/$installed_name")" != "$installed" ]; then
   echo "a harness copy of a different version should not stop the project linking the locked one" >&2
   exit 1
 fi
+
+git init -q -b main "$temp/shared"
+cd "$temp/shared"
+mkdir -p .agents/skills .claude
+ln -s ../.agents/skills .claude/skills
+"$link"
+"$link"
+if [ "$(readlink ".agents/skills/$other_name")" != "$other" ]; then
+  echo "a .claude/skills that links to .agents/skills should still get the skills, on every run" >&2
+  exit 1
+fi

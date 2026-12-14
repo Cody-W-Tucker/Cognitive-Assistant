@@ -8,7 +8,7 @@ mkdir -p "$(dirname "$exclude")"
 touch "$exclude"
 for target in .agents/skills .claude/skills; do
   mkdir -p "$root/$target"
-  find "$root/$target" -maxdepth 1 -type l -name 'playbook-*' -delete
+  find -H "$root/$target" -maxdepth 1 -type l -name 'playbook-*' -delete
   for skill in "${skills[@]}"; do
     name=$(basename "$skill")
     if [ -n "${HOME-}" ] && [ "$(readlink -f "$HOME/$target/$name/SKILL.md" 2>/dev/null)" = "$(readlink -f "${skill%/}/SKILL.md")" ]; then
