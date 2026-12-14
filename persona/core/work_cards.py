@@ -559,7 +559,7 @@ def _stale(path: Path, reference: Path) -> bool:
 def _baseline_copy(name: str, target: Path) -> Path | None:
     """The tested copy of `target` when the active compile run repairs a blind run."""
     root = run_baseline(active_run(name))
-    copy = root / target.relative_to(paths.REPO_ROOT) if root else None
+    copy = root / target.relative_to(paths.PERSONA_ROOT) if root else None
     return copy if copy and copy.is_file() else None
 
 
@@ -603,7 +603,7 @@ def compile_profile_skills(name: str, human_profile: Path) -> dict[str, Any] | N
         template_path = get_profile(name).prompts_dir / "skills_creation_template.md"
         template = template_path.read_text(encoding="utf-8")
         tested = run_baseline(active_run(name))
-        tested_root = tested / root.relative_to(paths.REPO_ROOT) if tested else None
+        tested_root = tested / root.relative_to(paths.PERSONA_ROOT) if tested else None
         if tested_root and tested_root.is_dir():
             method = (
                 f"This is a repair compile. `{tested_root}` holds the blind-tested skills. Revise them rather than "
@@ -638,7 +638,7 @@ def compile_tool_skills(name: str, human_profile: Path) -> dict[str, Any] | None
         template_path = get_profile(name).prompts_dir / "tool_specs_creation_template.md"
         template = template_path.read_text(encoding="utf-8")
         tested = run_baseline(active_run(name))
-        tested_root = tested / root.relative_to(paths.REPO_ROOT) if tested else None
+        tested_root = tested / root.relative_to(paths.PERSONA_ROOT) if tested else None
         prompt = (
             template
             + f"\n\nRead `{human_profile}` and save each tool skill at `{root}/<tool>/SKILL.md`. "

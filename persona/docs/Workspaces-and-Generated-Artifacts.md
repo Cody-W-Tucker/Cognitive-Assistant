@@ -2,6 +2,12 @@
 
 The repository keeps process, workflow, and delivered outputs separate:
 
+Paths recorded in persona ledgers, cards, reviews, and compile runs are relative
+to `persona/`, even when commands run from the checkout root. For example, cite
+`workspaces/interview/data/persona-interview-notes.md`; the file on disk is
+`persona/workspaces/interview/data/persona-interview-notes.md`. `$CA_REPO`
+continues to name the checkout root.
+
 - [`persona/profiles/`](../profiles/README.md) holds committed questionnaires, prompts, and profile intent. See the [existential](../profiles/existential/README.md), [operational](../profiles/operational/README.md), and [alignment](../profiles/alignment/README.md) READMEs.
 - `.agents/skills/` holds the skills that run the process.
 - `persona/workspaces/` holds delivered artifacts and local data:

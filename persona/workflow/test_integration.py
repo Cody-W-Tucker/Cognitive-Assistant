@@ -187,7 +187,7 @@ class WorkflowTest(unittest.TestCase):
                     note = self.repo / "persona/workspaces/interview/data/persona-interview-notes.md"
                     lines = note.read_text().splitlines()
                     start = max(index for index, line in enumerate(lines, 1) if line.startswith("## "))
-                    self.source = f"persona/workspaces/interview/data/persona-interview-notes.md:{start}-{len(lines)}"
+                    self.source = f"workspaces/interview/data/persona-interview-notes.md:{start}-{len(lines)}"
                     before = note.read_bytes()
                     self.driver("reply", payload)
                     self.assertEqual(note.read_bytes(), before)

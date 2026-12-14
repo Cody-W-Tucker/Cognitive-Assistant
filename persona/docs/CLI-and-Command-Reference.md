@@ -38,7 +38,7 @@ Interview commands:
 - `interview skip --source NOTES:A-B --reason "WHY"` marks a notes entry that
   holds nothing to file (a procedural aside), at
   `$CA_HOME/ledger/interview-skips.jsonl`. `NOTES` must be the shared notes,
-  `persona/workspaces/interview/data/persona-interview-notes.md`.
+  `workspaces/interview/data/persona-interview-notes.md` (relative to `persona/`).
 - `interview suggest --root ROOT --reason "WHY" --author AUTHOR` records the
   open situation an evidence subagent thinks the main agent should ask about
   next, at `$CA_HOME/ledger/interview-suggestions.jsonl`. The compose context
@@ -76,7 +76,7 @@ per profile. The driver handles readiness reviews and pauses; a current
 - `evidence template`
 - `evidence add [FILE|-]` accepts one JSON object or a list; stdin is default.
   New records require `author`. Sources in the blind test notes
-  (`persona/workspaces/P/data/blind-test-notes.md`) are rejected: blind test answers
+  (`workspaces/P/data/blind-test-notes.md`, relative to `persona/`) are rejected: blind test answers
   cannot become evidence.
 - `evidence list [--profile P] [--unlinked] [--json]`
 - `evidence show ID`

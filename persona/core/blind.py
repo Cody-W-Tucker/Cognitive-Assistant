@@ -32,7 +32,7 @@ def ledger_path() -> Path:
 
 
 def notes_path(profile: str) -> Path:
-    return paths.REPO_ROOT / "persona" / "workspaces" / profile / "data" / "blind-test-notes.md"
+    return paths.PERSONA_ROOT / "workspaces" / profile / "data" / "blind-test-notes.md"
 
 
 def _notes(profile: str) -> list[str]:
@@ -71,7 +71,7 @@ def artifacts(profile: str) -> list[Path]:
 def artifact_digest(profile: str) -> str:
     digest = hashlib.sha256()
     for path in artifacts(profile):
-        digest.update(str(path).encode())
+        digest.update(str(paths.REPO_ROOT / path.relative_to(paths.PERSONA_ROOT)).encode())
         digest.update(path.read_bytes())
     return digest.hexdigest()[:12]
 
@@ -86,7 +86,7 @@ def snapshot_outputs(profile: str) -> Path:
     if not target.is_dir():
         staging = target.with_name(f".{target.name}.{uuid.uuid4().hex}")
         for path in artifacts(profile):
-            copy = staging / path.relative_to(paths.REPO_ROOT)
+            copy = staging / path.relative_to(paths.PERSONA_ROOT)
             copy.parent.mkdir(parents=True, exist_ok=True)
             copy.write_bytes(path.read_bytes())
         try:

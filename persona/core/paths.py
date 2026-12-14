@@ -25,15 +25,16 @@ REPO_ROOT = (
     .expanduser()
     .resolve()
 )
-PROFILES_DIR = REPO_ROOT / "persona" / "profiles"
+PERSONA_ROOT = REPO_ROOT / "persona"
+PROFILES_DIR = PERSONA_ROOT / "profiles"
 ALIGNMENT_PROMPTS_DIR = PROFILES_DIR / "alignment" / "prompts"
-SKILLS_DIR = REPO_ROOT / "persona" / "workspaces" / "skills"
-ALIGNMENT_ARTIFACTS_DIR = REPO_ROOT / "persona" / "workspaces" / "alignment" / "artifacts"
+SKILLS_DIR = PERSONA_ROOT / "workspaces" / "skills"
+ALIGNMENT_ARTIFACTS_DIR = PERSONA_ROOT / "workspaces" / "alignment" / "artifacts"
 BOOTSTRAP_SOUL_PATH = ALIGNMENT_ARTIFACTS_DIR / "SOUL.md"
 INTERACTION_POSTURE_PATH = ALIGNMENT_ARTIFACTS_DIR / "INTERACTION_POSTURE.md"
 ALIGNMENT_SPEC_PATH = ALIGNMENT_ARTIFACTS_DIR / "alignment_spec.md"
-INTERVIEW_NOTES_SOURCE = "persona/workspaces/interview/data/persona-interview-notes.md"
-INTERVIEW_NOTES_PATH = REPO_ROOT / INTERVIEW_NOTES_SOURCE
+INTERVIEW_NOTES_SOURCE = "workspaces/interview/data/persona-interview-notes.md"
+INTERVIEW_NOTES_PATH = PERSONA_ROOT / INTERVIEW_NOTES_SOURCE
 
 
 def ca_home() -> Path:

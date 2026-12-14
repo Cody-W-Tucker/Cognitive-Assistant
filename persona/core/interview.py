@@ -42,7 +42,7 @@ def _source_bounds(source: str, resolved_notes: Path) -> tuple[int, int] | None:
     if not match:
         return None
     try:
-        if (paths.REPO_ROOT / match[1]).resolve() != resolved_notes:
+        if (paths.PERSONA_ROOT / match[1]).resolve() != resolved_notes:
             return None
     except OSError:
         return None
