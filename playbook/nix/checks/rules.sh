@@ -143,7 +143,7 @@ printf '# a comment\necho hi\n' >script.sh
 printf '{ }\n' >probe.nix
 directive=ast-grep-ignore
 printf 'Never write # %s in code.\n' "$directive" >docs/lint.md
-printf '# %s\n' "$directive" >.agents/skills/demo/SKILL.md
+printf -- '---\nname: demo\ndescription: A demo.\n---\n# %s\n' "$directive" >.agents/skills/demo/SKILL.md
 printf '{ a = 1; /* %s */ }\n' "$directive" >vendored/upstream.nix
 git add .
 output=$(playbook-fit)
@@ -189,3 +189,40 @@ for where in "memory: decision-42" "docs/lint.md:1" "docs/lint.md#lint" "https:/
   playbook-comments verify "$ledger.new" >/dev/null
 done
 playbook-comments show "$ledger.new" | grep -q 'kept    | Nix files carry no comments.'
+
+cd "$TMPDIR"
+git init -q skills
+(
+  cd skills
+  mkdir -p skills/good skills/colon skills/bare skills/untyped
+  printf -- '---\nname: good\ndescription: "Use when: a value holds a colon."\n---\nBody.\n' >skills/good/SKILL.md
+  git add .
+  playbook-lint
+
+  printf -- '---\nname: colon\ndescription: Use when: a value holds a colon.\n---\n' >skills/colon/SKILL.md
+  playbook-lint
+  git add .
+  if output=$(playbook-lint 2>&1); then
+    echo "playbook-lint passed a SKILL.md whose frontmatter is not valid YAML" >&2
+    exit 1
+  fi
+  [[ "$output" == *"skills/colon/SKILL.md:3: the frontmatter is not valid YAML"*"Quote the value"* ]]
+  [[ "$output" != *"skills/good/"* ]]
+  playbook-lint skills/good
+  git rm -qf skills/colon/SKILL.md
+
+  printf 'Body.\n' >skills/bare/SKILL.md
+  printf -- '---\nname: untyped\ndescription: [a list]\n---\n' >skills/untyped/SKILL.md
+  git add .
+  if output=$(playbook-lint 2>&1); then
+    echo "playbook-lint passed a SKILL.md without frontmatter" >&2
+    exit 1
+  fi
+  [[ "$output" == *"skills/bare/SKILL.md:1: this skill has no frontmatter"* ]]
+  [[ "$output" == *"skills/untyped/SKILL.md:1: the frontmatter must be a mapping"* ]]
+  rm -rf .git
+  if playbook-lint 2>/dev/null; then
+    echo "playbook-lint skipped SKILL.md files in a tree without git" >&2
+    exit 1
+  fi
+)
