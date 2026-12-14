@@ -33,20 +33,4 @@ The issue is public, so it carries the problem and not the project.
 - **Why it matters:** what it cost the work, such as a wrong fix, a workaround or lost time.
 - **Version:** the playbook revision this project has locked.
 
-Find the repository and revision in this project's `flake.lock`:
-
-```sh
-jq -r '.nodes[.nodes.root.inputs.playbook] | "\(.original.owner)/\(.original.repo) \(.locked.rev)"' flake.lock
-```
-
-## Send it
-
-Show the person the full title and body, and send only after they agree to that text.
-Search the repository's open issues for the same problem first; if one exists, offer to add this case to it instead.
-
-```sh
-gh issue create --repo <owner>/<repo> --title "<title>" --body-file <file>
-```
-
-Give the person the issue's link.
-If `gh` is missing or not signed in, give them the draft and the repository instead, and stop.
+Follow [the submission procedure](submission.md) to find the version and, only with approval of the exact draft, submit it.
