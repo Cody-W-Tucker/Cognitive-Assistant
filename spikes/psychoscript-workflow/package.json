@@ -1,0 +1,10 @@
+{
+  "name": "ca-psychoscript-workflow-spike",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "psychoscript": "0.20.0"
+  }
+}
