@@ -209,7 +209,7 @@ def serve(_args: argparse.Namespace) -> None:
             with contextlib.redirect_stdout(io.StringIO()):
                 value = request(call.get("method", ""), call["args"])
             response = {"ok": True, "value": value}
-        except (KeyError, OSError, ValueError) as error:
+        except Exception as error:
             response = {"ok": False, "error": str(error)}
         print(json.dumps(response, ensure_ascii=False), flush=True)
 

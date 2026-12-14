@@ -19,7 +19,7 @@ These prompts provide repeatable instructions for cards printed by `python -m co
 | blind-misses.md | Independent diagnosis of scored misses | `{profile}`, `{misses}`, `{run}` |
 | adjustment.md | Generalize representation misses into evidence-backed adjustments | `{profile}`, `{run}`, `{diagnosis}`, `{cases}` |
 | adjustment-review.md | Verify coverage in the compiled artifacts | `{profile}`, `{snapshot}`, `{rules}`, `{targets}` |
-| drafter.md | Draft a compile candidate | `{profile}`, `{draft_prompt}`, `{run_dir}`, `{remaining}`, `{labels}` |
+| drafter.md | Draft a compile candidate | `{profile}`, `{draft_prompt}`, `{target}`, `{remaining}`, `{labels}` |
 | drafter-finish.md | Finish an interrupted compile candidate | `{profile}`, `{draft_prompt}`, `{candidate}` |
 | synthesis.md | Synthesize the human profile | `{profile}`, `{synthesis_prompt}`, `{human_profile}` |
 | alignment-cues.md | Fill alignment cues | `{profile}`, `{cues}` |
