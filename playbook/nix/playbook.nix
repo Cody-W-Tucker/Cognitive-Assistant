@@ -17,7 +17,11 @@ let
       dir = ../skills + "/${name}";
     in
     "${
-      source ([ dir ] ++ lib.optional (builtins.pathExists (dir + "/rules")) ../checks/rules)
+      source (
+        [ dir ]
+        ++ lib.optional (builtins.pathExists (dir + "/rules")) ../checks/rules
+        ++ lib.optional (builtins.pathExists (dir + "/submission.md")) ../submission.md
+      )
     }/skills/${name}"
   );
   lessonFiles = lib.filterAttrs (name: type: type == "regular" && lib.hasSuffix ".json" name) (
