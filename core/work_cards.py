@@ -182,7 +182,7 @@ def _stuck_rows(name: str, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _open_rows(name: str, rows: list[dict[str, Any]]) -> list[tuple[int, dict[str, Any], str]]:
-    waiting = {row["situation"]: _answer_entry(row) is not None for row in rows if row["check"] is None}
+    waiting = {row["situation"]: answer_entry(row) is not None for row in rows if row["check"] is None}
     ranked = []
     for row, value in _states(name):
         if value != "hypothetical" or _stuck(row, rows) or _deferred(row["root"], rows):
