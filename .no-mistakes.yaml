@@ -1,5 +1,5 @@
 commands:
-  lint: nix develop --command nix flake check
+  lint: nix develop --command nix flake check && nix build --no-link ./playbook#checks.x86_64-linux.rules ./playbook#checks.x86_64-linux.skills ./playbook#checks.x86_64-linux.lessons ./playbook#checks.x86_64-linux.lint ./playbook#checks.x86_64-linux.formatting ./playbook#checks.x86_64-linux.project ./playbook#checks.x86_64-linux.harness ./playbook#checks.x86_64-linux.agent-shell ./playbook#checks.x86_64-linux.turn-check ./playbook#checks.x86_64-linux.skills-link ./playbook#checks.x86_64-linux.workarounds ./playbook#checks.x86_64-linux.roots ./playbook#checks.x86_64-linux.docs ./playbook#checks.x86_64-linux.replay ./playbook#checks.x86_64-linux.integrations
 
 test:
   instructions: |
