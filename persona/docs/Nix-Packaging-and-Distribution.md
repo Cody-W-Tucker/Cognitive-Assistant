@@ -7,9 +7,11 @@ The flake provides:
   Python worker packaged together. Run from the writable checkout, or use
   `CA_REPO` to pick the checkout receiving notes and artifacts.
 - `packages.turn-check`: the harness turn check.
+- `packages.langfuse-push`: pushes tracked prompts and skills to Langfuse as new versions (`--list` is offline, `--dry-run` is read-only, `--label dev` is for local experiments).
+- `packages.after-merge`: runs `langfuse-push` from the merged checkout; the playbook `project finish` runs it when the flake exposes it.
 - `lib.artifacts`: shipped skills, compiled alignment artifacts, profiles and
   operational tool specs.
-- `checks`: project checks.
+- `checks`: project checks, including `langfuse`, which verifies artifact discovery and the production push guards.
 - `devShell`: development tools and dependencies.
 
 `lib.artifacts.skills` exposes names, flat skill content and categorized

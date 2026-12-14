@@ -11,7 +11,7 @@ show_help() {
   echo "  ship --intent-file <path>          Submit it with a longer intent written to a file"
   echo "  ship                  Reattach to the branch's run after a wait expires"
   echo "  status [pr]           Show a PR's head, what the local branch lacks, and the finish command"
-  echo "  finish <pr> <sha>     Squash-merge the exact reviewed PR head and print cleanup"
+  echo "  finish <pr> <sha>     Squash-merge the reviewed PR head, run after-merge, print cleanup"
   echo "  pr-workflow <sha>     Print a caller for the pinned shared PR gate"
   echo "  update-workflow <sha> Print a caller for the pinned weekly input update"
   echo "  docs-workflow <sha>   Print a caller that builds and publishes the docs book"

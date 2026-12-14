@@ -1,0 +1,365 @@
+import argparse
+import base64
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+
+SKILL_ROOTS = {
+    ".agents/skills/": "root",
+    "persona/workspaces/skills/": "persona",
+    "playbook/skills/": "playbook",
+}
+ALIGNMENT = "persona/workspaces/alignment/artifacts"
+PROFILES = "persona/profiles"
+TEMPLATES = "playbook/src"
+TIMEOUT = 30
+
+
+class Failure(Exception):
+    pass
+
+
+class Unreachable(Failure):
+    pass
+
+
+@dataclass(frozen=True)
+class Artifact:
+    kind: str
+    name: str
+    layer: str
+    files: dict[str, str]
+    sources: tuple[str, ...]
+
+
+def git(root: Path, *args: str) -> str:
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root), *args],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=TIMEOUT,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise Failure(f"git {args[0]} did not finish in {TIMEOUT} seconds") from error
+    if result.returncode:
+        raise Failure(f"git {args[0]} failed: {result.stderr.strip()}")
+    return result.stdout
+
+
+def tracked_files(root: Path) -> tuple[set[str], set[str]]:
+    regular, links = set(), set()
+    for entry in git(root, "ls-files", "-s", "-z").split("\0"):
+        if entry:
+            meta, path = entry.split("\t", 1)
+            (links if meta.startswith("120000 ") else regular).add(path)
+    return regular, links
+
+
+def read(root: Path, path: str) -> str:
+    try:
+        return (root / path).read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise Failure(f"cannot read {path}: {error}") from error
+
+
+def layer_of(path: str) -> str:
+    top = path.split("/", 1)[0]
+    return top if top in ("persona", "playbook") else "root"
+
+
+def frontmatter_name(path: str, text: str) -> str:
+    lines = text.splitlines()
+    if lines and lines[0] == "---":
+        for line in lines[1:]:
+            if line == "---":
+                break
+            if line.startswith("name:"):
+                name = line.removeprefix("name:").strip().strip("\"'")
+                if name:
+                    return name
+    raise Failure(f"{path}: no frontmatter name")
+
+
+def skill_sources(root: Path, directory: str, regular: set[str], links: set[str]) -> dict[str, str]:
+    prefix = f"{directory}/"
+    files = {path.removeprefix(prefix): path for path in regular if path.startswith(prefix)}
+    top = root.resolve()
+    for link in sorted(path for path in links if path.startswith(prefix)):
+        target = (root / link).resolve()
+        if not target.is_relative_to(top):
+            continue
+        inside = target.relative_to(top).as_posix()
+        name = link.removeprefix(prefix)
+        if inside in regular:
+            files[name] = inside
+        for path in regular:
+            if path.startswith(f"{inside}/"):
+                files[f"{name}/{path.removeprefix(f'{inside}/')}"] = path
+    return dict(sorted(files.items()))
+
+
+def discover_skills(root: Path, regular: set[str], links: set[str]) -> list[Artifact]:
+    found = []
+    for path in sorted(regular):
+        layer = next((layer for base, layer in SKILL_ROOTS.items() if path.startswith(base)), None)
+        if layer and PurePosixPath(path).name == "SKILL.md":
+            directory = str(PurePosixPath(path).parent)
+            sources = skill_sources(root, directory, regular, links)
+            files = {name: read(root, source) for name, source in sources.items()}
+            name = frontmatter_name(path, files["SKILL.md"])
+            found.append(Artifact("skill", name, layer, files, tuple(sources.values())))
+    return found
+
+
+def prompt_name(path: str) -> str | None:
+    parts = PurePosixPath(path)
+    if parts.name == "AGENTS.md":
+        if parts.is_relative_to(TEMPLATES) and ".agents" in parts.parts:
+            return None
+        parent = str(parts.parent)
+        return f"agents/{'root' if parent == '.' else parent}"
+    if parts.suffix != ".md":
+        return None
+    if str(parts.parent) == ALIGNMENT:
+        return f"persona/alignment/{parts.stem}"
+    if parts.is_relative_to(PROFILES) and parts.name != "README.md":
+        return f"persona/prompts/{parts.relative_to(PROFILES).with_suffix('')}"
+    return None
+
+
+def discover(root: Path) -> list[Artifact]:
+    regular, links = tracked_files(root)
+    artifacts = discover_skills(root, regular, links)
+    for path in sorted(regular):
+        name = prompt_name(path)
+        if name:
+            files = {path: read(root, path)}
+            artifacts.append(Artifact("prompt", name, layer_of(path), files, (path,)))
+    seen: set[tuple[str, str]] = set()
+    for artifact in artifacts:
+        key = (artifact.kind, artifact.name)
+        if key in seen:
+            raise Failure(f"duplicate {artifact.kind} name: {artifact.name}")
+        seen.add(key)
+    return sorted(artifacts, key=lambda item: (item.kind, item.name))
+
+
+class Client:
+    def __init__(self) -> None:
+        names = ("LANGFUSE_BASE_URL", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY")
+        missing = [name for name in names if not os.environ.get(name)]
+        if missing:
+            raise Failure(f"set {', '.join(missing)}")
+        base, public, secret = (os.environ[name] for name in names)
+        self.base = base.rstrip("/")
+        self.authorization = "Basic " + base64.b64encode(f"{public}:{secret}".encode()).decode()
+
+    def request(
+        self,
+        method: str,
+        path: str,
+        query: dict[str, str] | None = None,
+        body: dict | None = None,
+        missing_ok: bool = False,
+    ) -> dict | None:
+        url = self.base + path
+        if query:
+            url += "?" + urllib.parse.urlencode(query)
+        request = urllib.request.Request(url, method=method)
+        request.add_header("Authorization", self.authorization)
+        if body is not None:
+            request.data = json.dumps(body).encode()
+            request.add_header("Content-Type", "application/json")
+        try:
+            with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            if error.code == 404 and missing_ok and is_not_found(error):
+                return None
+            raise Failure(f"{method} {path}: HTTP {error.code}") from error
+        except json.JSONDecodeError as error:
+            raise Failure(f"{method} {path}: the response is not JSON") from error
+        except OSError as error:
+            raise Unreachable(f"{method} {path}: {error}") from error
+
+
+def is_not_found(error: urllib.error.HTTPError) -> bool:
+    try:
+        return json.load(error).get("error") == "LangfuseNotFoundError"
+    except (ValueError, AttributeError):
+        return False
+
+
+def segment(name: str) -> str:
+    return urllib.parse.quote(name, safe="")
+
+
+def current(client: Client, path: str, label: str) -> tuple[dict | None, str]:
+    extra = {"resolve": "false"} if "/prompts/" in path else {}
+    for candidate in dict.fromkeys((label, "production")):
+        found = client.request("GET", path, {"label": candidate, **extra}, missing_ok=True)
+        if found is not None:
+            return found, candidate
+    return None, label
+
+
+def sha256(content: str) -> str:
+    return base64.b64encode(hashlib.sha256(content.encode()).digest()).decode()
+
+
+def differs(artifact: Artifact, remote: dict) -> bool:
+    if artifact.kind == "prompt":
+        return remote.get("prompt") != next(iter(artifact.files.values()))
+    local = {path: sha256(content) for path, content in artifact.files.items()}
+    return local != {file["path"]: file["sha256Hash"] for file in remote["files"]}
+
+
+def merged_tags(remote: dict | None, layer: str) -> list[str]:
+    return sorted({layer, *(remote or {}).get("tags", [])})
+
+
+def push_prompt(client: Client, artifact: Artifact, remote: dict | None, label: str, message: str) -> None:
+    client.request(
+        "POST",
+        "/api/public/v2/prompts",
+        body={
+            "type": "text",
+            "name": artifact.name,
+            "prompt": next(iter(artifact.files.values())),
+            "labels": [label],
+            "tags": merged_tags(remote, artifact.layer),
+            "commitMessage": message,
+        },
+    )
+
+
+def push_skill(client: Client, artifact: Artifact, label: str, message: str) -> None:
+    created = client.request(
+        "POST",
+        "/api/public/skills",
+        body={
+            "files": [{"path": path, "content": content} for path, content in artifact.files.items()],
+            "commitMessage": message,
+        },
+    )
+    skill = f"/api/public/skills/{segment(artifact.name)}"
+    client.request("PATCH", skill, body={"tags": merged_tags(created, artifact.layer)})
+    client.request("PATCH", f"{skill}/versions/{created['version']}", body={"labels": [label]})
+
+
+def sync(client: Client, artifact: Artifact, label: str, message: str, dry_run: bool) -> str:
+    base = "/api/public/v2/prompts" if artifact.kind == "prompt" else "/api/public/skills"
+    remote, found = current(client, f"{base}/{segment(artifact.name)}", label)
+    if remote is not None and not differs(artifact, remote):
+        return "unchanged"
+    state = "new" if remote is None else f"changed from {found} v{remote['version']}"
+    if dry_run:
+        print(f"would push {artifact.kind} {artifact.name} ({state})")
+        return "would push"
+    if artifact.kind == "prompt":
+        push_prompt(client, artifact, remote, label, message)
+    else:
+        push_skill(client, artifact, label, message)
+    print(f"pushed {artifact.kind} {artifact.name} ({state})")
+    return "pushed"
+
+
+def require_merged(root: Path) -> None:
+    try:
+        ref = git(root, "symbolic-ref", "refs/remotes/origin/HEAD").strip()
+    except Failure:
+        ref = "refs/remotes/origin/main"
+    default = ref.removeprefix("refs/remotes/origin/")
+    branch = git(root, "rev-parse", "--abbrev-ref", "HEAD").strip()
+    refusal = "refusing to push as production"
+    advice = "use --label dev for experiments"
+    if branch != default:
+        where = "a detached HEAD" if branch == "HEAD" else branch
+        raise Failure(f"{refusal}: the checkout is on {where}, not the default branch {default}; {advice}")
+    try:
+        remote = git(root, "rev-parse", "--verify", f"{ref}^{{commit}}")
+    except Failure as error:
+        raise Failure(f"{refusal}: there is no origin/{default} to compare with; fetch origin, or {advice}") from error
+    if git(root, "rev-parse", "HEAD") != remote:
+        raise Failure(f"{refusal}: {default} differs from origin/{default}; pull the merged commit, or {advice}")
+
+
+def require_committed(root: Path, artifacts: list[Artifact]) -> None:
+    changed = set(git(root, "diff", "--name-only", "-z", "HEAD").split("\0"))
+    dirty = sorted(changed & {path for artifact in artifacts for path in artifact.sources})
+    if dirty:
+        raise Failure(f"commit these before pushing as production, or use --label dev: {', '.join(dirty)}")
+
+
+def run(client: Client, artifacts: list[Artifact], label: str, message: str, dry_run: bool) -> int:
+    counts: dict[str, int] = {}
+    failed = []
+    unavailable = set()
+    for kind, path in (("prompt", "/api/public/v2/prompts"), ("skill", "/api/public/skills")):
+        try:
+            client.request("GET", path, {"limit": "1"})
+        except Unreachable:
+            raise
+        except Failure as error:
+            unavailable.add(kind)
+            hint = " (skill management needs Langfuse 4.73.0 or newer)" if kind == "skill" else ""
+            failed.append(f"the {kind} API is unavailable{hint}: {error}")
+    for artifact in artifacts:
+        if artifact.kind in unavailable:
+            counts["skipped"] = counts.get("skipped", 0) + 1
+            continue
+        try:
+            outcome = sync(client, artifact, label, message, dry_run)
+        except Unreachable:
+            raise
+        except Failure as error:
+            outcome = "failed"
+            failed.append(f"{artifact.kind} {artifact.name}: {error}")
+        counts[outcome] = counts.get(outcome, 0) + 1
+    print(f"label {label}: " + ", ".join(f"{count} {outcome}" for outcome, count in sorted(counts.items())))
+    for failure in failed:
+        print(f"FAILED {failure}", file=sys.stderr)
+    return int(bool(failed))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        prog="langfuse-push",
+        description="Push the checkout's tracked prompts and skills to Langfuse as new versions.",
+    )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--list", action="store_true", help="print the artifacts found; no network")
+    mode.add_argument("--dry-run", action="store_true", help="compare with the server without writing")
+    parser.add_argument("--label", default="production", help="label to compare and assign")
+    args = parser.parse_args()
+    try:
+        root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel").rstrip("\n"))
+        artifacts = discover(root)
+        if args.list:
+            for artifact in artifacts:
+                print(artifact.kind, artifact.name, artifact.layer, ",".join(artifact.sources), sep="\t")
+            return 0
+        client = Client()
+        message = ""
+        if not args.dry_run:
+            if args.label == "production":
+                require_merged(root)
+                require_committed(root, artifacts)
+            message = git(root, "log", "-1", "--format=%h %s").strip()[:500]
+        return run(client, artifacts, args.label, message, args.dry_run)
+    except Failure as error:
+        print(f"langfuse-push: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

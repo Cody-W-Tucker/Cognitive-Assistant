@@ -21,6 +21,7 @@ persona/profiles/     committed prompts, questionnaires, and process material
 persona/workspaces/   delivered artifacts and gitignored local data
 persona/workflow/     workflow driver
 persona/docs/         persona documentation
+langfuse/             Langfuse client: pushes prompt and skill versions after a merge
 checks/               Playbook rules, rule fixtures, and encoding check
 playbook/             the operational layer, moved from dev-templates with its history;
                       its own flake, AGENTS.md and checks govern it until it joins the

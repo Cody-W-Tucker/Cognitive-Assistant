@@ -121,34 +121,67 @@
             ];
           };
           default = self.packages.${pkgs.stdenv.hostPlatform.system}.ca;
+          langfuse-push = pkgs.writeShellApplication {
+            name = "langfuse-push";
+            runtimeInputs = [
+              pkgs.git
+              pkgs.python314
+            ];
+            text = ''exec python -P ${./langfuse/push.py} "$@"'';
+          };
+          after-merge = pkgs.writeShellApplication {
+            name = "after-merge";
+            runtimeInputs = [
+              pkgs.git
+              self.packages.${pkgs.stdenv.hostPlatform.system}.langfuse-push
+            ];
+            text = builtins.readFile ./langfuse/after-merge.sh;
+          };
         }
         // nixpkgs.lib.optionalAttrs (playbookPackages pkgs != { }) {
           turn-check = (playbookPackages pkgs).playbook-turn-check;
         }
       );
 
-      checks = nixpkgs.lib.filterAttrs (_: checks: checks != { }) (
-        forEachSupportedSystem (
-          { pkgs }:
-          let
-            tools = playbookPackages pkgs;
-          in
-          nixpkgs.lib.optionalAttrs (tools != { }) {
-            lint = pkgs.runCommandLocal "playbook-lint-check" {
-              nativeBuildInputs = [
-                tools.playbook-lint
-                (asciiCheck pkgs)
-                (nativeLint pkgs)
-              ];
-            } ''
-              cd ${self}
-              playbook-lint
-              check-ascii
-              check-native-lint
-              touch "$out"
-            '';
-          }
-        )
+      checks = forEachSupportedSystem (
+        { pkgs }:
+        let
+          tools = playbookPackages pkgs;
+        in
+        {
+          langfuse =
+            pkgs.runCommandLocal "langfuse-discovery-check"
+              {
+                nativeBuildInputs = [
+                  pkgs.git
+                  self.packages.${pkgs.stdenv.hostPlatform.system}.langfuse-push
+                ];
+              }
+              ''
+                cp -r ${self} source
+                chmod -R u+w source
+                bash ${./langfuse/check.sh} source
+                touch "$out"
+              '';
+        }
+        // nixpkgs.lib.optionalAttrs (tools != { }) {
+          lint =
+            pkgs.runCommandLocal "playbook-lint-check"
+              {
+                nativeBuildInputs = [
+                  tools.playbook-lint
+                  (asciiCheck pkgs)
+                  (nativeLint pkgs)
+                ];
+              }
+              ''
+                cd ${self}
+                playbook-lint
+                check-ascii
+                check-native-lint
+                touch "$out"
+              '';
+        }
       );
 
       lib = {
