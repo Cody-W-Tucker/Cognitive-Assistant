@@ -23,6 +23,9 @@ The flake provides:
 - `packages.after-merge`: runs `langfuse-push` from the merged checkout; the playbook `project finish` runs it when the flake exposes it.
 - `lib.artifacts`: shipped skills, compiled alignment artifacts, profiles and
   operational tool specs.
+- `lib.harness`: the coding agent Home Manager modules (shared context, skills,
+  hooks, memory and session search). See [Harness configuration](../../harness/STRATEGY.md)
+  for the split between agent settings and system services.
 - `checks`: project checks, including `langfuse`, which verifies artifact discovery and the production push guards.
 - `devShell`: development tools and dependencies.
 
