@@ -171,7 +171,7 @@ def request(method: str, args: dict[str, Any]) -> Any:
             if not session["terminal"]:
                 raise ValueError("restart requires a finished or blocked session")
             pending = session["offer"]
-            _save(path, {**session, "used": 2 if pending else 0, "terminal": None})
+            _save(path, {"used": 2 if pending else 0, "offer": pending, "terminal": None})
             return {"restarted": True}
         if session["terminal"]:
             return session["terminal"]
