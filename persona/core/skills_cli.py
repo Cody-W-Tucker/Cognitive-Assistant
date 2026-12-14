@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import difflib
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -21,10 +20,6 @@ def add_parsers(subparsers: argparse._SubParsersAction[Any]) -> None:
     command = commands.add_parser("review")
     command.add_argument("slug")
     command.set_defaults(func=handle_review)
-    command = commands.add_parser("diff")
-    command.add_argument("slug")
-    command.add_argument("file")
-    command.set_defaults(func=handle_diff)
 
 def metadata(path: Path) -> dict[str, str]:
     content = path.read_text(encoding="utf-8")
@@ -67,11 +62,3 @@ def handle_review(args: argparse.Namespace) -> None:
             print(f"Evidence: {row['id']} {row['claim']} [{row['source']}]")
     if validation_error is not None:
         raise SystemExit(f"Validation: FAIL: {validation_error}")
-
-def handle_diff(args: argparse.Namespace) -> None:
-    path = skill_engine.find_skill(args.slug)
-    if path is None:
-        raise SystemExit(f"skill not found: {args.slug}")
-    proposed = Path(args.file).read_text(encoding="utf-8")
-    skill_engine.validate_skill_document(args.slug, proposed, label="Proposed skill")
-    print("".join(difflib.unified_diff(path.read_text(encoding="utf-8").splitlines(True), proposed.splitlines(True), fromfile=str(path), tofile=args.file)), end="")

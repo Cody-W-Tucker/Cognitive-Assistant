@@ -96,8 +96,8 @@ Drive the observable workflows with disposable state:
   outputs beat the control.
 - Alignment spec: create cues with `alignment-spec skeleton`, then validate and
   render with `alignment-spec build --cues FILE`.
-- Skills: `skill list`, `skill review SLUG`, and `skill diff SLUG FILE` report
-  inventory, linked evidence/situations, and proposed changes.
+- Skills: `skill list` and `skill review SLUG` report inventory and linked
+  evidence/situations.
 - Doctor stamp: `doctor --stamp` reports the compile stamp and health of the
   process gates.
 
