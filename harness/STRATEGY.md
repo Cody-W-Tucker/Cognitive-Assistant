@@ -3,7 +3,7 @@
 Change what a coding agent receives here. The system chooses where to run
 it and supplies the packages, service addresses and secret files. Keep
 machine roles, backups and service provisioning in the system configuration.
-Session data and credentials never belong in this tree.
+Session data and credentials never belong in this tree. Wrappers keep secrets out of process arguments by passing them through the environment or a config file, never expanded into argv.
 
 The root flake exposes Home Manager modules under `lib.harness`. The consumer
 imports its locked playbook Home Manager module and the `playbook` settings
