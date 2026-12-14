@@ -41,7 +41,7 @@ Interview commands:
   `workspaces/interview/data/persona-interview-notes.md`.
 - `interview suggest --root ROOT --reason "WHY" --author AUTHOR` records the
   open situation an evidence subagent thinks the main agent should ask about
-  next, at `$CA_HOME/ledger/interview-suggestions.jsonl`. The question card
+  next, at `$CA_HOME/ledger/interview-suggestions.jsonl`. The compose context
   lists the newest suggestions whose situation is still open and has not been
   predicted since.
 
@@ -162,7 +162,7 @@ verifiers rests on each card carrying its own stable ID.
 
 Predictions and checks are append-only at `$CA_HOME/ledger/predictions.jsonl`.
 A prediction is matched when it was directionally true; learnings appear on
-the next pose, predictor, and compile cards.
+the compose context and the predictor and compass-compile cards.
 
 ## Viability
 
