@@ -1,6 +1,6 @@
 # Overview
 
-Cognitive-Assistant keeps persona-level translations and the evidence behind
+The persona layer keeps persona-level translations and the evidence behind
 them replayable across models. See [persona/STRATEGY.md](../persona/STRATEGY.md) for its purpose.
 
 ## Flow

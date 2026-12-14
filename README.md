@@ -1,7 +1,10 @@
 # Cognitive-Assistant
 
-Cognitive-Assistant preserves the reason behind persona changes so a person's
-guidance survives the next model. See [STRATEGY.md](STRATEGY.md).
+Cognitive-Assistant is the one place everything that shapes how agents work
+is built, shipped and evaluated. See [STRATEGY.md](STRATEGY.md).
+
+Its persona layer preserves the reason behind persona changes so a person's
+guidance survives the next model; see [persona/STRATEGY.md](persona/STRATEGY.md).
 
 ## Run it in a harness
 
