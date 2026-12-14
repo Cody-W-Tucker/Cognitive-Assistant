@@ -1,0 +1,23 @@
+{
+  "id": "no-comments",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to write a comment, keep one, or follow what one says.",
+  "notice": "A comment is an instruction no check verifies. It outlives its reason, the next agent obeys it as a rule, and nobody can tell afterwards that it is what held the code in place.",
+  "do": "Make the code say it through names, types and structure. A reason the project must keep goes where the project records decisions. A workaround gets its cause fixed, or the open problem is recorded there; never in the code.",
+  "origin": "Refactors stopped short at code a comment described as fixed in place, long after the reason was gone, and the agent reported the work done without saying a comment had stopped it. Comments also became where people and agents signed off on workarounds, so later sessions copied the workaround instead of fixing what it covered. People deleted these comments by hand after session after session before the pattern was named.",
+  "retire_when": "Agents in projects without the check stop writing comments that hold code in place or record workarounds, so refactors no longer stall on them.",
+  "signals": 8,
+  "reviewed": "2026-12-02",
+  "mechanism": [
+    "checks/rules/bash/no-comments-bash.yml",
+    "checks/rules/javascript/no-comments-javascript.yml",
+    "checks/rules/nix/no-comments-nix.yml",
+    "checks/rules/tsx/no-comments-tsx.yml",
+    "checks/rules/typescript/no-comments-typescript.yml",
+    "checks/rules/elixir/no-comments-elixir.yml",
+    "checks/rules/go/no-comments-go.yml",
+    "checks/rules/python/no-comments-python.yml",
+    "checks/rules/lua/no-comments-lua.yml"
+  ]
+}

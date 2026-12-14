@@ -1,0 +1,17 @@
+{
+  "id": "docs-from-the-request",
+  "status": "prose",
+  "form": "agent-instruction",
+  "when": "You write or update a project's documentation, alone or in the pipeline's document step.",
+  "notice": "Docs written from the diff restate the code: option values, configuration tables and the reasons for a choice. They drift with every change and tell the person nothing about what they will press, open or run.",
+  "do": "Write each page from the request behind the change, as the user meets the project, one feature per page, and use the diff only to confirm names, keys, commands and addresses.",
+  "origin": "A NixOS configuration keeps an operator manual that its pipeline's document step writes from each change's intent, under a written contract of two tests per sentence, atomic pages and a fixed page shape, with a build that fails on dead links to the repository.",
+  "retire_when": "Agents in projects without the contract write documentation from the user's experience unprompted.",
+  "signals": 1,
+  "reviewed": "2026-12-06",
+  "mechanism": [
+    "starter/docs/AGENTS.md",
+    "starter/no-mistakes-docs.yaml",
+    "starter/docs/source-links.sh"
+  ]
+}

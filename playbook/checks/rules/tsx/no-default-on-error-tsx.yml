@@ -1,0 +1,62 @@
+id: no-default-on-error-tsx
+language: tsx
+severity: error
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/__tests__/**'
+  - '**/*.test.*'
+  - '**/*.spec.*'
+utils:
+  default-field:
+    kind: pair
+    has:
+      field: value
+      any:
+        - kind: 'false'
+        - kind: 'null'
+        - kind: undefined
+        - regex: '^(0|''''|""|undefined)$'
+        - kind: array
+          regex: '^\[\s*\]$'
+        - kind: arrow_function
+          regex: '^\(\s*\)\s*=>\s*\{\s*\}$'
+rule:
+  kind: return_statement
+  any:
+    - has:
+        kind: object
+        has:
+          matches: default-field
+          nthChild:
+            position: n+2
+            ofRule:
+              matches: default-field
+    - has:
+        kind: object
+        has:
+          matches: default-field
+        not:
+          has:
+            kind: pair
+            nthChild:
+              position: 2
+              ofRule:
+                kind: pair
+    - regex: '^return\s+(null|undefined|false|0|''''|""|\[\s*\]|\(\s*\)\s*=>\s*\{\s*\})\s*;?$'
+  inside:
+    kind: catch_clause
+    stopBy:
+      any:
+        - kind: catch_clause
+        - kind: function_declaration
+        - kind: arrow_function
+        - kind: function_expression
+        - kind: method_definition
+message: >-
+  This handler hides the failure: the caller carries on as if the call
+  worked and the real cause surfaces later somewhere unrelated. Let the
+  error propagate, or raise, throw or return something the caller has to
+  deal with.
+metadata:
+  lesson: no-swallowed-errors

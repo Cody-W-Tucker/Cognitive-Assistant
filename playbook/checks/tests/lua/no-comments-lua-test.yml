@@ -1,0 +1,19 @@
+id: no-comments-lua
+valid:
+  - |
+    #!/usr/bin/env lua
+    print(1)
+  - |
+    ---@param line string
+    local function parse(line) return line end
+  - |
+    print("a -- b")
+invalid:
+  - |
+    -- explains the next line
+    print(1)
+  - |
+    print(1) -- trailing note
+  - |
+    --[[ block note ]]
+    print(1)

@@ -1,0 +1,15 @@
+{
+  "id": "update-breakage-report",
+  "status": "extracted",
+  "form": "check",
+  "when": "A scheduled update of a project's dependencies fails its check.",
+  "notice": "An update that fails silently, or reports only a red run, sends a person or agent to rerun the update and dig through logs just to learn which inputs moved and which builds broke.",
+  "do": "Run the project's own check on the updated lock, and open the update anyway as a draft that names the updated inputs, the failed builds and the end of the log.",
+  "origin": "A NixOS configuration updated its flake inputs weekly; about fourteen of its commits in three months were updates and repairs after an update broke a host build, and its update job reported a failure only as a red run with no pull request.",
+  "retire_when": "Updates in projects without the workflow are diagnosed from the first report without rerunning them.",
+  "signals": 14,
+  "reviewed": "2026-12-06",
+  "mechanism": [
+    ".github/workflows/update-inputs.yml"
+  ]
+}

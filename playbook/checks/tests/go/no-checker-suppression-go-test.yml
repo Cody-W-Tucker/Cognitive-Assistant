@@ -1,0 +1,26 @@
+id: no-checker-suppression-go
+valid:
+  - |
+    //go:generate stringer -type=Kind
+    package main
+  - |
+    package main
+    
+    var s = "//nolint"
+invalid:
+  - |
+    package main
+    
+    var x = 1 //nolint
+  - |
+    package main
+    
+    var x = 1 //nolint:unused
+  - |
+    package main
+    
+    //lint:ignore SA1019 legacy
+    var x = 1
+  - |
+    //lint:file-ignore U1000 generated
+    package main

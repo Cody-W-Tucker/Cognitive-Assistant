@@ -1,0 +1,1 @@
+../starter/docs/mermaid-init.js

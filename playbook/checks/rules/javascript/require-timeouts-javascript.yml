@@ -1,0 +1,109 @@
+id: require-timeouts-javascript
+language: javascript
+severity: hint
+utils:
+  bounded-options:
+    kind: object
+    has:
+      any:
+        - kind: pair
+          has:
+            field: key
+            regex: ^(['"])?timeout(['"])?$
+          not:
+            has:
+              field: value
+              regex: ^(0|undefined|null|false|true|NaN|Infinity|-.*|['"`].*)
+        - kind: shorthand_property_identifier
+          regex: ^timeout$
+rule:
+  kind: call_expression
+  any:
+    - all:
+        - has:
+            field: function
+            any:
+              - regex: '^(execFile|execFileSync|execFileAsync)$'
+              - kind: member_expression
+                regex: '\.execFile(Sync|Async)?$'
+        - inside:
+            kind: program
+            stopBy: end
+            has:
+              any:
+                - kind: import_statement
+                  regex: '\bexecFile(Sync)?\b'
+                  has:
+                    field: source
+                    regex: ^['"](node:)?child_process['"]$
+                - kind: import_statement
+                  regex: '\*\s*as\b'
+                  has:
+                    field: source
+                    regex: ^['"](node:)?child_process['"]$
+                - kind: lexical_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: value
+                      regex: ^require\(['"](node:)?child_process['"]\)$
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: value
+                      regex: ^require\(['"](node:)?child_process['"]\)$
+        - not:
+            has:
+              field: arguments
+              has:
+                matches: bounded-options
+    - all:
+        - has:
+            field: function
+            pattern: $EF
+        - inside:
+            kind: program
+            stopBy: end
+            has:
+              any:
+                - kind: import_statement
+                  all:
+                    - pattern: 'import { $NAME as $EF, $$$ } from $SRC'
+                    - regex: \bexecFile(Sync)?\s+as\b
+                    - regex: \bfrom\s+['"](node:)?child_process['"]
+                - kind: import_statement
+                  all:
+                    - pattern: 'import { $$$, $NAME as $EF } from $SRC'
+                    - regex: \bexecFile(Sync)?\s+as\b
+                    - regex: \bfrom\s+['"](node:)?child_process['"]
+                - kind: lexical_declaration
+                  all:
+                    - pattern: 'const { $NAME: $EF, $$$ } = require($SRC)'
+                    - regex: \bexecFile(Sync)?\s*:\s
+                    - regex: \brequire\(['"](node:)?child_process['"]\)
+                - kind: lexical_declaration
+                  all:
+                    - pattern: 'const { $$$, $NAME: $EF } = require($SRC)'
+                    - regex: \bexecFile(Sync)?\s*:\s
+                    - regex: \brequire\(['"](node:)?child_process['"]\)
+                - kind: variable_declaration
+                  all:
+                    - pattern: 'var { $NAME: $EF, $$$ } = require($SRC)'
+                    - regex: \bexecFile(Sync)?\s*:\s
+                    - regex: \brequire\(['"](node:)?child_process['"]\)
+                - kind: variable_declaration
+                  all:
+                    - pattern: 'var { $$$, $NAME: $EF } = require($SRC)'
+                    - regex: \bexecFile(Sync)?\s*:\s
+                    - regex: \brequire\(['"](node:)?child_process['"]\)
+        - not:
+            has:
+              field: arguments
+              has:
+                matches: bounded-options
+message: >-
+  A stuck child can hang the caller indefinitely. Set a positive timeout
+  in milliseconds in the options and handle expiry at the call boundary.
+metadata:
+  lesson: require-timeouts

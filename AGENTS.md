@@ -23,6 +23,9 @@ workspaces/<name>/    delivered artifacts and gitignored local data
 workspaces/skills/    shipped skills; workflow/ holds shipped skills only
 workspaces/alignment/ delivered SOUL, interaction posture, alignment spec
 checks/               Playbook rules, rule fixtures, and encoding check
+playbook/             the operational layer, moved from dev-templates with its history;
+                      its own flake, AGENTS.md and checks govern it until it joins the
+                      root flake
 ```
 
 Two profiles are registered: `existential` and `operational`.

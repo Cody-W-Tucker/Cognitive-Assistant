@@ -1,0 +1,35 @@
+id: tests-must-assert-python
+language: python
+severity: hint
+rule:
+  kind: function_definition
+  all:
+    - has:
+        field: name
+        regex: '^test_'
+    - not:
+        inside:
+          stopBy: end
+          kind: function_definition
+    - not:
+        has:
+          stopBy: end
+          any:
+            - kind: assert_statement
+            - kind: attribute
+              has:
+                field: attribute
+                regex: '^assert[A-Z_]'
+            - kind: call
+              has:
+                field: function
+                regex: '(^|\.)_*(assert|check|verify|expect|test_)\w*$|(^|\.)fail$|^pytest\.(raises|warns|deprecated_call)$'
+message: >-
+  A test that asserts nothing passes whenever the code does not crash, so
+  it reports a behaviour as proven when nothing was checked. Assert the
+  result or effect the test is named for, or delete the test.
+metadata:
+  lesson: tests-must-assert
+files:
+  - "**/test_*.py"
+  - "**/*_test.py"

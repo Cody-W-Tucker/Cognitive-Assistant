@@ -1,0 +1,29 @@
+id: no-stub-function-javascript
+valid:
+  - |
+    function f() { return 0; }
+  - |
+    function f() { g(); return null; }
+  - |
+    const f = () => null;
+  - |
+    items.forEach(() => {});
+  - |
+    class A { constructor() {} }
+  - |
+    const f = () => { return false; };
+  - |
+    const o = { onClose: () => {} };
+invalid:
+  - |
+    function f() {}
+  - |
+    export function f(a) {
+      // todo
+    }
+  - |
+    function f() { return; }
+  - |
+    const f = () => { return null; };
+  - |
+    export const f = async function () { return undefined };

@@ -1,0 +1,28 @@
+id: no-comments-elixir
+valid:
+  - |
+    #!/usr/bin/env elixir
+    IO.puts(1)
+  - |
+    # credo:disable-for-next-line Credo.Check.Warning.IoInspect
+    IO.inspect(x)
+  - |
+    # credo:disable-for-this-file
+    defmodule A do
+    end
+  - |
+    defmodule A do
+      @moduledoc "Docs # here"
+    end
+  - |
+    x = "a #{b} c"
+invalid:
+  - |
+    # note
+    x = 1
+  - |
+    x = 1 # trailing
+  - |
+    defmodule A do
+      # inside
+    end

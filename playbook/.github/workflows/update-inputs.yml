@@ -1,0 +1,108 @@
+name: Update flake inputs
+on:
+  workflow_call:
+    inputs:
+      check:
+        description: Command that proves the updated lock, run from the repository root
+        type: string
+        default: nix flake check --print-build-logs
+      branch:
+        description: Branch the update pull request is opened from
+        type: string
+        default: update/flake-lock
+    secrets:
+      nix-access-tokens:
+        description: Value for Nix's access-tokens setting, such as github.com=TOKEN, for private flake inputs
+        required: false
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  update:
+    name: Update flake inputs
+    runs-on: ubuntu-latest
+    env:
+      HAS_TOKENS: ${{ secrets.nix-access-tokens != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: DeterminateSystems/determinate-nix-action@v3
+      - name: Configure access to private inputs
+        if: env.HAS_TOKENS == 'true'
+        env:
+          TOKENS: ${{ secrets.nix-access-tokens }}
+        run: |
+          mkdir -p ~/.config/nix
+          printf 'access-tokens = %s\n' "$TOKENS" >>~/.config/nix/nix.conf
+      - name: Update inputs
+        id: update
+        run: |
+          nix flake update 2>&1 | tee "$RUNNER_TEMP/update.log"
+          if [ -z "$(git status --porcelain -- flake.lock)" ]; then
+            echo changed=false >>"$GITHUB_OUTPUT"
+          else
+            echo changed=true >>"$GITHUB_OUTPUT"
+          fi
+      - name: Check the updated lock
+        id: check
+        if: steps.update.outputs.changed == 'true'
+        continue-on-error: true
+        env:
+          CHECK: ${{ inputs.check }}
+        run: bash -c "$CHECK" 2>&1 | tee "$RUNNER_TEMP/check.log"
+      - name: Describe the update
+        if: steps.update.outputs.changed == 'true'
+        env:
+          OUTCOME: ${{ steps.check.outcome }}
+          CHECK: ${{ inputs.check }}
+        run: |
+          body=$RUNNER_TEMP/body.md
+          {
+            echo "Automated update of flake inputs."
+            echo
+            echo "Updated inputs:"
+            echo
+            { grep -A2 "^• \(Updated\|Added\) input" "$RUNNER_TEMP/update.log" || true; } | grep -v '^--$' | sed 's/^/    /' || true
+            echo
+            if [ "$OUTCOME" = success ]; then
+              echo "\`$CHECK\` passed on the updated lock."
+            else
+              echo "\`$CHECK\` failed on the updated lock, so this pull request is a draft."
+              broken=$(grep -oE "Cannot build '/nix/store/[^']+'|builder for '/nix/store/[^']+' failed" "$RUNNER_TEMP/check.log" |
+                grep -oE "/nix/store/[a-z0-9]{32}-[^']+" | sed -E 's#/nix/store/[a-z0-9]{32}-##; s#\.drv$##' | sort -u || true)
+              if [ -n "$broken" ]; then
+                echo
+                echo "Builds that failed:"
+                echo
+                while IFS= read -r name; do
+                  echo "- $name"
+                done <<<"$broken"
+              fi
+              echo
+              echo "Last lines of the check:"
+              echo
+              echo '```'
+              tail -n 60 "$RUNNER_TEMP/check.log"
+              echo '```'
+            fi
+          } >"$body"
+      - name: Open the pull request
+        if: steps.update.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: "chore(flake): update inputs"
+          title: "chore(flake): update inputs"
+          body-path: ${{ runner.temp }}/body.md
+          branch: ${{ inputs.branch }}
+          delete-branch: true
+          draft: ${{ steps.check.outcome != 'success' }}
+          labels: |
+            dependencies
+            automated
+            nix
+      - name: Fail when the check failed
+        if: steps.check.outcome == 'failure'
+        run: |
+          echo "The updated lock fails its check; the draft pull request lists what broke." >&2
+          exit 1

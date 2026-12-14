@@ -1,0 +1,44 @@
+id: no-stub-function-typescript
+language: typescript
+severity: hint
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/__tests__/**'
+  - '**/*.test.*'
+  - '**/*.spec.*'
+utils:
+  stub-body:
+    kind: statement_block
+    not:
+      has:
+        not:
+          any:
+            - kind: comment
+            - regex: '^[{}]$'
+            - kind: return_statement
+              regex: '^return(\s+(null|undefined))?\s*;?$'
+rule:
+  any:
+    - kind: function_declaration
+      has:
+        field: body
+        matches: stub-body
+    - kind: variable_declarator
+      has:
+        field: value
+        any:
+          - kind: arrow_function
+          - kind: function_expression
+        has:
+          field: body
+          matches: stub-body
+  not:
+    follows:
+      kind: decorator
+message: >-
+  This code does nothing, yet its name and callers say it does, so readers
+  build on behaviour that is not there. Delete it with its call sites, or
+  write the behaviour it promises.
+metadata:
+  lesson: no-placeholder-stubs

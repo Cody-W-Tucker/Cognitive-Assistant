@@ -1,0 +1,83 @@
+id: no-noop-function-python
+language: python
+severity: hint
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/test_*.py'
+  - '**/*_test.py'
+utils:
+  log-call:
+    kind: expression_statement
+    has:
+      kind: call
+      has:
+        field: function
+        regex: '^(print|(log|logger|logging)\.\w+)$'
+  trivial:
+    any:
+      - kind: pass_statement
+      - kind: return_statement
+        regex: '^return(\s+None)?$'
+      - matches: log-call
+      - matches: trivial-if
+  trivial-block:
+    kind: block
+    not:
+      has:
+        not:
+          any:
+            - kind: comment
+            - matches: trivial
+  trivial-if:
+    kind: if_statement
+    has:
+      field: consequence
+      matches: trivial-block
+    not:
+      has:
+        any:
+          - kind: elif_clause
+          - kind: else_clause
+        not:
+          has:
+            matches: trivial-block
+  docstring:
+    kind: expression_statement
+    has:
+      kind: string
+    nthChild:
+      position: 1
+      ofRule:
+        not:
+          kind: comment
+rule:
+  kind: function_definition
+  not:
+    any:
+      - inside:
+          kind: decorated_definition
+      - has:
+          field: name
+          regex: '^(__\w+__|_?(print|render|show)_\w+)$'
+  has:
+    field: body
+    has:
+      matches: trivial
+      nthChild:
+        position: n+3
+        ofRule:
+          matches: trivial
+    not:
+      has:
+        not:
+          any:
+            - kind: comment
+            - matches: docstring
+            - matches: trivial
+message: >-
+  This code does nothing, yet its name and callers say it does, so readers
+  build on behaviour that is not there. Delete it with its call sites, or
+  write the behaviour it promises.
+metadata:
+  lesson: no-placeholder-stubs

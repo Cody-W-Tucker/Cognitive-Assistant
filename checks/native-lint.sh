@@ -3,9 +3,9 @@ set -euo pipefail
 
 if root=$(git rev-parse --show-toplevel 2>/dev/null); then
   cd "$root"
-  shell_files=(git ls-files -z --cached --others --exclude-standard -- '*.sh' '*.bash')
+  shell_files=(git ls-files -z --cached --others --exclude-standard -- '*.sh' '*.bash' ':!:playbook/**')
 else
-  shell_files=(find . -type f '(' -name '*.sh' -o -name '*.bash' ')' -print0)
+  shell_files=(find . -path ./playbook -prune -o -type f '(' -name '*.sh' -o -name '*.bash' ')' -print0)
 fi
 
 check_shell() {

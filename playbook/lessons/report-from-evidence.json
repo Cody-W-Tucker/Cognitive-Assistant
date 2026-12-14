@@ -1,0 +1,16 @@
+{
+  "id": "report-from-evidence",
+  "status": "prose",
+  "form": "agent-instruction",
+  "when": "You are about to tell the person a change is done, summarize it, commit it, or say a check passed.",
+  "notice": "A report built from memory, a diff stat or a truncated log claims more than the work shows: a criterion goes unchecked, a changed file goes unnamed, or a failing check reads as passed because head or tail cut off its status.",
+  "do": "Check each requested criterion against evidence opened in this session, read the full diff of every changed path, and report a check only from its exit status and output, never from a piped or pending run.",
+  "origin": "A NixOS configuration carries these as three standing rules in its agent instructions, against reports that summarize from --stat, hide a failing exit status behind tail, or call a pending check passed.",
+  "retire_when": "Agents in projects without these lines report from full diffs and exit statuses unprompted.",
+  "signals": 3,
+  "reviewed": "2026-12-06",
+  "mechanism": [
+    "src/astro/AGENTS.md",
+    "src/nixos-vps/AGENTS.md"
+  ]
+}

@@ -1,0 +1,50 @@
+id: no-dead-function-python
+valid:
+  - |
+    def f():
+        ...
+  - |
+    def f():
+        """Contract."""
+        ...
+  - |
+    def f():
+        """Only a docstring."""
+  - |
+    @abstractmethod
+    def f():
+        pass
+  - |
+    class A:
+        @property
+        def x(self):
+            return None
+  - |
+    def f():
+        return 0
+  - |
+    def f():
+        g()
+        return None
+  - |
+    class E(Exception):
+        pass
+invalid:
+  - |
+    def f():
+        pass
+  - |
+    def f():
+        return
+  - |
+    async def f():
+        return None
+  - |
+    class A:
+        def hook(self):
+            """Does the thing."""
+            pass
+  - |
+    def f(x):
+        # later
+        return None

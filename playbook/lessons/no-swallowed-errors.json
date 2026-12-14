@@ -1,0 +1,21 @@
+{
+  "id": "no-swallowed-errors",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to write an error handler that only logs the failure, or returns default values, and carries on.",
+  "notice": "Logging is not handling: the caller carries on as if the call worked, and the real cause surfaces later somewhere unrelated, while the log line is read by nobody. Empty handlers are left to each language's own linter; this lesson covers the ones that look handled.",
+  "do": "Let the error propagate. Where it must be handled here, return or raise something the caller has to deal with, or show the failure to the user. A loop that handles items one at a time is the exception: when the try is the loop body, logging the failed item and moving to the next is how it handles the failure.",
+  "origin": "Cleanup scans of agent-written projects kept finding handlers that log and continue; across 12 agent-written repositories the rules find 37 such handlers in 5 of them and 6 handlers returning default values.",
+  "retire_when": "Agents propagate or surface failures instead of logging them, so the rule stops firing in agent turns.",
+  "signals": 1,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/javascript/no-default-on-error-javascript.yml",
+    "checks/rules/javascript/no-swallowed-errors-javascript.yml",
+    "checks/rules/python/no-swallowed-errors-python.yml",
+    "checks/rules/tsx/no-default-on-error-tsx.yml",
+    "checks/rules/tsx/no-swallowed-errors-tsx.yml",
+    "checks/rules/typescript/no-default-on-error-typescript.yml",
+    "checks/rules/typescript/no-swallowed-errors-typescript.yml"
+  ]
+}

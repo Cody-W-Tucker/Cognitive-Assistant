@@ -1,5 +1,5 @@
 commands:
-  lint: nix develop --command nix flake check
+  lint: nix develop --command nix flake check && sys=$(nix eval --impure --raw --expr builtins.currentSystem) && nix build --no-link ./playbook#checks.$sys.rules ./playbook#checks.$sys.skills ./playbook#checks.$sys.lessons ./playbook#checks.$sys.lint ./playbook#checks.$sys.formatting ./playbook#checks.$sys.project ./playbook#checks.$sys.harness ./playbook#checks.$sys.agent-shell ./playbook#checks.$sys.turn-check ./playbook#checks.$sys.skills-link ./playbook#checks.$sys.workarounds ./playbook#checks.$sys.roots ./playbook#checks.$sys.docs ./playbook#checks.$sys.replay ./playbook#checks.$sys.integrations
 
 test:
   instructions: |

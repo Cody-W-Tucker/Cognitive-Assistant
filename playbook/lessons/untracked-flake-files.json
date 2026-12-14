@@ -1,0 +1,15 @@
+{
+  "id": "untracked-flake-files",
+  "status": "extracted",
+  "form": "check",
+  "when": "You add a file to a flake project and build, evaluate or check it.",
+  "notice": "A flake reads only files git tracks. A new file nobody added is invisible to every nix build, eval and flake check, which then pass or fail against the tree without it while the agent believes the file is in.",
+  "do": "git add each new file that belongs to the project before relying on any nix command, and delete or ignore the rest.",
+  "origin": "A NixOS configuration's end-of-turn check lists new .nix files git does not track, because no host evaluation can see a module an agent wrote but never added. The same failure stopped a package build in this repository, where Nix reported a script as not tracked by Git.",
+  "retire_when": "Nix flakes read untracked files, or agents stop leaving new files untracked at the end of a turn.",
+  "signals": 2,
+  "reviewed": "2026-12-05",
+  "mechanism": [
+    "scripts/turn-check.sh"
+  ]
+}

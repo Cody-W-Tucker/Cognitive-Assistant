@@ -1,0 +1,19 @@
+{
+  "id": "no-placeholder-stubs",
+  "status": "new",
+  "form": "check",
+  "when": "You are about to leave a function that only passes, returns nothing or returns null, to get past a step.",
+  "notice": "A placeholder looks finished: the name and callers promise behaviour that is not there, the work is reported done, and nothing fails until a user meets it.",
+  "do": "Write the behaviour, or remove the function and its callers and say the step is not done.",
+  "origin": "Agents stub functions to get past a step and report the work finished. Committed code shows little of it (1 hit across 12 agent-written repositories), because it is usually caught before a commit, so the rule ships as a hint while replayed agent sessions decide whether it earns an error.",
+  "retire_when": "Replayed agent sessions show agents rarely write placeholders, or the hint never fires over two evaluation windows.",
+  "signals": 1,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/javascript/no-stub-function-javascript.yml",
+    "checks/rules/python/no-dead-function-python.yml",
+    "checks/rules/python/no-noop-function-python.yml",
+    "checks/rules/tsx/no-stub-function-tsx.yml",
+    "checks/rules/typescript/no-stub-function-typescript.yml"
+  ]
+}

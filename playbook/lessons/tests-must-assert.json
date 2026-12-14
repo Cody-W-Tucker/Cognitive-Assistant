@@ -1,0 +1,15 @@
+{
+  "id": "tests-must-assert",
+  "status": "new",
+  "form": "check",
+  "when": "You are about to write a test function.",
+  "notice": "A test without an assertion passes whatever the code does, so it reports a behaviour as proven when nothing was checked.",
+  "do": "Assert the outcome the user relies on, or delete the test.",
+  "origin": "Agents write tests that only call code so the suite looks green; committed code shows 2 in 12 agent-written repositories, so the rule ships as a hint while replayed agent sessions decide whether it earns an error.",
+  "retire_when": "Replayed agent sessions show agents rarely write assertion-free tests, or the hint never fires over two evaluation windows.",
+  "signals": 1,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/python/tests-must-assert-python.yml"
+  ]
+}

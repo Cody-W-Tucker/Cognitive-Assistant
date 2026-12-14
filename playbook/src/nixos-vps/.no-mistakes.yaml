@@ -1,0 +1,19 @@
+commands:
+  lint: nix flake check
+  format: nix run nixpkgs#nixfmt -- $(git ls-files '*.nix')
+
+review:
+  path_instructions:
+    - path: "**/*.nix"
+      instructions: |
+        Run `nix develop --command playbook-roots added`. Raise every root and every need it lists as its own ask-user finding: only the person knows who relies on a root and why. Ask whether to declare a need for it; never declare, rename or delete a need yourself.
+    - path: flake.lock
+      instructions: |
+        Run `nix develop --command playbook-roots added`. Raise every root and every need it lists as its own ask-user finding: only the person knows who relies on a root and why. Ask whether to declare a need for it; never declare, rename or delete a need yourself.
+
+test:
+  prepare: true
+  instructions: |
+    Build every changed host with `nix build --no-link .#nixosConfigurations.<name>.config.system.build.toplevel`.
+    Never run vps-deploy; deploying changes a live server and waits for the person.
+    Report what was built and what still needs a one-time try on the server.

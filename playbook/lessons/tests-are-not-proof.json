@@ -1,0 +1,22 @@
+{
+  "id": "tests-are-not-proof",
+  "status": "prose",
+  "form": "skill",
+  "when": "You are about to write a test to prove a change, keep one, or read a passing suite as a sign the change is right.",
+  "notice": "A passing test freezes the behaviour of the day it was written and is read as proof the user's experience is right. It outlives its reason, stalls refactors like a comment, and says nothing about what the user meets.",
+  "do": "Prove the change by driving the scenario its user meets, in a virtual machine, a browser or a sample run, and record the run as the evidence. Write a test only as a workaround's probe, which fails the day the upstream breakage stops reproducing.",
+  "origin": "A bootstrap moved what comments guarded into boundary tests for behaviour that already worked, adding hundreds of lines that proved nothing new about the system and would have to be rewritten with the code. The person pushed back: tests had been taken as proof the experience was right just because they ran.",
+  "retire_when": "Agents in projects without the guidance stop answering a change with a new test suite and prove it by driving the user's path instead.",
+  "signals": 1,
+  "reviewed": "2026-12-10",
+  "mechanism": [
+    "skills/playbook-bootstrap/references/tests.md",
+    "skills/playbook-verify/SKILL.md",
+    "skills/playbook-workarounds/SKILL.md",
+    "nix/workarounds.nix",
+    "skills/playbook-verify/references/models.md",
+    "checks/rules/javascript/no-frozen-tear-tests-javascript.yml",
+    "checks/rules/tsx/no-frozen-tear-tests-tsx.yml",
+    "checks/rules/typescript/no-frozen-tear-tests-typescript.yml"
+  ]
+}

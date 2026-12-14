@@ -1,0 +1,20 @@
+{
+  "id": "langfuse",
+  "status": "trial",
+  "serves": "Evaluate: query a project's harness traces for the corrections, failures and costs behind its lessons, instead of reading session stores alone.",
+  "holds": "The observed record no program in the project writes: generations, tool calls, retries and failures with their timing, held in the person's LangFuse deployment.",
+  "offer": "This project runs coding agents. langfuse keeps their traces in the person's LangFuse deployment, and its skill lets the agent query them: what a turn cost, which tools failed, and where the same correction kept being given.",
+  "applies": {
+    "file": "flake.lock",
+    "jq": "(.nodes // {}) | has(\"playbook\")"
+  },
+  "package": "langfuse",
+  "program": "langfuse",
+  "skill": "langfuse",
+  "usage": ["api", "observations", "list"],
+  "setup": "Start a new session, load the langfuse skill, and confirm LANGFUSE_BASE_URL and the project keys are in the environment; keys never go in a file. Make sure the harness sends traces (the OpenCode or Claude observability plugin for LangFuse), then verify with langfuse api health get and one observations list that a recent turn is there. Say which tracing source Evaluate can now use.",
+  "settle_when": "A project has run Evaluate with LangFuse traces for a few weeks and the traces changed what Evaluate found or what was optimized, such as a repeated tool failure removed or a costly prompt cut, or showed they only repeated what session stores already showed; settle it with what that showed about where it applies, or retire it.",
+  "retire_when": "Its skill only repeats the docs, the query path needs keys agents should not hold, or traces add nothing the session stores do not already give Evaluate.",
+  "origin": "A spike found coding-agent generations and tool calls, errors included, already arriving in a LangFuse deployment, while Evaluate could only name a tracing host to look for and had no packaged way to query it.",
+  "reviewed": "2026-12-10"
+}

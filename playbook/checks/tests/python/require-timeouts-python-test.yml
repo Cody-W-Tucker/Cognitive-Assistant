@@ -1,0 +1,52 @@
+id: require-timeouts-python
+valid:
+  - |
+    subprocess.run(cmd, timeout=30)
+  - |
+    subprocess.check_output(
+        cmd,
+        timeout=LIMIT,
+    )
+  - |
+    subprocess.run(cmd, **options)
+  - |
+    subprocess.Popen(cmd)
+  - |
+    subprocess.Popen(cmd).wait(timeout=30)
+  - |
+    proc = make_proc()
+    proc.wait()
+  - |
+    threading.Event().wait()
+  - |
+    async def f():
+        await cond.wait()
+  - |
+    proc.wait(timeout=30)
+  - |
+    proc.communicate(timeout=LIMIT)
+  - |
+    session.get(url)
+  - |
+    runner.run(cmd)
+invalid:
+  - |
+    subprocess.run(cmd, check=True)
+  - |
+    subprocess.call(cmd)
+  - |
+    subprocess.check_call([
+        'git',
+    ])
+  - |
+    subprocess.check_output(cmd, text=True)
+  - |
+    subprocess.run(wrap(cmd, timeout=3))
+  - |
+    subprocess.Popen(cmd).wait()
+  - |
+    subprocess.Popen(cmd).communicate()
+  - |
+    subprocess.Popen(
+        cmd,
+    ).wait()

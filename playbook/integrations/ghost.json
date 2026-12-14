@@ -1,0 +1,22 @@
+{
+  "id": "ghost",
+  "status": "trial",
+  "serves": "Extract: only what needs judgment stays prose, such as a way of speaking, loaded only where it applies.",
+  "holds": "Brand judgment no program decides: the voice the project speaks in, its visual stance, and what it does in particular situations.",
+  "offer": "This project ships a website. ghost keeps its brand and voice decisions in .ghost/ as guidance the agent gathers and pulls only when a task needs it, so those lessons leave AGENTS.md without being lost.",
+  "applies": {
+    "file": "package.json",
+    "jq": "[.dependencies, .devDependencies] | add // {} | has(\"astro\") or has(\"next\")"
+  },
+  "package": "ghost",
+  "program": "ghost",
+  "skill": "ghost",
+  "ready": ".ghost/manifest.yml",
+  "check": ["validate"],
+  "usage": ["stats"],
+  "setup": "Start a new session, load the ghost skill and ask it to set up the ghost package, bringing the brand's existing docs, work you like and the corrections you keep making. The person confirms each decision before it is written; a first draft the agent makes up is not the brand.",
+  "settle_when": "A project has worked with it for a few weeks and its use shows whether pulled guidance changed the work and whether Evaluate's brand lessons landed in .ghost/ instead of AGENTS.md; settle it with what that showed about where it applies, or retire it.",
+  "retire_when": "Its guidance only repeats what the design checks and AGENTS.md already say, or the agent stops pulling it.",
+  "origin": "A spike on block/ghost found the playbook had checks for whether a website uses its design system but nowhere to keep the brand judgment behind it, which no check decides.",
+  "reviewed": "2026-12-09"
+}

@@ -1,0 +1,39 @@
+id: no-swallowed-errors-javascript
+valid:
+  - |
+    try { run(); } catch (e) { throw new Wrapped(e); }
+  - |
+    try { run(); } catch (e) { console.error(e); return fallback; }
+  - |
+    try { run(); } catch (e) { report(e); }
+  - |
+    try { run(); } catch {}
+  - |
+    for (const item of items) {
+      try {
+        handle(item);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+invalid:
+  - |
+    try { run(); } catch (e) { console.error(e); }
+  - |
+    try {
+      run();
+    } catch (e) {
+      console.warn(
+        'failed',
+        e,
+      );
+      console.log(e);
+    }
+  - |
+    function once() {
+      try {
+        handle();
+      } catch (error) {
+        console.error(error);
+      }
+    }
