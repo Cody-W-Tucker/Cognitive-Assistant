@@ -23,7 +23,11 @@ playbook_check_skills() {
       status=1
     elif ! parsed=$(yq --header-preprocess=false -o=json '.' <<<"$header" 2>&1); then
       line=1
-      [[ $parsed =~ L([0-9]+)\.C ]] && line=${BASH_REMATCH[1]}
+      if [[ $parsed =~ line\ ([0-9]+) ]]; then
+        line=${BASH_REMATCH[1]}
+      elif [[ $parsed =~ L([0-9]+)\.C ]]; then
+        line=${BASH_REMATCH[1]}
+      fi
       echo "$file:$line: the frontmatter is not valid YAML (${parsed##*: }). A harness may still load it, but strict parsers and skill registries reject the skill. Quote the value, as in description: \"Use when: ...\"." >&2
       status=1
     elif ! jq -e 'type == "object" and (.name | type) == "string" and (.description | type) == "string"' <<<"$parsed" >/dev/null; then
