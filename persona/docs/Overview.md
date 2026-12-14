@@ -6,7 +6,7 @@ them replayable across models. See [persona/STRATEGY.md](../STRATEGY.md) for its
 ## Flow
 
 ```text
-.agents/skills/persona-workflow -> PsychoScript driver + Python worker -> worker subagents -> CLI stage gates
+.agents/skills/persona-interview -> PsychoScript driver + Python worker -> worker subagents -> CLI stage gates
   interview -> evidence -> situations -> ensemble compile -> blind-test validate
   skills / alignment spec -----------------------> delivered artifacts
 

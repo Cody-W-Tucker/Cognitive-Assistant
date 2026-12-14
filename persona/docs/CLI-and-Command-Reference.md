@@ -10,7 +10,7 @@ interface as `ca`. Runtime ledgers and compile runs live under `$CA_HOME`.
 Stages are process gates. Overall mode reports every gate, current stage, corrupt evidence/situation
 ledger line counts, and the compile stamp.
 `--stage S` reports only that gate and exits 0 only when it passes. Use
-`ca-workflow plan` through `persona-workflow` to resume. Thresholds are constants in
+`ca-workflow plan` through `persona-interview` to resume. Thresholds are constants in
 `persona/core/doctor.py`.
 
 `doctor --stamp --write` replaces existing stamps in all three alignment
@@ -51,7 +51,7 @@ evidence cites it or it is skipped, whichever profile the evidence serves.
 <a id="next-step"></a>
 ## Workflow driver
 
-The main agent uses `persona-workflow` and `ca-workflow plan`, not the Python
+The main agent uses `persona-interview` and `ca-workflow plan`, not the Python
 worker CLI, to drive the workflow. `plan` emits one JSON event: dispatch tasks,
 wait for claimed work, compose a question, ask an offer, continue, complete, or
 block. Dispatch each task in a separate subagent with its skill and card ID.
@@ -64,7 +64,7 @@ emits `ask`. Send `{"offer":"...","answers":{"<id>":"verbatim answer"},"reading"
 to `ca-workflow reply`, omitting the reading for held-out answers. Continue
 with the returned events. For a worker known to have stopped without completing,
 send `{"id":"<card>"}` to `ca-workflow retry`. See
-[Getting Started](Getting-Started.md) and the `persona-workflow` skill.
+[Getting Started](Getting-Started.md) and the `persona-interview` skill.
 
 Discovery serves evidence, comparisons, compass compilation and seeding before
 readiness and compilation. Viability, compile, blind testing and skills remain

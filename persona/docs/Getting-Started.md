@@ -1,19 +1,25 @@
 # Getting Started
 
-## Set up
+## Start, resume, or replay
+
+Ask your agent to start your persona interview, resume it, or replay your
+persona artifacts. The `persona-interview` skill guides the conversation and
+runs the workflow through completion or a blocker.
+
+## Operator setup
 
 Enter the development shell with `nix develop`. Load loop skills from
 `.agents/skills/` and shipped skills from `persona/workspaces/skills/`, or consume
 shipped skills through `lib.artifacts.skills`. Keep `$CA_HOME` writable; the default
 ledger location is under `$XDG_DATA_HOME/cognitive-assistant`.
 
-Start with:
+For direct driver inspection, start with:
 
 ```sh
 nix run .#ca-workflow -- plan
 ```
 
-The `persona-workflow` skill runs the PsychoScript driver, delegates its
+The `persona-interview` skill runs the PsychoScript driver, delegates its
 independent worker cards, and presents only the questions and final result.
 Run from a writable checkout or set `CA_REPO` to one. Resume with `plan`; the
 current question, worker claims, and message budget survive a new harness
@@ -26,9 +32,9 @@ produce a `complete` result. If evidence or validation needs more work than
 fits, `blocked` preserves the work already done. A person can elect a fresh
 budget with `ca-workflow restart`.
 
-For manual inspection and maintenance, run `python -m core card` from the root
-development shell (or from `persona/`), and
-`doctor` are still available. To run without the flake package, install the
+For manual inspection and maintenance, `python -m core card` and `doctor` are
+available from the root development shell (or from `persona/`). To run without
+the flake package, install the
 locked driver dependency with `npm ci --prefix persona/workflow --ignore-scripts` on
 Node 24+, then use `node persona/workflow/cli.mjs plan` with Python on `PATH`.
 Harness adapters that can keep a process open can use `ca-workflow serve`.

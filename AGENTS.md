@@ -6,7 +6,7 @@ Full documentation for the Cognitive-Assistant persona is in `persona/docs/` (in
 ## Layout
 
 The repo runs inside an agent harness and never becomes one (see `persona/STRATEGY.md`).
-The harness agent runs the loop through `.agents/skills/`: `persona-workflow`
+The harness agent runs the loop through `.agents/skills/`: `persona-interview`
 runs the PsychoScript workflow driver, delegates bounded work to subagents, and
 gates each stage with `doctor`. The Python CLI makes no model calls. It keeps
 evidence and situation ledgers, prepares and synthesizes ensemble compile runs,
