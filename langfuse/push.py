@@ -16,10 +16,12 @@ SKILL_ROOTS = {
     ".agents/skills/": "root",
     "persona/workspaces/skills/": "persona",
     "playbook/skills/": "playbook",
+    "harness/skills/": "harness",
 }
 ALIGNMENT = "persona/workspaces/alignment/artifacts"
 PROFILES = "persona/profiles"
 TEMPLATES = "playbook/src"
+HARNESS_CONTEXT = "harness/context"
 TIMEOUT = 30
 
 
@@ -74,7 +76,7 @@ def read(root: Path, path: str) -> str:
 
 def layer_of(path: str) -> str:
     top = path.split("/", 1)[0]
-    return top if top in ("persona", "playbook") else "root"
+    return top if top in ("persona", "playbook", "harness") else "root"
 
 
 def frontmatter_name(path: str, text: str) -> str:
@@ -137,14 +139,39 @@ def prompt_name(path: str) -> str | None:
     return None
 
 
+def harness_prompts(root: Path, regular: set[str]) -> list[Artifact]:
+    def source(name: str) -> str:
+        path = f"{HARNESS_CONTEXT}/{name}.md"
+        if path not in regular:
+            raise Failure(f"missing tracked harness context: {path}")
+        return path
+
+    def prompt(name: str, text: str, *paths: str) -> Artifact:
+        return Artifact("prompt", f"{HARNESS_CONTEXT}/{name}", "harness", {paths[0]: text}, paths)
+
+    template, managed, minimal, rtk, explore = map(
+        source, ("agents", "managed-shell", "minimal-shell", "rtk", "explore-agent")
+    )
+    context = read(root, template)
+    if "@environment@" not in context:
+        raise Failure(f"{template}: missing @environment@")
+    shell = context.replace("@environment@", read(root, managed))
+    return [
+        prompt("managed-shell", shell, template, managed),
+        prompt("minimal-shell", context.replace("@environment@", read(root, minimal)), template, minimal),
+        prompt("opencode", read(root, rtk) + "\n" + shell, rtk, template, managed),
+        prompt("explore-agent", read(root, explore), explore),
+    ]
+
+
 def discover(root: Path) -> list[Artifact]:
     regular, links = tracked_files(root)
     artifacts = discover_skills(root, regular, links)
+    artifacts.extend(harness_prompts(root, regular))
     for path in sorted(regular):
         name = prompt_name(path)
         if name:
-            files = {path: read(root, path)}
-            artifacts.append(Artifact("prompt", name, layer_of(path), files, (path,)))
+            artifacts.append(Artifact("prompt", name, layer_of(path), {path: read(root, path)}, (path,)))
     seen: set[tuple[str, str]] = set()
     for artifact in artifacts:
         key = (artifact.kind, artifact.name)

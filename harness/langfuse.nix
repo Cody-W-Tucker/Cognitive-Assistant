@@ -1,0 +1,19 @@
+claudePackage:
+{ inputs, pkgs, ... }:
+{
+  programs = {
+    opencode.settings.plugins = [
+      "${
+        inputs.cognitive-assistant.packages.${pkgs.stdenv.hostPlatform.system}.langfuse-opencode
+      }/lib/langfuse-opencode"
+    ];
+    pi-coding-agent = {
+      settings.packages = [ "npm:@langfuse/pi-observability-plugin@0.1.2" ];
+      extraPackages = [ pkgs.nodejs ];
+    };
+    claude-code = {
+      settings.env.CC_LANGFUSE_CAPTURE_IMAGES = "false";
+      plugins.langfuse-observability = claudePackage;
+    };
+  };
+}

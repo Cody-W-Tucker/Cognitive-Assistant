@@ -173,8 +173,10 @@
           langfuse =
             pkgs.runCommandLocal "langfuse-discovery-check"
               {
+                HARNESS_PROMPTS = builtins.toJSON (import ./harness/context.nix);
                 nativeBuildInputs = [
                   pkgs.git
+                  pkgs.python314
                   self.packages.${pkgs.stdenv.hostPlatform.system}.langfuse-push
                 ];
               }
@@ -206,6 +208,7 @@
       );
 
       lib = {
+        harness = import ./harness;
         artifacts = {
           alignment = {
             spec = ./persona/workspaces/alignment/artifacts/alignment_spec.md;
