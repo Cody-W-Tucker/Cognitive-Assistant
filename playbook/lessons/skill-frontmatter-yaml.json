@@ -1,0 +1,16 @@
+{
+  "id": "skill-frontmatter-yaml",
+  "status": "extracted",
+  "form": "check",
+  "when": "You write or edit the frontmatter of a SKILL.md file.",
+  "notice": "An unquoted value that contains a colon and a space reads as a nested mapping. Lenient harnesses load the skill anyway, so nothing looks wrong until a strict YAML parser or a skill registry rejects it.",
+  "do": "Quote any frontmatter value that holds a colon and a space, a leading quote or bracket, or other YAML punctuation, and keep name and description as strings.",
+  "origin": "Agents wrote SKILL.md files whose unquoted description contained a colon and a space. Harnesses loaded them, but a registry that parses frontmatter as strict YAML rejected 3 of 49 skills on first publish, and no compiler or linter in the project had reported it.",
+  "retire_when": "A standard linter the project runs validates skill frontmatter, or every harness and registry refuses an invalid one at load time.",
+  "signals": 1,
+  "reviewed": "2026-12-14",
+  "mechanism": [
+    "scripts/lib/frontmatter.sh",
+    "scripts/lint.sh"
+  ]
+}

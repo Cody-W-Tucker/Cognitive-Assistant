@@ -10,6 +10,7 @@ let
     "nix"
     "checks"
     "scripts"
+    "skills"
     "src/astro"
     "src/bun"
     "src/elixir"
@@ -29,6 +30,7 @@ pkgs.runCommandLocal "playbook-lint" { } ''
       (pkgs.lib.fileset.difference (pkgs.lib.fileset.unions (
         map (path: playbook.root + "/${path}") linted
       )) playbook.prose)
+      (pkgs.lib.fileset.fileFilter (file: file.name == "SKILL.md") playbook.root)
     ]
   }
   ${pkgs.lib.getExe playbook-lint} ${toString linted}
