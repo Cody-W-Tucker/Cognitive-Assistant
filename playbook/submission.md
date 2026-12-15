@@ -6,6 +6,8 @@ Find the repository and revision in this project's `flake.lock`:
 jq -r '.nodes[.nodes.root.inputs.playbook] | "\(.original.owner)/\(.original.repo) \(.locked.rev)"' flake.lock
 ```
 
+When the project is the playbook's own repository it has no such input; use that repository and `git rev-parse HEAD`.
+
 Show the person the full title and body, and send only after they explicitly agree to that exact text.
 Search the repository's open issues for the same problem or lesson first; if one exists, offer to add this case to it instead.
 

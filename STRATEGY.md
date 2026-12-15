@@ -16,7 +16,7 @@ Where a component strategy says "this repo", it means its component.
 Where a component strategy and this map disagree, this map wins.
 
 - `persona/`: the personal layer, the translation between one person and the model they work with, run as an interview. Its strategy is `persona/STRATEGY.md`; its code lives there as `persona/core/`, `persona/profiles/`, `persona/workspaces/` and `persona/workflow/`.
-- `playbook/`: deterministic checks, the dev-shell templates and the flakes projects consume, and Extract, which turns prose rules into checks. It arrives from `dev-templates` with its history, and its strategy is `playbook/STRATEGY.md`.
+- `playbook/`: deterministic checks, the dev-shell templates and the flakes projects consume, and Extract, which turns prose rules into checks. Its strategy is `playbook/STRATEGY.md`.
 - `langfuse/`: the one Langfuse client. It pushes the prompts and skills the components ship as new prompt versions, labelled with the commit, runs detectors over traces as scores, and holds the datasets and experiments that compare versions. It holds evaluation methods, never prompt text.
 - `harness/`: the configuration of every agent harness: skills, hooks, memory and session search. A system configuration only enables the harnesses; all customization lives here, where it can be evaluated.
 

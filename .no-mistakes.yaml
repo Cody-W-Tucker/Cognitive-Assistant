@@ -1,5 +1,21 @@
 commands:
-  lint: nix develop --command nix flake check && if [ -f playbook/flake.nix ]; then sys=$(nix eval --impure --raw --expr builtins.currentSystem) && nix build --no-link ./playbook#checks.$sys.rules ./playbook#checks.$sys.skills ./playbook#checks.$sys.lessons ./playbook#checks.$sys.lint ./playbook#checks.$sys.formatting ./playbook#checks.$sys.project ./playbook#checks.$sys.harness ./playbook#checks.$sys.agent-shell ./playbook#checks.$sys.turn-check ./playbook#checks.$sys.skills-link ./playbook#checks.$sys.workarounds ./playbook#checks.$sys.roots ./playbook#checks.$sys.docs ./playbook#checks.$sys.replay ./playbook#checks.$sys.integrations; fi
+  lint: nix develop --command nix flake check
+  format: nix develop .#playbook --command format
+
+document:
+  instructions: |
+    For a change to the playbook a reader would notice, run `nix run ..#playbook-docs -- rules` from playbook/.
+    Apply the full output (shared standard and local instructions) to playbook/docs/src/ and playbook/README.md using the user's intent.
+    If the command fails, report the failure instead of writing without the rules.
+    Keep playbook/README.md as a short entry point to the book.
+
+review:
+  path_instructions:
+    - path: "playbook/docs/src/**"
+      instructions: |
+        Run `nix run ..#playbook-docs -- rules` from playbook/.
+        Judge prose against the full output. Report a failure to load it. Leave writing to the document step.
+        Do not request test coverage for prose.
 
 test:
   instructions: |
@@ -8,3 +24,5 @@ test:
     Report what was run, what output was observed, and what could not be exercised.
     Do not send real session text or make live provider calls without authorization.
     Do not load or approve .envrc.
+    For a changed playbook template, run `nix develop .#playbook --command check`. If Nix cannot start
+    the dev shell, report setup failure rather than a template check result.

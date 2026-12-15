@@ -18,4 +18,4 @@ Keep the README, introduction and summary aligned with the reader's questions. L
 
 ## Local validation
 
-Run `nix run .#playbook-docs -- check` here. The `Playbook manual` workflow publishes from `main`.
+Run `nix run ..#playbook-docs -- check` from `playbook/`. The `Playbook manual` workflow publishes from `main`.

@@ -8,7 +8,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     playbook = {
-      url = "github:Cody-W-Tucker/Cognitive-Assistant?dir=playbook";
+      url = "github:Cody-W-Tucker/Cognitive-Assistant";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };

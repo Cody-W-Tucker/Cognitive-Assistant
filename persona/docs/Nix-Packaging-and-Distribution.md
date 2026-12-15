@@ -41,7 +41,15 @@ The flake provides:
   hooks, memory and session search). See [Harness configuration](../../harness/STRATEGY.md)
   for the split between agent settings and system services.
 - `checks`: project checks, including `langfuse`, which verifies artifact discovery, the production push guards, and prompt-version attribution.
-- `devShell`: development tools and dependencies.
+- `devShells.default`: development tools and dependencies.
+
+The root flake also exposes the playbook's outputs, built by
+`playbook/nix/outputs.nix`: its `packages`, `checks` (each prefixed
+`playbook-`), `templates`, `skills`, `homeManagerModules`, `nixosModules`,
+and the playbook dev shell at `devShells.playbook`. `packages.default` stays
+the `ca` CLI, so the playbook tool ships as `project`, not `default`.
+See [the playbook architecture](../../playbook/docs/architecture.md) for what each
+playbook output does.
 
 `lib.artifacts.skills` exposes names, flat skill content and categorized
 content. `lib.artifacts.alignment` exposes `spec`, `translationLayer` (SOUL)

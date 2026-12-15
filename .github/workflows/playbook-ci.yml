@@ -6,6 +6,8 @@ on:
       - "playbook/**"
       - "!playbook/**.md"
       - "playbook/skills/**"
+      - "flake.nix"
+      - "flake.lock"
       - ".github/workflows/playbook-ci.yml"
   workflow_dispatch:
   push:
@@ -13,6 +15,8 @@ on:
       - main
     paths:
       - "playbook/**"
+      - "flake.nix"
+      - "flake.lock"
       - ".github/workflows/playbook-ci.yml"
 
 concurrency:
@@ -22,9 +26,6 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: playbook
     permissions:
       id-token: write
       contents: read
@@ -33,11 +34,11 @@ jobs:
       - uses: DeterminateSystems/flake-checker-action@main
         with:
           fail-mode: true
-          flake-lock-path: playbook/flake.lock
+          flake-lock-path: flake.lock
       - uses: DeterminateSystems/determinate-nix-action@main
       - uses: DeterminateSystems/flakehub-cache-action@main
       - name: Check formatting
-        run: nix develop --command check-formatting
+        run: nix develop .#playbook --command check-formatting
       - name: Flake check
-        run: nix develop --command check
+        run: nix develop .#playbook --command check
 
