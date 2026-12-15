@@ -10,15 +10,10 @@ script {
     coreutils
     findutils
     git
-    gnugrep
-    jq
   ];
   env = {
     PLAYBOOK_SKILLS = playbook.skillDirs;
-    PLAYBOOK_INTEGRATIONS = playbook.integrations;
+    PLAYBOOK_INTEGRATION_SKILLS = playbook.integrationSkills;
   };
-  files = [
-    ../../scripts/lib/integrations.sh
-    ../../scripts/skills.sh
-  ];
+  files = [ ../../scripts/skills.sh ];
 }
