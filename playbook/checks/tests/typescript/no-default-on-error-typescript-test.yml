@@ -1,6 +1,8 @@
 id: no-default-on-error-typescript
 valid:
   - |
+    function verified(): boolean { try { return check(); } catch { return false; } }
+  - |
     try { run(); } catch (e) { return { ok: false, error: e }; }
   - |
     try { run(); } catch (e) { return { items: [], total: count }; }

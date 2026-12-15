@@ -43,7 +43,7 @@ rule:
               position: 2
               ofRule:
                 kind: pair
-    - regex: '^return\s+(null|undefined|false|0|''''|""|\[\s*\]|\(\s*\)\s*=>\s*\{\s*\})\s*;?$'
+    - regex: '^return\s+(null|undefined|0|''''|""|\[\s*\]|\(\s*\)\s*=>\s*\{\s*\})\s*;?$'
   inside:
     kind: catch_clause
     stopBy:
