@@ -20,7 +20,6 @@ agents_init() {
   root=$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)
   file=$root/AGENTS.md
   if [ -f "$file" ] && grep -qxF '## Making changes' "$file"; then
-    printf 'AGENTS.md already carries the playbook instructions.\n'
     return 0
   fi
   [ -f "$file" ] || : >"$file"

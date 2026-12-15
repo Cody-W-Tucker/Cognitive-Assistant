@@ -24,14 +24,3 @@ integration_applies() {
   target=$(jq -r '.applies.file' "$file")
   [ -f "$target" ] && jq -e "$(jq -r '.applies.jq' "$file")" "$target" >/dev/null 2>&1
 }
-
-integration_skill_dir() {
-  local file program skill bin
-  file=$1
-  program=$(integration_field "$file" program)
-  skill=$(integration_field "$file" skill)
-  [ -n "$skill" ] || return 1
-  bin=$(command -v "$program" 2>/dev/null) || return 1
-  [ -d "$(dirname "$bin")/../share/skills/$skill" ] || return 1
-  printf '%s\n' "$(dirname "$(dirname "$bin")")/share/skills/$skill"
-}

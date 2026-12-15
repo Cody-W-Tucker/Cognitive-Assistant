@@ -1,57 +1,75 @@
-if ! root=$(git rev-parse --show-toplevel 2>/dev/null); then
+if ! repo=$(git rev-parse --path-format=absolute --show-toplevel --git-path info/exclude 2>/dev/null); then
   echo "playbook-skills: not in a Git repository, so the loop skills were not linked." >&2
   exit 0
 fi
+root=${repo%%$'\n'*}
+exclude=${repo#*$'\n'}
 read -ra skills <<<"$PLAYBOOK_SKILLS"
-exclude=$(git -C "$root" rev-parse --path-format=absolute --git-path info/exclude)
-mkdir -p "$(dirname "$exclude")"
+read -ra integrations <<<"$PLAYBOOK_INTEGRATION_SKILLS"
+
+mkdir -p "${exclude%/*}"
 touch "$exclude"
+excluded=$'\n'$(<"$exclude")$'\n'
+exclude_path() {
+  if [[ "$excluded" != *$'\n'"$1"$'\n'* ]]; then
+    printf '%s\n' "$1" >>"$exclude"
+    excluded+=$1$'\n'
+  fi
+}
+
+declare -A integration_dirs=()
+for entry in "${integrations[@]}"; do
+  bin=$(command -v "${entry#*:}") || continue
+  dir=${bin%/*/*}/share/skills/${entry%%:*}
+  if [ -d "$dir" ]; then
+    integration_dirs[${entry%%:*}]=$dir
+  fi
+done
+
 for target in .agents/skills .claude/skills; do
   mkdir -p "$root/$target"
-  find -H "$root/$target" -maxdepth 1 -type l -name 'playbook-*' -delete
+  declare -A wanted=() linked=()
+
+  pairs=()
   for skill in "${skills[@]}"; do
-    name=$(basename "$skill")
-    if [ -n "${HOME-}" ] && [ "$(readlink -f "$HOME/$target/$name/SKILL.md" 2>/dev/null)" = "$(readlink -f "${skill%/}/SKILL.md")" ]; then
-      continue
+    skill=${skill%/}
+    pairs+=("${HOME-}/$target/${skill##*/}/SKILL.md" "$skill/SKILL.md")
+  done
+  mapfile -t resolved < <(readlink -m -- "${pairs[@]}")
+  for i in "${!skills[@]}"; do
+    if [ -z "${HOME-}" ] || [ "${resolved[2 * i]}" != "${resolved[2 * i + 1]}" ]; then
+      skill=${skills[i]%/}
+      wanted[${skill##*/}]=$skill
     fi
-    if [ -e "$root/$target/$name" ]; then
-      echo "playbook-skills: $target/$name is not a playbook link. Remove it so the skill matches the locked playbook version." >&2
+  done
+  for name in "${!integration_dirs[@]}"; do
+    wanted[$name]=${integration_dirs[$name]}
+  done
+
+  while IFS=$'\t' read -r name destination; do
+    if [ "${wanted[$name]-}" = "$destination" ]; then
+      linked[$name]=yes
+    elif [[ "$name" == playbook-* || "$destination" == /nix/store/*/share/skills/* ]]; then
+      rm -f "$root/$target/$name"
+    fi
+  done < <(find -H "$root/$target" -maxdepth 1 -type l -printf '%f\t%l\n')
+
+  exclude_path "/$target/playbook-*"
+  for name in "${!wanted[@]}"; do
+    if [ -z "${integration_dirs[$name]-}" ]; then
+      source="playbook link"
+      version="locked playbook version"
+    else
+      source="link to the $name integration"
+      version="package on the dev shell"
+      exclude_path "/$target/$name"
+    fi
+    [ -z "${linked[$name]-}" ] || continue
+    link=$root/$target/$name
+    if ! ln -sT "${wanted[$name]}" "$link" 2>/dev/null && [ "$(readlink "$link")" != "${wanted[$name]}" ]; then
+      echo "playbook-skills: $target/$name is not a $source. Remove it so the skill matches the $version." >&2
       exit 1
     fi
-    ln -s "${skill%/}" "$root/$target/$name"
   done
-  if ! grep -qxF "/$target/playbook-*" "$exclude"; then
-    printf '/%s/playbook-*\n' "$target" >>"$exclude"
-  fi
-  while IFS= read -r file; do
-    name=$(integration_field "$file" skill)
-    [ -n "$name" ] || continue
-    link="$root/$target/$name"
-    if [ -L "$link" ] && [[ "$(readlink "$link")" == /nix/store/* ]]; then
-      rm "$link"
-    fi
-    skill=$(integration_skill_dir "$file") || continue
-    if [ -e "$link" ]; then
-      echo "playbook-skills: $target/$name is not a link to the $name integration. Remove it so the skill matches the package on the dev shell." >&2
-      exit 1
-    fi
-    ln -s "$skill" "$link"
-    if ! grep -qxF "/$target/$name" "$exclude"; then
-      printf '/%s/%s\n' "$target" "$name" >>"$exclude"
-    fi
-  done < <(integration_files)
-  active=""
-  while IFS= read -r file; do
-    skill=$(integration_field "$file" skill)
-    [ -n "$skill" ] && active+="$skill"$'\n'
-  done < <(integration_files)
-  for link in "$root/$target"/*; do
-    [ -L "$link" ] || continue
-    case "$(readlink "$link")" in
-      /nix/store/*/share/skills/*) ;;
-      *) continue ;;
-    esac
-    name=$(basename "$link")
-    grep -qxF "$name" <<<"$active" || rm "$link"
-  done
+  unset wanted linked
 done

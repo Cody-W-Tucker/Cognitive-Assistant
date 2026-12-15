@@ -49,3 +49,24 @@ if [ "$(readlink ".agents/skills/$other_name")" != "$other" ]; then
   echo "a .claude/skills that links to .agents/skills should still get the skills, on every run" >&2
   exit 1
 fi
+
+git init -q -b main "$temp/parallel"
+cd "$temp/parallel"
+runs=()
+for _ in $(seq 20); do
+  "$link" &
+  runs+=("$!")
+done
+for run in "${runs[@]}"; do
+  if ! wait "$run"; then
+    echo "dev shells that open at the same time should all link the skills" >&2
+    exit 1
+  fi
+done
+
+rm ".agents/skills/$other_name"
+echo mine >".agents/skills/$other_name"
+if "$link" 2>/dev/null || [ "$(cat ".agents/skills/$other_name")" != mine ]; then
+  echo "a project's own file in a skill's place should stop the linking and stay as it is" >&2
+  exit 1
+fi

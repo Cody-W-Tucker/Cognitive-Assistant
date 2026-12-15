@@ -50,6 +50,15 @@ in
     "playbook-workarounds"
   ];
   integrations = source [ ../integrations ] + "/integrations";
+
+  integrationSkills = lib.pipe ../integrations [
+    builtins.readDir
+    builtins.attrNames
+    (builtins.filter (lib.hasSuffix ".json"))
+    (map (file: lib.importJSON (../integrations + "/${file}")))
+    (builtins.filter (record: record.status != "retired" && record ? skill))
+    (lib.concatMapStringsSep " " (record: "${record.skill}:${record.program}"))
+  ];
   rules = ../checks/rules;
   tests = ../checks/tests;
   lessons = "${
