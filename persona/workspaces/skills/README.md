@@ -7,8 +7,7 @@ persona/workspaces/skills/<category>/<skill-name>/SKILL.md
 ```
 
 This is the store of shipped skills. The `persona-interview` loop skill
-lives in `.agents/skills/`; `workflow/` here contains shipped skills
-only. Compile workers write `existential/`,
+lives in `.agents/skills/` with no shipped `workflow/` counterpart. Compile workers write `existential/`,
 `operational/` and `tools/` from the current profiles and evidence, and the
 blind test covers them. Any other category holds hand-maintained procedures,
 such as `operator/project-dashboard`. Put a judgment about the person in the
