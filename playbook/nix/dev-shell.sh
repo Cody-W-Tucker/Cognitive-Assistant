@@ -6,7 +6,7 @@ case "$command" in
   check-formatting) git ls-files -z '*.nix' | xargs -0r nixfmt --check --; exit ;;
 esac
 
-playbook="path:$root"
+playbook="git+file://$root?shallow=1"
 for dir in src/*/; do
   [ -f "$dir/flake.nix" ] || continue
   (
