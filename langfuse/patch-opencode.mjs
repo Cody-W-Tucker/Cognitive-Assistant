@@ -1,6 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
-// These exact matches deliberately fail when the pinned upstream bundle changes.
 function replaceOnce(source, before, after) {
   const parts = source.split(before);
   if (parts.length !== 2) throw new Error(`Expected one upstream match: ${before}`);
@@ -41,8 +40,6 @@ runtime = replaceOnce(
   "\t\t\tspanProcessors: [\n\t\t\t\tmakePluginVersionSpanProcessor(),",
   "\t\t\tspanProcessors: [\n\t\t\t\t...input.versionProcessor ? [input.versionProcessor] : [],\n\t\t\t\tmakePluginVersionSpanProcessor(),",
 );
-// OpenCode sets the plugin up once per open location, and every setup hears every session.
-// Only the shared client keeps each call to one record, so the processor goes to that client.
 runtime = replaceOnce(
   runtime,
   "\t\tconst client = yield* createLangfuseClient(clientInput);",
