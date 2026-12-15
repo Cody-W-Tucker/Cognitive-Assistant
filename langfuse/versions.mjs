@@ -42,11 +42,13 @@ async function promptAttributes(system, prompts) {
   if (!matches.length) return {};
   // Langfuse has one prompt link per generation. Keep every match in metadata.
   const [name, entry] = matches.find(([key]) => key === "agents/root") ?? matches[0];
+  const intents = matches.flatMap(([, value]) => value.intents ?? [])
+    .filter(key => valid(prompts[key])).map(key => [key, prompts[key]]);
   return {
     "langfuse.observation.prompt.name": name,
     "langfuse.observation.prompt.version": entry.version,
     "langfuse.observation.metadata.promptVersions": JSON.stringify(
-      Object.fromEntries(matches.map(([key, value]) => [key, value.version])),
+      Object.fromEntries([...matches, ...intents].map(([key, value]) => [key, value.version])),
     ),
   };
 }

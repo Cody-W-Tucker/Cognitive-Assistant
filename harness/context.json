@@ -1,0 +1,29 @@
+{
+  "intents": {
+    "delegation": {
+      "scope": "universal",
+      "goal": "Hand bounded work to cheaper subagents and keep the decisions in the parent."
+    },
+    "environment": {
+      "scope": "personal",
+      "goal": "Assume NixOS instead of a conventional Linux system."
+    },
+    "managed-shell": {
+      "scope": "universal",
+      "goal": "Use the tools and dev shell the playbook shell already loads."
+    },
+    "minimal-shell": {
+      "scope": "universal",
+      "goal": "Reach project tools where the harness does not load the dev shell."
+    },
+    "rtk": {
+      "scope": "personal",
+      "goal": "Accept commands rewritten by rtk without investigating them."
+    }
+  },
+  "prompts": {
+    "managed-shell": ["delegation", "environment", "managed-shell"],
+    "minimal-shell": ["delegation", "environment", "minimal-shell"],
+    "opencode": ["rtk", "delegation", "environment", "managed-shell"]
+  }
+}

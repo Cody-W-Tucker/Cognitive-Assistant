@@ -22,6 +22,8 @@ ALIGNMENT = "persona/workspaces/alignment/artifacts"
 PROFILES = "persona/profiles"
 TEMPLATES = "playbook/src"
 HARNESS_CONTEXT = "harness/context"
+HARNESS_INTENT = "harness/intent"
+SCOPES = ("universal", "personal", "project")
 TIMEOUT = 30
 
 
@@ -40,6 +42,8 @@ class Artifact:
     layer: str
     files: dict[str, str]
     sources: tuple[str, ...]
+    scope: str | None = None
+    intents: tuple[str, ...] = ()
 
 
 def git(root: Path, *args: str) -> str:
@@ -140,28 +144,56 @@ def prompt_name(path: str) -> str | None:
 
 
 def harness_prompts(root: Path, regular: set[str]) -> list[Artifact]:
-    def source(name: str) -> str:
-        path = f"{HARNESS_CONTEXT}/{name}.md"
+    def source(path: str) -> str:
         if path not in regular:
             raise Failure(f"missing tracked harness context: {path}")
         return path
 
-    def prompt(name: str, text: str, *paths: str) -> Artifact:
-        return Artifact("prompt", f"{HARNESS_CONTEXT}/{name}", "harness", {paths[0]: text}, paths)
-
-    template, managed, minimal, rtk, explore = map(
-        source, ("agents", "managed-shell", "minimal-shell", "rtk", "explore-agent")
+    declared = source(f"{HARNESS_CONTEXT}.json")
+    try:
+        context = json.loads(read(root, declared))
+    except json.JSONDecodeError as error:
+        raise Failure(f"{declared}: invalid JSON: {error}") from error
+    if not isinstance(context, dict):
+        raise Failure(f"{declared}: expected an object with intents and prompts")
+    for key in ("intents", "prompts"):
+        if not isinstance(context.get(key), dict):
+            raise Failure(f"{declared}: missing or invalid {key!r}: expected an object")
+    intents_decl = context["intents"]
+    prompts_decl = context["prompts"]
+    for name, intent in intents_decl.items():
+        if not isinstance(intent, dict) or intent.get("scope") not in SCOPES:
+            scope = intent.get("scope") if isinstance(intent, dict) else intent
+            raise Failure(f"{declared}: {name} has scope {scope}; use {', '.join(SCOPES)}")
+    for name, intents in prompts_decl.items():
+        if not isinstance(intents, list) or any(not isinstance(item, str) for item in intents):
+            raise Failure(f"{declared}: {name} has invalid intents: expected a list of intent names")
+    paths = {name: source(f"{HARNESS_CONTEXT}/{name}.md") for name in intents_decl}
+    texts = {name: read(root, path) for name, path in paths.items()}
+    artifacts = []
+    for name, intent in intents_decl.items():
+        artifacts.append(
+            Artifact("prompt", f"{HARNESS_INTENT}/{name}", "harness", {paths[name]: texts[name]}, (paths[name],),
+                     scope=intent["scope"])
+        )
+    for name, intents in prompts_decl.items():
+        unknown = sorted(set(intents) - set(texts))
+        if unknown:
+            raise Failure(f"{declared}: {name} uses undeclared intents: {', '.join(unknown)}")
+        sources = (declared, *(paths[intent] for intent in intents))
+        text = "".join(f"{texts[intent]}\n" for intent in intents)
+        artifacts.append(
+            Artifact("prompt", f"{HARNESS_CONTEXT}/{name}", "harness", {declared: text}, sources,
+                     intents=tuple(f"{HARNESS_INTENT}/{intent}" for intent in intents))
+        )
+    unused = sorted(set(texts) - {intent for intents in prompts_decl.values() for intent in intents})
+    if unused:
+        raise Failure(f"{declared}: no prompt uses {', '.join(unused)}")
+    explore = source(f"{HARNESS_CONTEXT}/explore-agent.md")
+    artifacts.append(
+        Artifact("prompt", f"{HARNESS_CONTEXT}/explore-agent", "harness", {explore: read(root, explore)}, (explore,))
     )
-    context = read(root, template)
-    if "@environment@" not in context:
-        raise Failure(f"{template}: missing @environment@")
-    shell = context.replace("@environment@", read(root, managed))
-    return [
-        prompt("managed-shell", shell, template, managed),
-        prompt("minimal-shell", context.replace("@environment@", read(root, minimal)), template, minimal),
-        prompt("opencode", read(root, rtk) + "\n" + shell, rtk, template, managed),
-        prompt("explore-agent", read(root, explore), explore),
-    ]
+    return artifacts
 
 
 def discover(root: Path) -> list[Artifact]:
@@ -252,8 +284,10 @@ def differs(artifact: Artifact, remote: dict) -> bool:
     return local != {file["path"]: file["sha256Hash"] for file in remote["files"]}
 
 
-def merged_tags(remote: dict | None, layer: str) -> list[str]:
-    return sorted({layer, *(remote or {}).get("tags", [])})
+def merged_tags(remote: dict | None, artifact: Artifact) -> list[str]:
+    tags = {tag for tag in (remote or {}).get("tags", []) if not tag.startswith("scope:")}
+    scope = {f"scope:{artifact.scope}"} if artifact.scope else set()
+    return sorted({artifact.layer, *scope, *tags})
 
 
 def push_prompt(client: Client, artifact: Artifact, remote: dict | None, label: str, message: str) -> dict:
@@ -265,7 +299,7 @@ def push_prompt(client: Client, artifact: Artifact, remote: dict | None, label: 
             "name": artifact.name,
             "prompt": next(iter(artifact.files.values())),
             "labels": [label],
-            "tags": merged_tags(remote, artifact.layer),
+            "tags": merged_tags(remote, artifact),
             "commitMessage": message,
         },
     )
@@ -281,7 +315,7 @@ def push_skill(client: Client, artifact: Artifact, label: str, message: str) -> 
         },
     )
     skill = f"/api/public/skills/{segment(artifact.name)}"
-    client.request("PATCH", skill, body={"tags": merged_tags(created, artifact.layer)})
+    client.request("PATCH", skill, body={"tags": merged_tags(created, artifact)})
     client.request("PATCH", f"{skill}/versions/{created['version']}", body={"labels": [label]})
     return created
 
@@ -377,6 +411,7 @@ def record_entry(entries: dict[str, dict], artifact: Artifact, response: dict | 
         entries["prompts"][artifact.name] = {
             "version": version,
             "sha256": sha256(next(iter(artifact.files.values()))),
+            **({"intents": list(artifact.intents)} if artifact.intents else {}),
         }
 
 
