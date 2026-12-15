@@ -14,7 +14,7 @@ the profile and skills.
    shared interview notes (see [Workspaces and Generated Artifacts](../../docs/Workspaces-and-Generated-Artifacts.md)).
 2. Record atomic evidence and compass situations with the evidence and situation
    commands, then compile the profile and skills with
-   `python -m core compile prepare|synthesize` and the `persona-compile` skill.
+   `python -m core compile prepare|synthesize` and the compile worker cards.
    Output locations are documented in [Workspaces and Generated Artifacts](../../docs/Workspaces-and-Generated-Artifacts.md).
 
 The earlier Question Asker and QMD retrieval services have been replaced by this

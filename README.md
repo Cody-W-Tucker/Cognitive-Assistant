@@ -11,7 +11,7 @@ guidance survives the next model; see [persona/STRATEGY.md](persona/STRATEGY.md)
 Ask the agent to start, resume, or replay your persona interview. The
 `persona-interview` skill runs the workflow through completion or a blocker.
 
-Operators: load loop skills from `.agents/skills/` and shipped skills from
+Operators: load `persona-interview` from `.agents/skills/` and shipped skills from
 `persona/workspaces/skills/` (also available through the flake's
 `lib.artifacts.skills`). `persona-interview` runs the workflow driver,
 delegates bounded work to subagents, and gates each stage with the CLI doctor.

@@ -54,7 +54,7 @@ evidence cites it or it is skipped, whichever profile the evidence serves.
 The main agent uses `persona-interview` and `ca-workflow plan`, not the Python
 worker CLI, to drive the workflow. `plan` emits one JSON event: dispatch tasks,
 wait for claimed work, compose a question, ask an offer, continue, complete, or
-block. Dispatch each task in a separate subagent with its skill and card ID.
+block. Dispatch each task in a separate subagent with its card ID.
 `python -m core card ID` prints its author, commands, and prompt and claims it;
 workers return one line and write records through the Python CLI.
 
@@ -212,7 +212,7 @@ writes the stamped alignment spec.
 
 - `adjustment add [FILE|-]` accepts one atomic JSON batch covering each missed
   case of the current run diagnosed for `recompile` exactly once. A fresh,
-  independent blind-test agent submits it, not the diagnosing, predicting, or
+  independent blind worker submits it, not the diagnosing, predicting, or
   judging agent. Each adjustment has `profile`, `run`, `cases` (case IDs),
   `author`, `evidence` (current evidence IDs), `target` (`profile`, `soul`,
   `posture`, `skill`, `tool`, or `spec`), `cause`, `rule`, `when`, and
@@ -220,7 +220,7 @@ writes the stamped alignment spec.
   To retire one instead, supply the common provenance fields plus
   `retire: true`, `supersedes`, and `reason`.
 - `adjustment list --profile P [--json]` lists active adjustments.
-- `adjustment review [FILE|-]` records an independent blind-test agent's
+- `adjustment review [FILE|-]` records an independent blind worker's
   artifact review before `blind start`. Submit JSON with `profile`, `author`,
   `snapshot`, and `checks`: one or more `{id, path, quote, reason}` objects
   identifying the adjustment, its repo-relative target path, an exact excerpt

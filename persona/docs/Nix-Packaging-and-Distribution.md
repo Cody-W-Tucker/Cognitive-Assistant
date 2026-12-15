@@ -46,8 +46,8 @@ The flake provides:
 `lib.artifacts.skills` exposes names, flat skill content and categorized
 content. `lib.artifacts.alignment` exposes `spec`, `translationLayer` (SOUL)
 and `interactionPosture`. Profile outputs include human profiles; operational
-outputs include tool specs. Loop skills are stored separately in
-`.agents/skills/` and are not part of the shipped skill store.
+outputs include tool specs. The loop skill is stored separately in
+`.agents/skills/` and is not part of the shipped skill store.
 
 Enter the development environment with `nix develop`. Downstream flakes can
 read artifacts with `builtins.readFile` or reference their store paths.

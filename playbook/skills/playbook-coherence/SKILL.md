@@ -6,9 +6,7 @@ disable-model-invocation: true
 
 # Coherence
 
-Instructions pile up until they conflict in ways nobody can see from one file.
-Coherence reads every rule the project gives its agents together and finds where they do not fit: two rules that cannot both be followed, a pointer to a place nothing establishes, a fact about the project that stopped being true, a run of rules with no reason the project still holds.
-The guardrails show the path by what they forbid; this skill checks that the path they leave open is the one the project's vision describes.
+Read every rule the project gives its agents together, and find the ones that do not fit.
 For a whole run on the playbook itself, read `references/example-playbook.md` before you start.
 
 ## Before you start

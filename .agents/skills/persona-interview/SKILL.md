@@ -18,7 +18,7 @@ returned by each command, including `reply`, before requesting another plan.
 
 | Event | Main agent action |
 | --- | --- |
-| `dispatch` | Run all `tasks` together in separate subagent sessions. For each, supply its skill and only: "Run `python -m core card <id>` and follow it. Return only the one line it asks for." When workers return, call `plan` again. |
+| `dispatch` | Run all `tasks` together in separate subagent sessions. Give each only: "Run `python -m core card <id>` and follow it. Return only the one line it asks for." When workers return, call `plan` again. |
 | `wait` | The `running` IDs are claimed. Let active workers finish. On resume, check those IDs against the harness before retrying a worker that is known to have stopped. Do not poll or dispatch a second copy. |
 | `compose` | Follow the supplied context. Choose one concrete scenario that tests one to four listed roots across profiles, or no roots for an uncovered gap. Pipe `{"title":"...","question":"...","roots":["..."]}` to `ca-workflow propose`. Wait for `ask` so predictors can finish first. |
 | `ask` | Ask the supplied question or small batch exactly as issued, in one message. Keep the offer ID internal. On reply, pipe `{"offer":"...","answers":{"<id>":"verbatim answer"},"reading":"..."}` to `ca-workflow reply`. Use a tentative reading for an interview answer; omit it for held-out answers. Do not fill in missing answers. |

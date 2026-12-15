@@ -15,7 +15,7 @@ DISCOVERY = {"interview", "evidence", "situations"}
 def _worker(card: dict[str, Any], profile: str) -> dict[str, Any]:
     issued = work_cards.issue(card, profile)
     return {
-        "id": issued["card"], "skill": issued["skill"], "profile": issued["profile"],
+        "id": issued["card"], "role": issued["role"], "profile": issued["profile"],
         "label": issued["step"], "running": bool(issued["claimed_at"]) and not issued["claim_stale"],
     }
 

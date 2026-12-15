@@ -6,8 +6,6 @@ disable-model-invocation: false
 
 # Request a feature
 
-A lesson learned in one project is worth most when every project gets it.
-This is how it goes home: as a feature request on the playbook's repository, for the people who run the playbook to take in.
 A playbook bug is different; that goes through `playbook-report-issue`.
 
 ## When to offer

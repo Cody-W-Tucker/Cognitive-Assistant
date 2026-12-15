@@ -23,7 +23,7 @@ VIABILITY_TURNS = 5
 QUIET_TURNS = 3
 RECENT = 6
 RETURN_PATHS = "\n\nReturn one line only: the paths you wrote, or the error that stopped you."
-RECORDING_SKILLS = ("persona-evidence", "situation-compass", "situation-predict", "blind-test")
+RECORDING_ROLES = ("evidence", "compass", "predict", "blind")
 
 
 def _prompt(name: str, **values: str) -> str:
@@ -38,7 +38,7 @@ def _card(
     step: str,
     commands: list[str],
     prompt: str,
-    skill: str,
+    role: str,
     *,
     shared: bool = False,
 ) -> dict[str, Any]:
@@ -47,7 +47,7 @@ def _card(
         "stage": stage,
         "step": step,
         "profile": None,
-        "skill": skill,
+        "role": role,
         "commands": commands,
         "prompt": prompt,
         "key": "",
@@ -61,7 +61,7 @@ def _digest(text: str) -> str:
 
 def _issue(card: dict[str, Any]) -> dict[str, Any]:
     key = card["key"] or f"{card['stage']}:{card['step']}:{card['profile']}:{_digest(card['prompt'])}"
-    row = issue_card(key, card["skill"], card["profile"] or "", card["commands"], card["prompt"], card["skill"] in RECORDING_SKILLS)
+    row = issue_card(key, card["role"], card["profile"] or "", card["commands"], card["prompt"], card["role"] in RECORDING_ROLES)
     return {**card, "key": key, "card": row["id"], "author": row["author"], "commands": row["commands"], "claimed_at": row["claimed_at"], "claim_stale": stale_claim(row["claimed_at"])}
 
 
@@ -156,7 +156,7 @@ def _evidence_card(source_range: tuple[int, int]) -> dict[str, Any]:
             "python -m core interview suggest --root <root> --reason \"<why ask it next>\" --author <your author>",
         ],
         prompt,
-        "persona-evidence",
+        "evidence",
     )
     card["key"] = f"evidence:{first}-{last}"
     card["profile"] = ""
@@ -321,7 +321,7 @@ def _predict_card(root: str, question: str = "") -> dict[str, Any]:
         "predict the person's answer",
         ["python -m core prediction template", "python -m core prediction add <prediction.json>"],
         prompt,
-        "situation-predict",
+        "predict",
     )
     card["key"] = f"predict:{row['id']}:{len((note_lines() or (None, []))[1])}:{_digest(question or row['hypothetical'])}"
     card["profile"] = name
@@ -356,7 +356,7 @@ def _compare_card(entry: tuple[int, int], rows: list[dict[str, Any]]) -> dict[st
             for row in rows
         ],
         prompt,
-        "situation-compass",
+        "compass",
     )
     card["key"] = f"compare:{source}:{','.join(row['id'] for row in rows)}"
     card["profile"] = ""
@@ -375,7 +375,7 @@ def _seed_card(name: str, categories: list[str]) -> dict[str, Any]:
         "seed situations from questionnaire categories",
         ["python -m core situation template", "python -m core situation add <record.json>"],
         prompt,
-        "situation-compass",
+        "compass",
     )
     card["key"] = f"seed:{name}:{','.join(categories)}"
     card["profile"] = name
@@ -430,7 +430,7 @@ def _compass_compile_card(name: str, row: dict[str, Any], evidence: list[dict[st
         "compile the compass",
         [f"python -m core situation show {row['id']}", "python -m core situation add <compiled-record.json>"],
         prompt,
-        "situation-compass",
+        "compass",
     )
     card["key"] = f"compile:{row['id']}"
     card["profile"] = name
@@ -459,7 +459,7 @@ def _viability_card(name: str, evidence: list[dict[str, Any]]) -> dict[str, Any]
             "python -m core viability add <verdict.json>",
         ],
         prompt,
-        "situation-compass",
+        "compass",
     )
     card["key"] = f"readiness:{name}:{viability_fingerprint(name)}:{_digest(prompt)}"
     card["profile"] = name
@@ -516,7 +516,7 @@ def _compile_candidates(
                 draft_prompt=str(run / "draft-prompt.md"),
                 candidate=str(unfinished[0]),
             ),
-            "persona-compile",
+            "compile",
         )
     prompt = _prompt(
         "drafter.md",
@@ -531,7 +531,7 @@ def _compile_candidates(
         "draft candidate profiles",
         [],
         prompt,
-        "persona-compile",
+        "compile",
     )
 
 
@@ -548,7 +548,7 @@ def _compile_human_profile(name: str, synthesis: Path) -> dict[str, Any]:
         "synthesize human profile",
         [],
         prompt,
-        "persona-compile",
+        "compile",
     )
 
 
@@ -591,7 +591,7 @@ def compile_alignment(name: str, human_profile: Path) -> dict[str, Any] | None:
                 + RETURN_PATHS
             )
             return _card(
-                "compile", label, [], prompt, "persona-compile", shared=True,
+                "compile", label, [], prompt, "compile", shared=True,
             )
     return None
 
@@ -624,7 +624,7 @@ def compile_profile_skills(name: str, human_profile: Path) -> dict[str, Any] | N
             + RETURN_PATHS
         )
         return _card(
-            "compile", "create profile skills", [], prompt, "persona-compile",
+            "compile", "create profile skills", [], prompt, "compile",
         )
     return None
 
@@ -652,7 +652,7 @@ def compile_tool_skills(name: str, human_profile: Path) -> dict[str, Any] | None
             + RETURN_PATHS
         )
         return _card(
-            "compile", "create operational tool skills", [], prompt, "persona-compile",
+            "compile", "create operational tool skills", [], prompt, "compile",
         )
     return None
 
@@ -668,7 +668,7 @@ def compile_spec(name: str) -> dict[str, Any] | None:
         "compile", "fill and build alignment specification",
         [f"python -m core alignment-spec skeleton --output {cues}",
          f"python -m core alignment-spec build --cues {cues}"],
-        prompt, "persona-compile", shared=True,
+        prompt, "compile", shared=True,
     )
 
 
@@ -717,7 +717,7 @@ def _blind_cases_text(rows: list[dict[str, Any]]) -> str:
 
 def _blind_subagent(step: str, prompt_name: str, commands: list[str], **values: str) -> dict[str, Any]:
     return _card(
-        "validate", step, commands, _prompt(prompt_name, **values), "blind-test",
+        "validate", step, commands, _prompt(prompt_name, **values), "blind",
     )
 
 
@@ -894,7 +894,7 @@ def skill_card(name: str) -> dict[str, Any] | None:
             evidence="validation errors",
         )
         return _card(
-            "skills", "repair invalid skills", [], prompt, "skill-enhance",
+            "skills", "repair invalid skills", [], prompt, "skill",
         )
     for situation in situation_records():
         for slug in situation.get("skills", []):
@@ -916,7 +916,7 @@ def skill_card(name: str) -> dict[str, Any] | None:
                     evidence=", ".join(evidence_ids),
                 )
                 return _card(
-                    "skills", f"enhance {slug}", [], prompt, "skill-enhance",
+                    "skills", f"enhance {slug}", [], prompt, "skill",
                 )
     return None
 
@@ -942,7 +942,7 @@ def profile_for_stage(stage: str) -> str:
 
 
 def issue(card: dict[str, Any], name: str) -> dict[str, Any]:
-    if card["skill"] == "persona-compile" and card["stage"] == "compile":
+    if card["role"] == "compile" and card["stage"] == "compile":
         if card["shared"]:
             rules = "\n".join(filter(None, (adjustments.render(p, adjustments.SHARED_TARGETS) for p in list_profiles())))
         else:

@@ -1,6 +1,6 @@
 # Alignment Artifacts
 
-Alignment process prompts and intent live under [`persona/profiles/alignment/`](../profiles/alignment/README.md); workflow skills live in `.agents/skills/`; compiled shared artifacts are delivered under `persona/workspaces/alignment/artifacts/`:
+Alignment process prompts and intent live under [`persona/profiles/alignment/`](../profiles/alignment/README.md); worker card prompts live under [`persona/profiles/workflow/`](../profiles/workflow/README.md); compiled shared artifacts are delivered under `persona/workspaces/alignment/artifacts/`:
 
 | Artifact | Purpose |
 | --- | --- |

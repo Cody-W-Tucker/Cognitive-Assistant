@@ -54,3 +54,11 @@ The `profiles/` directory is restored as committed process material. Its
 questionnaires are restored as designed: shadow integration and failure modes
 are the edge the project pushes; the agent finds the positive when writing the
 profile rather than asking the person to invert real life into a positive.
+
+## 2026-12-15 follow-up
+
+The stage skills were removed. A worker's card already carried its complete
+instructions, and the skills repeated them in shorter words that drifted: the
+evidence card forbade reading blind-test notes and its skill did not say so.
+`persona-interview` is the only loop skill, the driver names a `role` instead of
+a skill, and a worker rule has one home, its card prompt.

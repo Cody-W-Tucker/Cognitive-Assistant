@@ -6,16 +6,16 @@ Full documentation for the Cognitive-Assistant persona is in `persona/docs/` (in
 ## Layout
 
 The repo runs inside an agent harness and never becomes one (see `persona/STRATEGY.md`).
-The harness agent runs the loop through `.agents/skills/`: `persona-interview`
-runs the PsychoScript workflow driver, delegates bounded work to subagents, and
-gates each stage with `doctor`. The Python CLI makes no model calls. It keeps
+The `persona-interview` skill runs the PsychoScript workflow driver and delegates
+bounded work to subagents, whose instructions come from `python -m core card <id>`;
+`doctor` gates each stage. The Python CLI makes no model calls. It keeps
 evidence and situation ledgers, prepares and synthesizes ensemble compile runs,
 renders the alignment spec, reviews shipped skills, and reports stage health.
 
 ```
 persona/core/         CLI, evidence/situation ledgers, compile prep, alignment rendering,
                       skill review, stage-gated doctor
-.agents/skills/       loop skills: orchestrator and bounded stage skills
+.agents/skills/       persona-interview, the skill that runs the persona loop
 persona/profiles/     committed prompts, questionnaires, and process material
 persona/workspaces/   delivered artifacts and gitignored local data
 persona/workflow/     workflow driver
@@ -64,8 +64,8 @@ treatment: skills name capabilities, never one harness's tools.
 **Profiles:** each profile is declared once in `persona/core/config.py` by name and
 paths. Shared locations (skill store, alignment artifacts, CA home) are in
 `persona/core/paths.py`. To add a profile, declare and register it there, add its
-process material under `persona/profiles/`, and update relevant `.agents/skills/`
-guidance. See `persona/docs/Layer-Profiles.md`.
+process material under `persona/profiles/`, and update the card prompts in
+`persona/profiles/workflow/`. See `persona/docs/Layer-Profiles.md`.
 
 ## Making changes
 

@@ -96,7 +96,7 @@ def _offer_status(offer: dict[str, Any]) -> dict[str, Any]:
             if prediction["author"] != row["author"]:
                 raise ValueError(f"{root} has an unchecked prediction from a different question")
             continue
-        workers.append({"id": identifier, "skill": row["skill"], "profile": row["profile"],
+        workers.append({"id": identifier, "role": "predict", "profile": row["profile"],
                         "label": "predict the person's answer",
                         "running": bool(row["claimed_at"]) and not cards.stale_claim(row["claimed_at"])})
     return {"id": offer["id"], "questions": offer["questions"], "workers": workers, "kind": offer["kind"]}

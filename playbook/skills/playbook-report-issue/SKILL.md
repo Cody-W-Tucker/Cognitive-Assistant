@@ -6,8 +6,6 @@ disable-model-invocation: false
 
 # Report an issue
 
-The playbook improves from what goes wrong where it is used.
-When it gets in the way of the work, that is a signal the next evaluation needs, and an issue on the playbook's repository is how it gets there.
 This is for what the playbook got wrong; something new worth sharing goes through `playbook-request-feature`.
 
 ## When to offer

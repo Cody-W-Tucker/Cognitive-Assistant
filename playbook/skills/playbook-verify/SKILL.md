@@ -6,8 +6,7 @@ disable-model-invocation: true
 
 # Verify
 
-Verification is not left to what a model learned in training.
-Verify decides what proves a change right in this project and builds that check, right for this commit and right against the whole project.
+Decide what proves a change right in this project, and build that check.
 
 ## Before you start
 
