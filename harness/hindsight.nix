@@ -1,5 +1,5 @@
-apiUrl:
-{ config, host, lib, pkgs, ... }:
+{ apiUrl, localAi }:
+{ config, lib, pkgs, ... }:
 let
   codingAgents = pkgs.fetchzip {
     url = "https://registry.npmjs.org/@vectorize-io/hindsight-coding-agents/-/hindsight-coding-agents-0.9.1.tgz";
@@ -40,7 +40,7 @@ in
       "/etc/nixos" = "codyos";
       "${config.home.homeDirectory}/Projects/Cognitive-Assistant" = "cognitive-assistant";
     };
-    banks = lib.optionalAttrs host.localAi {
+    banks = lib.optionalAttrs localAi {
       codyos = {
         manageBankConfig = true;
         autoSeed = true;

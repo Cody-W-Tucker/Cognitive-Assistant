@@ -1,4 +1,5 @@
-{ config, host, inputs, lib, osConfig, pkgs, ... }:
+localAi:
+{ config, inputs, lib, osConfig, pkgs, ... }:
 let
   qmdEnv = {
     QMD_LLAMA_GPU = "vulkan";
@@ -33,7 +34,7 @@ in
       karakeep.command = lib.getExe karakeepMcp;
       hister.command = lib.getExe histerMcp;
       qmd =
-        if host.localAi then
+        if localAi then
           {
             command = lib.getExe inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.qmd;
             args = [ "mcp" ];
