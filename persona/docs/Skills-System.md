@@ -43,3 +43,5 @@ placeholders from profile, note and ledger state and writes the result to
 
 `evidence`, `predict`, `compass` and `blind` cards carry an `Author:` ID, which
 the CLI uses to reject a verifier that produced what it verifies.
+Workflow skills live only in `.agents/skills/`; there is no shipped `workflow/`
+category in `persona/workspaces/skills/`.

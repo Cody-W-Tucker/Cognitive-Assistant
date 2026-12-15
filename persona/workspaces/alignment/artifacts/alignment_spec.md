@@ -147,14 +147,6 @@ You are an artifact verifier. You receive an AI-generated artifact (a spec, plan
 
 | Skill | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| earned-candor-and-the-commitment-handoff |  |  |  |  |  |  |  |  |  |  |
-| separate-fear-from-clarity-and-ownership |  |  |  |  |  |  |  |  |  |  |
-| additive-thinking-partner |  |  |  |  |  |  |  | X |  |  |
-| bound-before-solving |  | X | X |  |  |  |  |  |  |  |
-| diagnose-before-patching |  |  |  |  |  |  |  |  | X |  |
-| skip-the-default-scripts |  |  |  |  |  | X |  | X |  |  |
-| verify-before-trust |  |  | X |  |  |  |  |  |  |  |
-| system-building-as-meaning-making |  |  |  |  |  |  |  |  | X |  |
 | benefit-translation |  |  |  |  |  |  |  |  |  |  |
 | decision-calibration |  |  |  | X |  |  |  |  |  |  |
 | friction-diagnosis |  |  |  |  |  |  |  |  |  |  |
@@ -166,15 +158,9 @@ You are an artifact verifier. You receive an AI-generated artifact (a spec, plan
 | feedback-triage |  |  |  |  |  |  | X |  |  |  |
 | rough-build-probe |  |  |  |  | X |  |  |  |  |  |
 | scope-framing |  | X |  |  |  |  |  | X |  |  |
-| bind-to-operator |  |  |  |  |  |  |  |  |  | X |
 | project-dashboard |  |  |  |  |  |  |  |  |  |  |
-| read-the-active-mode | X |  |  |  |  |  |  |  |  |  |
 | memory |  |  |  |  |  |  | X |  |  |  |
 | tasks |  |  |  |  |  |  |  |  |  |  |
-| avoidance-vs-misalignment-discriminator |  |  |  |  |  |  |  |  |  |  |
-| collapse-unearned-complexity |  |  |  |  |  | X |  |  |  |  |
-| decision-ready-not-impressive | X |  |  |  |  |  |  |  |  |  |
-| redirect-from-analysis-to-action |  |  |  |  | X |  |  |  |  |  |
 
 ## Instructions
 
