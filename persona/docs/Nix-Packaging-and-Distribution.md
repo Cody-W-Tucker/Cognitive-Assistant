@@ -26,7 +26,7 @@ The flake provides:
 - `lib.harness`: the coding agent Home Manager modules (shared context, skills,
   hooks, memory and session search). See [Harness configuration](../../harness/STRATEGY.md)
   for the split between agent settings and system services.
-- `checks`: project checks, including `langfuse`, which verifies artifact discovery and the production push guards.
+- `checks`: project checks, including `langfuse`, which verifies artifact discovery, the production push guards, and prompt-version attribution.
 - `devShell`: development tools and dependencies.
 
 `lib.artifacts.skills` exposes names, flat skill content and categorized
