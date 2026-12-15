@@ -24,9 +24,7 @@ in
       enableMcpIntegration = true;
       mutableSettings = true;
       context = prompts.opencode;
-      agents.explore = ./context/explore-agent.md;
       settings = {
-        env.CLAUDE_CODE_SUBAGENT_MODEL = "haiku";
         syncClaudeAiSkills = false;
       };
     };

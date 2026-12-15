@@ -16,7 +16,7 @@
         small_model = "opencode-go/deepseek-v4.1-flash";
         agents = {
           explore.model = "openai/gpt-6-luna";
-          general.model = "openai/gpt-6.1-terra";
+          general.model = "opencode-go/deepseek-v4.1-flash";
         };
         formatter = true;
         default_agent = "build";

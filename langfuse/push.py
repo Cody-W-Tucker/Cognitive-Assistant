@@ -179,10 +179,6 @@ def harness_prompts(root: Path, regular: set[str]) -> list[Artifact]:
     unused = sorted(set(texts) - {intent for intents in prompts_decl.values() for intent in intents})
     if unused:
         raise Failure(f"{declared}: no prompt uses {', '.join(unused)}")
-    explore = source(f"{HARNESS_CONTEXT}/explore-agent.md")
-    artifacts.append(
-        Artifact("prompt", f"{HARNESS_CONTEXT}/explore-agent", "harness", {explore: read(root, explore)}, (explore,))
-    )
     return artifacts
 
 
