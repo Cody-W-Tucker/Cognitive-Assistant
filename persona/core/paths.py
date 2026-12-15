@@ -4,10 +4,10 @@
 The library (this package) carries the process: questionnaires, prompts and
 worker instructions. A person's prompts repository, named by ``$CA_REPO`` and
 defaulting to the current directory, carries everything the process produces:
-skills under ``persona/workspaces/skills/<group>/<slug>/SKILL.md``, the
-alignment layer (SOUL, interaction posture, alignment spec) and the shared
-interview notes. Per-profile paths live on ``core.config.LayerProfile``.
-Runtime state lives under CA home, which ``$CA_HOME`` overrides.
+skills under ``persona/workspaces/skills/<group>/<slug>/SKILL.md`` and the
+alignment layer (SOUL, interaction posture, alignment spec). Per-profile paths
+live on ``core.config.LayerProfile``. Interview notes, blind-test notes and
+runtime state live under CA home, which ``$CA_HOME`` overrides.
 """
 
 from __future__ import annotations
@@ -33,7 +33,6 @@ BOOTSTRAP_SOUL_PATH = ALIGNMENT_ARTIFACTS_DIR / "SOUL.md"
 INTERACTION_POSTURE_PATH = ALIGNMENT_ARTIFACTS_DIR / "INTERACTION_POSTURE.md"
 ALIGNMENT_SPEC_PATH = ALIGNMENT_ARTIFACTS_DIR / "alignment_spec.md"
 INTERVIEW_NOTES_SOURCE = "workspaces/interview/data/persona-interview-notes.md"
-INTERVIEW_NOTES_PATH = PERSONA_ROOT / INTERVIEW_NOTES_SOURCE
 
 
 def ca_home() -> Path:
@@ -43,6 +42,16 @@ def ca_home() -> Path:
         return Path(override).expanduser()
     base = os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share")
     return Path(base) / "cognitive-assistant"
+
+
+def source_path(source: Path | str) -> Path:
+    """Locate a recorded source: notes (``workspaces/<name>/data/``) in CA home, the rest in the prompts repository."""
+    parts = Path(source).parts
+    notes = len(parts) > 3 and parts[0] == "workspaces" and parts[2] == "data"
+    return (ca_home() if notes else PERSONA_ROOT) / source
+
+
+INTERVIEW_NOTES_PATH = source_path(INTERVIEW_NOTES_SOURCE)
 
 
 def atomic_write(path: Path, content: str) -> None:

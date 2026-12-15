@@ -4,8 +4,10 @@
 
 This repository is a public library that holds functionality only. Everything
 produced for one person lives in a private repository of theirs, which takes
-this one as a flake input: the compiled persona, persona skills, interview
-notes, ledgers and experiment records.
+this one as a flake input: the compiled persona, persona skills and experiment
+records. Interview notes, blind-test notes and ledgers stay out of both
+repositories, in `$CA_HOME`, where the person chooses how to back them up. The
+ledgers cite the notes, so the two are kept together.
 
 The process prompts stay here: questionnaires, worker instructions and compile
 templates are the same for everyone and the workflow cannot run without them.

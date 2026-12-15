@@ -38,7 +38,7 @@ Interview commands:
 - `interview skip --source NOTES:A-B --reason "WHY"` marks a notes entry that
   holds nothing to file (a procedural aside), at
   `$CA_HOME/ledger/interview-skips.jsonl`. `NOTES` must be the shared notes,
-  `workspaces/interview/data/persona-interview-notes.md` (relative to `persona/`).
+  `workspaces/interview/data/persona-interview-notes.md` (relative to `$CA_HOME`).
 - `interview suggest --root ROOT --reason "WHY" --author AUTHOR` records the
   open situation an evidence subagent thinks the main agent should ask about
   next, at `$CA_HOME/ledger/interview-suggestions.jsonl`. The compose context
@@ -76,7 +76,7 @@ per profile. The driver handles readiness reviews and pauses; a current
 - `evidence template`
 - `evidence add [FILE|-]` accepts one JSON object or a list; stdin is default.
   New records require `author`. Sources in the blind test notes
-  (`workspaces/P/data/blind-test-notes.md`, relative to `persona/`) are rejected: blind test answers
+  (`workspaces/P/data/blind-test-notes.md`, relative to `$CA_HOME`) are rejected: blind test answers
   cannot become evidence.
 - `evidence list [--profile P] [--unlinked] [--json]`
 - `evidence show ID`
@@ -278,7 +278,7 @@ a new review. See [Persistent adjustments](../decisions/persistent-adjustments.m
   recompilation continue and three more failures stop again.
 
 Records are append-only at `$CA_HOME/ledger/blind.jsonl`. Held-out answers go
-to `persona/workspaces/P/data/blind-test-notes.md` in the prompts repository under a heading naming the case ID,
+to `$CA_HOME/workspaces/P/data/blind-test-notes.md` under a heading naming the case ID,
 written after both predictions. Only after scoring may a diagnosed gap
 promote an answer to a new interview entry. The `validate` gate requires
 nonempty passing replay and five or

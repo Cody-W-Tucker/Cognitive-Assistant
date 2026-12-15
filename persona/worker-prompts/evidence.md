@@ -30,4 +30,4 @@ Add records with `python -m core situation add <record.json>`. If an add fails b
 
 Everything you found lives in the ledgers, and the CLI shows the main agent what it needs. Return one line only: `filed <n> evidence; updated <roots>; raised <roots>; suggested <root>`, or the error that stopped you.
 
-Never read any profile's `persona/workspaces/<profile>/data/blind-test-notes.md`: those answers test the outputs and must not shape them.
+Never read any profile's `$CA_HOME/workspaces/<profile>/data/blind-test-notes.md`: those answers test the outputs and must not shape them.

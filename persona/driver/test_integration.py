@@ -180,7 +180,7 @@ class WorkflowTest(unittest.TestCase):
                     payload["reading"] = "Look for reversibility and ownership."
                 event = self.driver("reply", payload)
                 if discovery:
-                    note = self.repo / "persona/workspaces/interview/data/persona-interview-notes.md"
+                    note = self.home / "workspaces/interview/data/persona-interview-notes.md"
                     lines = note.read_text().splitlines()
                     start = max(index for index, line in enumerate(lines, 1) if line.startswith("## "))
                     self.source = f"workspaces/interview/data/persona-interview-notes.md:{start}-{len(lines)}"

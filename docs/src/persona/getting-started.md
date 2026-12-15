@@ -10,7 +10,7 @@ runs the workflow through completion or a blocker.
 
 Enter the development shell with `nix develop`. Load `persona-interview` from
 `.agents/skills/`. Run the workflow from a private prompts repository, which
-receives the notes and compiled artifacts; see [Workspaces](workspaces.md). Keep `$CA_HOME` writable; the default
+receives the compiled artifacts; see [Workspaces](workspaces.md). Keep `$CA_HOME` writable; the default
 ledger location is under `$XDG_DATA_HOME/cognitive-assistant`.
 
 For direct driver inspection, start with:

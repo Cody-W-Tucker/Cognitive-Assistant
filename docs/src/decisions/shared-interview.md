@@ -5,7 +5,7 @@ Decided 2026-12-11. Extends the [interview and situation discovery loop](intervi
 ## Decision
 
 There is one interview, and it feeds every profile. Its notes live at
-`persona/workspaces/interview/data/persona-interview-notes.md`. An entry is filed when
+`$CA_HOME/workspaces/interview/data/persona-interview-notes.md`. An entry is filed when
 any evidence cites it or `interview skip` records it, whichever profile the
 evidence serves; `interview skip` takes no `--profile`.
 

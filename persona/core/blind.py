@@ -32,7 +32,7 @@ def ledger_path() -> Path:
 
 
 def notes_path(profile: str) -> Path:
-    return paths.PERSONA_ROOT / "workspaces" / profile / "data" / "blind-test-notes.md"
+    return paths.source_path(f"workspaces/{profile}/data/blind-test-notes.md")
 
 
 def _notes(profile: str) -> list[str]:

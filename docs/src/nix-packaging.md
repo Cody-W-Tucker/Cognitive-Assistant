@@ -5,7 +5,7 @@ The flake provides:
 - `packages.ca` and `packages.default`: the `ca` CLI.
 - `packages.ca-workflow`: the PsychoScript workflow driver, with Node and a
   Python worker packaged together. Run from the prompts repository, or use
-  `CA_REPO` to pick the one receiving notes and artifacts.
+  `CA_REPO` to pick the one receiving artifacts.
 - `packages.turn-check`: the harness turn check.
 - `packages.langfuse-push`: pushes tracked prompts and skills to Langfuse as new versions (`--list` is offline, `--dry-run` is read-only, `--label dev` is for local experiments). A prompts repository passes `--source NAME`, which names its root instructions `agents/NAME` and keeps its entries in the version cache separate from the library's.
 - `packages.langfuse-opencode`: the pinned OpenCode V2 exporter with version
