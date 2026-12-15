@@ -15,7 +15,7 @@ each shared skill for Claude Code and the agents skill directory.
 `context.json` declares the shared context. Each intent is one file in
 `context/` with one goal and a scope: `universal` for anyone who uses the
 harness, `personal` for this person's machine, tools and preferences, and
-`project` for one repository. Each prompt lists the intents a client receives,
+`project` for one repository. Each composed prompt lists the intents a client receives,
 in order. Langfuse versions every intent, so change one at a time and compare
 traces by its version.
 
