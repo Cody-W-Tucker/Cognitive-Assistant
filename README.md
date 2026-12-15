@@ -24,6 +24,10 @@ spec, reviews shipped skills, and gates process stages. Run
 
 ## Flake outputs
 
+`lib.harness` provides the coding agent configuration used by Home Manager.
+See [Harness configuration](harness/STRATEGY.md) for the module inputs and
+the split between agent settings and system services.
+
 See [Nix Packaging](persona/docs/Nix-Packaging-and-Distribution.md) for the flake
 outputs. Downstream flakes can consume
 `lib.artifacts.skills`, `.alignment`, profile human profiles and operational

@@ -12,12 +12,28 @@ for kind in prompt skill; do
   test -n "$(field "$kind" 2)"
   test -z "$(field "$kind" 2 | sort | uniq -d)"
 done
-for name in agents/root persona/alignment/SOUL persona/prompts/workflow/interview; do
+for name in agents/root persona/alignment/SOUL persona/prompts/workflow/interview \
+  harness/context/managed-shell harness/context/minimal-shell \
+  harness/context/explore-agent harness/context/opencode; do
   field prompt 2 | grep -qxF "$name"
 done
-for layer in root persona playbook; do
+for layer in root persona playbook harness; do
   field skill 3 | grep -qx "$layer"
 done
+python3 - <<'PY'
+import json
+import os
+import runpy
+from pathlib import Path
+
+module = runpy.run_path("langfuse/push.py")
+published = {
+    a.name.removeprefix("harness/context/"): next(iter(a.files.values()))
+    for a in module["discover"](Path.cwd())
+    if a.kind == "prompt" and a.layer == "harness" and a.name.startswith("harness/context/")
+}
+assert published == json.loads(os.environ["HARNESS_PROMPTS"]), "Published prompts differ from Home Manager context"
+PY
 if field skill 4 | tr ',' '\n' | grep '^playbook/src/'; then
   exit 1
 fi

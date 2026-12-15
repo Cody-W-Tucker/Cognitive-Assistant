@@ -1,6 +1,6 @@
 # Skills System
 
-There are two skill stores with different jobs:
+There are two persona skill stores with different jobs:
 
 - `.agents/skills/<slug>/SKILL.md` contains the skills that run this repository's
   persona loop. The harness loads these skills; `persona-interview` runs the
@@ -8,6 +8,9 @@ There are two skill stores with different jobs:
   [Getting Started](Getting-Started.md) and that skill).
 - `persona/workspaces/skills/<group>/<slug>/SKILL.md` contains skills delivered for
   downstream agent use. The flake's `lib.artifacts.skills` lists this store.
+
+Shared coding-agent skills live separately in `harness/skills/` and are installed
+by the Home Manager configuration; see [Harness configuration](../../harness/STRATEGY.md).
 
 Each shipped skill in `persona/workspaces/skills/` requires `name` and a `description`
 that starts with "Use " and states when to load the skill (enforced by
