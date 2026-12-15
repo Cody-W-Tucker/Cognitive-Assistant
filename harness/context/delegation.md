@@ -7,9 +7,3 @@ Run independent work in parallel. Delegate bounded drafts, edits, and checks too
 Choose the cheapest capable model explicitly when the harness lets you. Use the small tier for research, routine checks, and drafts; move up for work that needs more reasoning or when the cheap pass comes back inconclusive. Prefer a configured cheaper route to an inherited premium model. Respect explicit user model choices and higher-priority harness instructions. Only select models through the OpenCode Go (`opencode-go`) provider when the user explicitly instructs you to do so.
 
 The parent owns the plan, decisions, and final answer. Verify the evidence that changes the decision and inspect and test delegated edits. Do not redo the worker's full investigation just to verify its summary.
-
-# Environment
-
-Unless otherwise stated, you are operating in a NixOS system.
-
-@environment@

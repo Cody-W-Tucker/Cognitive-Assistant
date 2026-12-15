@@ -23,7 +23,8 @@ try {
     project: hash("public"),
     skills: {},
     prompts: {
-      "harness/context/opencode": { version: 2, sha256: hash("# Shared\n\nShared rules.\n") },
+      "harness/context/opencode": { version: 2, sha256: hash("# Shared\n\nShared rules.\n"), intents: ["harness/intent/delegation"] },
+      "harness/intent/delegation": { version: 7, sha256: hash("Shared rules.\n") },
       "agents/root": { version: 4, sha256: hash("# Project\n\nProject rules.\n") },
     },
   }));
@@ -43,7 +44,7 @@ try {
     versions.processor.onEnding(span);
     return span.attributes["langfuse.observation.metadata.promptVersions"];
   };
-  const expected = { "harness/context/opencode": 2, "agents/root": 4 };
+  const expected = { "harness/context/opencode": 2, "agents/root": 4, "harness/intent/delegation": 7 };
 
   await versions.capture(input);
   assert.deepEqual(JSON.parse(endGeneration() ?? "{}"), expected, "joined instruction files are not attributed");
@@ -55,7 +56,7 @@ try {
 
   await writeFile(project, "# Project\n\nEdited after the session started.\n");
   await versions.capture(input);
-  assert.deepEqual(JSON.parse(endGeneration() ?? "{}"), { "harness/context/opencode": 2 }, "text changed on disk is still attributed");
+  assert.deepEqual(JSON.parse(endGeneration() ?? "{}"), { "harness/context/opencode": 2, "harness/intent/delegation": 7 }, "text changed on disk is still attributed");
 } finally {
   await rm(root, { recursive: true });
 }

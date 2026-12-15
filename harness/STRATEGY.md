@@ -12,6 +12,13 @@ selects the shared context for each client; `runtime` adds command rewriting
 and scopes environment files to the clients that need them. `skills` installs
 each shared skill for Claude Code and the agents skill directory.
 
+`context.json` declares the shared context. Each intent is one file in
+`context/` with one goal and a scope: `universal` for anyone who uses the
+harness, `personal` for this person's machine, tools and preferences, and
+`project` for one repository. Each prompt lists the intents a client receives,
+in order. Langfuse versions every intent, so change one at a time and compare
+traces by its version.
+
 Keep the client configuration next to its tool. Supply the embedding
 environment to `deja`, the service URL and whether the host runs local AI
 to `hindsight`, whether the host runs local AI to `mcp`, and the packaged
