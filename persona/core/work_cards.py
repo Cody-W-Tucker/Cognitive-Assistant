@@ -27,7 +27,7 @@ RECORDING_ROLES = ("evidence", "compass", "predict", "blind")
 
 
 def _prompt(name: str, **values: str) -> str:
-    content = (paths.PROFILES_DIR / "workflow" / name).read_text(encoding="utf-8", errors="replace")
+    content = (paths.WORKER_PROMPTS_DIR / name).read_text(encoding="utf-8", errors="replace")
     for key, value in values.items():
         content = content.replace("{" + key + "}", value)
     return content

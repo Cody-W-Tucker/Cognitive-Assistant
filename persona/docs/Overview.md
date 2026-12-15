@@ -22,7 +22,7 @@ see [Getting Started](Getting-Started.md) for the budget and resume.
 ## Layout
 
 - `.agents/skills/persona-interview/`: the skill that runs the loop.
-- `persona/profiles/workflow/`: the prompts worker cards are filled from.
+- `persona/worker-prompts/`: the prompts worker cards are filled from.
 - `persona/profiles/<name>/`: committed prompts, questionnaires, and process material.
 - `persona/core/`: deterministic CLI operations, profile registry, paths, ledgers and doctor.
 - `persona/workspaces/<profile>/`: delivered artifacts and gitignored local data.

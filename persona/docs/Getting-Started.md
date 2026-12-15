@@ -35,8 +35,8 @@ budget with `ca-workflow restart`.
 For manual inspection and maintenance, `python -m core card` and `doctor` are
 available from the root development shell (or from `persona/`). To run without
 the flake package, install the
-locked driver dependency with `npm ci --prefix persona/workflow --ignore-scripts` on
-Node 24+, then use `node persona/workflow/cli.mjs plan` with Python on `PATH`.
+locked driver dependency with `npm ci --prefix persona/driver --ignore-scripts` on
+Node 24+, then use `node persona/driver/cli.mjs plan` with Python on `PATH`.
 Harness adapters that can keep a process open can use `ca-workflow serve`.
 Send one JSON request per line, such as `{"kind":"plan"}`; each response is
 `{"ok":true,"event":...}` or `{"ok":false,"error":"..."}`. The process reuses
@@ -54,7 +54,7 @@ the eligible ledger or profiles change.
 Drive the observable workflows with disposable state:
 
 - Driver: after installing its locked dependency, run
-  `python3 -m unittest persona/workflow/test_integration.py -v`. The test supplies
+  `python3 -m unittest persona/driver/test_integration.py -v`. The test supplies
   scripted worker results through the real CLI, from a blank workspace to a
   validated artifact. It also exercises duplicate dispatch, replaying an
   answer receipt, and blocking on corrupt evidence.

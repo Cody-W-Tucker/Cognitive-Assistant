@@ -19,7 +19,7 @@ SKILL_ROOTS = {
     "harness/skills/": "harness",
 }
 ALIGNMENT = "persona/workspaces/alignment/artifacts"
-PROFILES = "persona/profiles"
+PROMPT_ROOTS = {"persona/profiles": "persona/prompts", "persona/worker-prompts": "persona/prompts/workflow"}
 TEMPLATES = "playbook/src"
 HARNESS_CONTEXT = "harness/context"
 HARNESS_INTENT = "harness/intent"
@@ -83,19 +83,6 @@ def layer_of(path: str) -> str:
     return top if top in ("persona", "playbook", "harness") else "root"
 
 
-def frontmatter_name(path: str, text: str) -> str:
-    lines = text.splitlines()
-    if lines and lines[0] == "---":
-        for line in lines[1:]:
-            if line == "---":
-                break
-            if line.startswith("name:"):
-                name = line.removeprefix("name:").strip().strip("\"'")
-                if name:
-                    return name
-    raise Failure(f"{path}: no frontmatter name")
-
-
 def skill_sources(root: Path, directory: str, regular: set[str], links: set[str]) -> dict[str, str]:
     prefix = f"{directory}/"
     files = {path.removeprefix(prefix): path for path in regular if path.startswith(prefix)}
@@ -122,7 +109,7 @@ def discover_skills(root: Path, regular: set[str], links: set[str]) -> list[Arti
             directory = str(PurePosixPath(path).parent)
             sources = skill_sources(root, directory, regular, links)
             files = {name: read(root, source) for name, source in sources.items()}
-            name = frontmatter_name(path, files["SKILL.md"])
+            name = PurePosixPath(directory).name
             found.append(Artifact("skill", name, layer, files, tuple(sources.values())))
     return found
 
@@ -138,8 +125,11 @@ def prompt_name(path: str) -> str | None:
         return None
     if str(parts.parent) == ALIGNMENT:
         return f"persona/alignment/{parts.stem}"
-    if parts.is_relative_to(PROFILES) and parts.name != "README.md":
-        return f"persona/prompts/{parts.relative_to(PROFILES).with_suffix('')}"
+    if parts.name == "README.md":
+        return None
+    for source, published in PROMPT_ROOTS.items():
+        if parts.is_relative_to(source):
+            return f"{published}/{parts.relative_to(source).with_suffix('')}"
     return None
 
 

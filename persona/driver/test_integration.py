@@ -26,7 +26,7 @@ class WorkflowTest(unittest.TestCase):
         self.repo = Path(workspace.name) / "repo"
         self.home = Path(workspace.name) / "home"
         self.env = {**os.environ, "CA_REPO": str(self.repo), "CA_HOME": str(self.home), "PYTHONPATH": str(ROOT / "persona"), "PYTHONDONTWRITEBYTECODE": "1"}
-        files = subprocess.check_output(["git", "ls-files", "-z", "persona/profiles", "persona/workspaces/skills"], cwd=ROOT).decode()
+        files = subprocess.check_output(["git", "ls-files", "-z", "persona/profiles", "persona/worker-prompts", "persona/workspaces/skills"], cwd=ROOT).decode()
         for name in filter(None, files.split("\0")):
             target = self.repo / name
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -47,7 +47,7 @@ class WorkflowTest(unittest.TestCase):
         return self.command(["python3", "-m", "core", *args], payload).stdout.strip()
 
     def driver(self, kind: str = "plan", payload: Any = None) -> dict[str, Any]:
-        return json.loads(self.command(["node", "persona/workflow/cli.mjs", kind], payload).stdout)
+        return json.loads(self.command(["node", "persona/driver/cli.mjs", kind], payload).stdout)
 
     def write(self, path: Path, content: str) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)

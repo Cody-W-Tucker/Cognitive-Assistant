@@ -27,8 +27,8 @@ fresh subagent with a card ID. The subagent runs `python -m core card ID`,
 which prints its complete instructions. A worker needs no skill; a rule a
 worker must follow belongs in its card prompt.
 
-Card prompts live in `persona/profiles/workflow/`, with their purposes listed in
-its [README](../profiles/workflow/README.md). The workflow fills their
+Card prompts live in `persona/worker-prompts/`, with their purposes listed in
+its [README](../worker-prompts/README.md). The workflow fills their
 placeholders from profile, note and ledger state and writes the result to
 `$CA_HOME/cards/`. Each card has a role, set in `persona/core/work_cards.py`:
 
@@ -43,5 +43,3 @@ placeholders from profile, note and ledger state and writes the result to
 
 `evidence`, `predict`, `compass` and `blind` cards carry an `Author:` ID, which
 the CLI uses to reject a verifier that produced what it verifies.
-Workflow skills live only in `.agents/skills/`; there is no shipped `workflow/`
-category in `persona/workspaces/skills/`.

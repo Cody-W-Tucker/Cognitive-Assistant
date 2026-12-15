@@ -16,9 +16,10 @@ renders the alignment spec, reviews shipped skills, and reports stage health.
 persona/core/         CLI, evidence/situation ledgers, compile prep, alignment rendering,
                       skill review, stage-gated doctor
 .agents/skills/       persona-interview, the skill that runs the persona loop
-persona/profiles/     committed prompts, questionnaires, and process material
+persona/profiles/     each profile's prompts, questionnaire and intent
+persona/worker-prompts/  instructions the CLI fills into worker cards
 persona/workspaces/   delivered artifacts and gitignored local data
-persona/workflow/     workflow driver
+persona/driver/       workflow driver
 persona/docs/         persona documentation
 langfuse/             Langfuse client: pushes prompt and skill versions after a merge
 harness/              Coding agent settings, context, shared skills and client hooks
@@ -68,7 +69,7 @@ treatment: skills name capabilities, never one harness's tools.
 paths. Shared locations (skill store, alignment artifacts, CA home) are in
 `persona/core/paths.py`. To add a profile, declare and register it there, add its
 process material under `persona/profiles/`, and update the card prompts in
-`persona/profiles/workflow/`. See `persona/docs/Layer-Profiles.md`.
+`persona/worker-prompts/`. See `persona/docs/Layer-Profiles.md`.
 
 ## Making changes
 

@@ -27,7 +27,7 @@ spec, reviews shipped skills, and gates process stages. Run
 | Looking for | Place |
 | --- | --- |
 | The skill that runs the persona interview | `.agents/skills/persona-interview/` |
-| Instructions a persona worker receives | `persona/profiles/workflow/` |
+| Instructions a persona worker receives | `persona/worker-prompts/` |
 | Compiled persona skills (shipped) | `persona/workspaces/skills/` |
 | Skills for checks, lessons and workarounds | `playbook/skills/` |
 | Skills and context every coding agent gets | `harness/skills/`, `harness/context/` |
