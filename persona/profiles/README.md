@@ -15,6 +15,6 @@ The profile READMEs preserve the purpose and ideals behind each profile: [alignm
 Use `ca-workflow plan` to get the current workflow event, and
 `python -m core card <id>` to claim a worker prompt. Run
 `python -m core doctor --stage <stage>` to report the gate result.
-See [Layer Profiles](../docs/Layer-Profiles.md).
+See [Layer Profiles](../../docs/src/persona/layer-profiles.md).
 
 Workflow card prompts live in `persona/worker-prompts/`; the Python card builders fill their placeholders from profile data and ledger state.

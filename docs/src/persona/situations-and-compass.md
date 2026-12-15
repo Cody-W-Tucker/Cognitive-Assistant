@@ -54,7 +54,7 @@ to predict the approach. Grade 1 covers mostly self-description or
 misassignment; grade 0 means no usable evidence. The CLI validates the grade as an integer from 0 to 3 but does
 not validate the semantic decision. Handoff defaults to grade 2.
 
-`situation show` and `situation handoff` expand each linked ID as described in the [CLI reference](CLI-and-Command-Reference.md#situations), flagging IDs missing from current evidence instead of expanding them. Use the handoff for downstream harness work; this repository does not
+`situation show` and `situation handoff` expand each linked ID as described in the [CLI reference](cli-reference.md#situations), flagging IDs missing from current evidence instead of expanding them. Use the handoff for downstream harness work; this repository does not
 search sessions or call models.
 
 ## Discovery loop
@@ -62,7 +62,7 @@ search sessions or call models.
 The main agent's context is the costly one, so subagents return one line and
 write everything else to the ledgers; the main agent sees their work as the
 digest on its compose event (see the
-[CLI reference](CLI-and-Command-Reference.md#workflow-driver)).
+[CLI reference](cli-reference.md#workflow-driver)).
 
 A situation is the compass plus a prediction. The questionnaire's categories
 seed situations; nobody tracks which question an answer covered.
@@ -98,4 +98,4 @@ seed situations; nobody tracks which question an answer covered.
     settled example, the driver asks for independent readiness review after five
    checked turns, three without a match, or exhaustion of open situations.
    A `viable` verdict authorizes a draft. `not_yet` identifies one decision
-   that needs clarification. See [bounded discovery](decisions/bounded-discovery.md).
+   that needs clarification. See [bounded discovery](../decisions/bounded-discovery.md).

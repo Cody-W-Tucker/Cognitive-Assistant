@@ -13,21 +13,20 @@ while IFS= read -r hit; do
   target=${target%%#*}
   case "$target" in
     http://* | https://* | mailto:* | "") continue ;;
-    ../../*) path="../${target#../../}" ;;
-    *) path="src/$target" ;;
   esac
-  if [ ! -e "$path" ]; then
+  if [ ! -e "${page%/*}/$target" ]; then
     printf 'source-links: %s links to missing %s\n' "$page" "$target" >&2
     dead=1
   fi
-done < <(grep -oE '\]\([^) ]+' src/*.md || true)
+done < <(grep -roE --include='*.md' '\]\([^) ]+' src || true)
 [ "$dead" -eq 0 ] || exit 1
 
 if [ -z "$repo" ]; then
   jq '.[1]' <<<"$input"
 else
   jq --arg url "$repo/blob/$branch/" '.[1] | walk(
-    if type == "object" and (.content | type) == "string"
-    then .content |= gsub("\\]\\(\\.\\./\\.\\./"; "](" + $url)
+    if type == "object" and (.content | type) == "string" and (.path | type) == "string"
+    then ("\\]\\(" + "\\.\\./" * (.path | split("/") | length + 1)) as $root
+      | .content |= gsub($root; "](" + $url)
     else . end)' <<<"$input"
 fi

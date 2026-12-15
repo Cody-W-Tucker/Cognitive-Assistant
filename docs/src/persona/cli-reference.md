@@ -64,7 +64,7 @@ emits `ask`. Send `{"offer":"...","answers":{"<id>":"verbatim answer"},"reading"
 to `ca-workflow reply`, omitting the reading for held-out answers. Continue
 with the returned events. For a worker known to have stopped without completing,
 send `{"id":"<card>"}` to `ca-workflow retry`. See
-[Getting Started](Getting-Started.md) and the `persona-interview` skill.
+[Getting Started](getting-started.md) and the `persona-interview` skill.
 
 Discovery serves evidence, comparisons, compass compilation and seeding before
 readiness and compilation. Viability, compile, blind testing and skills remain
@@ -202,7 +202,7 @@ Add at least three finished `candidate-<label>.md` files there before
 synthesis. A drafter ends its candidate with `<!-- ca-candidate-complete -->`
 once the whole profile is written; a candidate without that last line counts
 as interrupted, is left out of synthesis, and gets a `finish interrupted
-candidate` card that completes or rewrites it. A recompile that repairs a judged blind run instead revises that run's tested artifacts from `baseline/`; see [Persistent adjustments](decisions/persistent-adjustments.md). `doctor --stage compile` names
+candidate` card that completes or rewrites it. A recompile that repairs a judged blind run instead revises that run's tested artifacts from `baseline/`; see [Persistent adjustments](../decisions/persistent-adjustments.md). `doctor --stage compile` names
 the active run, its finished and interrupted candidates, and the step it
 stopped at, so a run cut off by a usage limit resumes with `ca-workflow plan`.
 Alignment skeleton creates editable cue JSON; build validates all ten cues and
@@ -232,7 +232,7 @@ Adjustments and reviews are append-only in
 Active generalized rules, not raw test text, carry through draft and synthesis
 into artifacts. Changes to adjustments invalidate the compile. Review is bound
 to the adjustment fingerprint and artifact digest, so either changing requires
-a new review. See [Persistent adjustments](decisions/persistent-adjustments.md).
+a new review. See [Persistent adjustments](../decisions/persistent-adjustments.md).
 
 ## Blind test
 

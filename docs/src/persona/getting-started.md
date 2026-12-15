@@ -45,7 +45,7 @@ the same Python worker. Dispatch remains a harness capability.
 ## Commands
 
 The CLI is also available as `ca` from the flake package. See the
-[command reference](CLI-and-Command-Reference.md). Situations at grade 2 or
+[command reference](cli-reference.md). Situations at grade 2 or
 higher can be included in a downstream handoff; replay compiled artifacts after
 the eligible ledger or profiles change.
 
@@ -62,7 +62,7 @@ Drive the observable workflows with disposable state:
   doctor --stage interview` reports that gate alone.
 - Evidence and situation ledgers: use `evidence template/add/list/check` and
   `situation template/add/list/show/handoff`; malformed or unverified local
-  quotes are handled as specified in the [CLI reference](CLI-and-Command-Reference.md).
+  quotes are handled as specified in the [CLI reference](cli-reference.md).
 - Discovery loop: drive `plan` through seed tasks and a `compose` event. Propose
   one question covering roots in both profiles; dispatch the predictor tasks,
   ask only on `ask`, and send the verbatim answer via `reply`. Verify the

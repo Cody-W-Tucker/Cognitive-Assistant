@@ -197,6 +197,11 @@
               '';
         }
         // nixpkgs.lib.optionalAttrs (tools != { }) {
+          docs = pkgs.runCommandLocal "docs-check" { nativeBuildInputs = [ tools.playbook-docs ]; } ''
+            cd ${self}
+            playbook-docs check
+            touch "$out"
+          '';
           lint =
             pkgs.runCommandLocal "playbook-lint-check"
               {
