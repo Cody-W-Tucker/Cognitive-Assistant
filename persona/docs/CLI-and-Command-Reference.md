@@ -54,7 +54,7 @@ evidence cites it or it is skipped, whichever profile the evidence serves.
 The main agent uses `persona-interview` and `ca-workflow plan`, not the Python
 worker CLI, to drive the workflow. `plan` emits one JSON event: dispatch tasks,
 wait for claimed work, compose a question, ask an offer, continue, complete, or
-block. Dispatch each task in a separate subagent with its skill and card ID.
+block. Dispatch each task in a separate subagent with its card ID.
 `python -m core card ID` prints its author, commands, and prompt and claims it;
 workers return one line and write records through the Python CLI.
 
