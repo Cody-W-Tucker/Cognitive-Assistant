@@ -77,7 +77,6 @@ try {
   });
   const stops = [];
   for (const location of hooks) stops.push(await plugin.setup(context(location)));
-  // Only the session's own location runs its hooks; the last one is not the one that made the client.
   const owner = hooks.at(-1).named;
   await owner.prompt({ sessionID: "session", messageID: "user", prompt: { text: "Hello" } });
   await owner.context({

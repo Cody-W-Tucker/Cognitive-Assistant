@@ -14,6 +14,8 @@ valid:
     function f() { try { return run(); } catch (e) { console.error(e); return fallback; } }
   - |
     function f() { try { return run(); } catch (e) { return; } }
+  - |
+    function verified() { try { return check(); } catch { return false; } }
 invalid:
   - |
     function f() { try { return run(); } catch (e) { return { data: null, total: 0 }; } }

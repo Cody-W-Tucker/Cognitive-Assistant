@@ -20,6 +20,20 @@ The flake provides:
   single prompt link prefers `agents/root`. Missing or stale entries leave
   the corresponding versions unreported. Check a generation's Preview > Skills
   and the skill version's Usage tab after a successful skill call.
+  OpenCode combines instruction files into one block, so attribution checks
+  their named headers and current contents; it also checks the running skill
+  body because on-disk updates can differ from what the harness has loaded.
+  Since Langfuse permits one prompt link per generation, all matching versions
+  are also recorded in metadata.
+
+  OpenCode sets up the plugin per location but each setup hears every session.
+  The shared client and shared version snapshots keep each call to one record.
+  A step can start before its context hook, and the prior generation can end
+  after the next hook starts, so attribution uses the final snapshot and retains
+  the previous one until replaced. Invalid tool input must not interrupt the
+  exporter, and an unavailable or invalid cache must not block model requests.
+  The upstream bundle patch uses exact, single matches and fails if the pinned
+  bundle changes instead of silently patching the wrong code.
 - `packages.after-merge`: runs `langfuse-push` from the merged checkout; the playbook `project finish` runs it when the flake exposes it.
 - `lib.artifacts`: shipped skills, compiled alignment artifacts, profiles and
   operational tool specs.

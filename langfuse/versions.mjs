@@ -15,7 +15,6 @@ async function installed(skill, entry) {
       if (isAbsolute(file) || file.split("/").includes("..")) return false;
       const bytes = await readFile(join(dirname(skill.path), file));
       if (hash(bytes) !== digest) return false;
-      // A running harness can still have the old body after an on-disk update.
       if (file === "SKILL.md" && typeof skill.content === "string" &&
           bytes.toString().replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "").trim() !== skill.content.trim()) return false;
     }
@@ -30,17 +29,14 @@ async function promptAttributes(system, prompts) {
   const sources = new Map();
   for (const { text } of system) {
     blocks.add(hash(text));
-    // OpenCode joins every instruction file into one block and names each file in a header.
     for (const [, path] of text.matchAll(/^Instructions from: (\/[^\n]+)$/gm)) sources.set(path, text);
   }
   await Promise.all([...sources].map(async ([path, text]) => {
     const content = await readFile(path, "utf8").catch(() => "");
-    // A running harness can still have the old text after an on-disk update.
     if (content && text.includes(`Instructions from: ${path}\n${content}`)) blocks.add(hash(content));
   }));
   const matches = Object.entries(prompts).filter(([, entry]) => valid(entry) && blocks.has(entry.sha256));
   if (!matches.length) return {};
-  // Langfuse has one prompt link per generation. Keep every match in metadata.
   const [name, entry] = matches.find(([key]) => key === "agents/root") ?? matches[0];
   const intents = matches.flatMap(([, value]) => value.intents ?? [])
     .filter(key => valid(prompts[key])).map(key => [key, prompts[key]]);
@@ -92,19 +88,16 @@ function tag(span, current) {
 }
 
 export function makeVersions(context) {
-  // All locations share the first one's processor, so they share the snapshots it reads.
   const sessions = globalThis.langfuseVersionSessions ??= new Map();
   return {
     processor: {
       onStart() {},
-      // The step-start event can precede the context hook. Use its final snapshot.
       onEnding(span) {
         const current = sessions.get(span.attributes["session.id"]);
         if (!current) return;
         try {
           tag(span, current);
         } catch {
-          // Unexpected tool input must not interrupt the exporter.
         }
       },
       onEnd(span) {
@@ -114,7 +107,6 @@ export function makeVersions(context) {
       async shutdown() { sessions.clear(); },
     },
     async capture(input) {
-      // The previous generation can end after this hook starts, so its snapshot stays until replaced.
       let current;
       let timer;
       const unknown = Symbol("unknown");
@@ -124,7 +116,6 @@ export function makeVersions(context) {
           new Promise(resolve => { timer = setTimeout(() => resolve(unknown), 500); }),
         ]);
       } catch {
-        // A missing or invalid cache must not prevent a model request.
         current = unknown;
       } finally {
         clearTimeout(timer);
