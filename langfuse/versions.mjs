@@ -114,15 +114,18 @@ export function makeVersions(context) {
       // The previous generation can end after this hook starts, so its snapshot stays until replaced.
       let current;
       let timer;
+      const unknown = Symbol("unknown");
       try {
         current = await Promise.race([
           snapshot(context, input),
-          new Promise(resolve => { timer = setTimeout(resolve, 500); }),
+          new Promise(resolve => { timer = setTimeout(() => resolve(unknown), 500); }),
         ]);
       } catch {
         // A missing or invalid cache must not prevent a model request.
+        current = unknown;
       } finally {
         clearTimeout(timer);
+        if (current === unknown) return;
         if (current?.attributes) sessions.set(input.sessionID, current);
         else sessions.delete(input.sessionID);
       }
