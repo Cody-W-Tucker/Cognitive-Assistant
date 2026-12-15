@@ -17,4 +17,4 @@ Use `ca-workflow plan` to get the current workflow event, and
 `python -m core doctor --stage <stage>` to report the gate result.
 See [Layer Profiles](../docs/Layer-Profiles.md).
 
-Workflow card prompts live in `persona/profiles/workflow/`; the Python card builders fill their placeholders from profile data and ledger state.
+Workflow card prompts live in `persona/worker-prompts/`; the Python card builders fill their placeholders from profile data and ledger state.

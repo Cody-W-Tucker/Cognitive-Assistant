@@ -27,6 +27,7 @@ REPO_ROOT = (
 )
 PERSONA_ROOT = REPO_ROOT / "persona"
 PROFILES_DIR = PERSONA_ROOT / "profiles"
+WORKER_PROMPTS_DIR = PERSONA_ROOT / "worker-prompts"
 ALIGNMENT_PROMPTS_DIR = PROFILES_DIR / "alignment" / "prompts"
 SKILLS_DIR = PERSONA_ROOT / "workspaces" / "skills"
 ALIGNMENT_ARTIFACTS_DIR = PERSONA_ROOT / "workspaces" / "alignment" / "artifacts"

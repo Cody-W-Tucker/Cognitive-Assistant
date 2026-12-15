@@ -112,9 +112,9 @@
           ca-workflow = pkgs.buildNpmPackage {
             pname = "ca-workflow";
             version = "1.0.0";
-            src = ./persona/workflow;
+            src = ./persona/driver;
             nodejs = pkgs.nodejs_24;
-            npmDeps = pkgs.importNpmLock { npmRoot = ./persona/workflow; };
+            npmDeps = pkgs.importNpmLock { npmRoot = ./persona/driver; };
             npmConfigHook = pkgs.importNpmLock.npmConfigHook;
             npmFlags = [ "--ignore-scripts" ];
             dontNpmBuild = true;
