@@ -9,7 +9,7 @@ to `persona/`, even when commands run from the checkout root. For example, cite
 continues to name the checkout root.
 
 - [`persona/profiles/`](../profiles/README.md) holds committed questionnaires, prompts, and profile intent. See the [existential](../profiles/existential/README.md), [operational](../profiles/operational/README.md), and [alignment](../profiles/alignment/README.md) READMEs.
-- `.agents/skills/` holds the skills that run the process.
+- `.agents/skills/persona-interview/` runs the process.
 - `persona/workspaces/` holds delivered artifacts and local data:
 
 ```text

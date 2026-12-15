@@ -8,7 +8,7 @@ runs the workflow through completion or a blocker.
 
 ## Operator setup
 
-Enter the development shell with `nix develop`. Load loop skills from
+Enter the development shell with `nix develop`. Load `persona-interview` from
 `.agents/skills/` and shipped skills from `persona/workspaces/skills/`, or consume
 shipped skills through `lib.artifacts.skills`. Keep `$CA_HOME` writable; the default
 ledger location is under `$XDG_DATA_HOME/cognitive-assistant`.
@@ -85,7 +85,7 @@ Drive the observable workflows with disposable state:
   for one case with the original question. Confirm neither predictor sees
   the answer or follow-up, and the judge gets just the paired answer. Drive
   misses through diagnosis to recompilation, one targeted interview entry,
-  or human review. For recompile, have a fresh independent blind-test agent
+  or human review. For recompile, have a fresh independent blind worker
   submit one atomic adjustment batch covering each miss once; verify active
   rules survive draft and synthesis without raw test text and invalidate the
   compile when changed. Before `blind start`, independently review exact target

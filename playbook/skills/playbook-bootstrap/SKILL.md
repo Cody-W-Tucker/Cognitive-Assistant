@@ -8,7 +8,6 @@ disable-model-invocation: true
 
 This project takes the playbook as its `playbook` flake input; that is how this skill arrived.
 Every command here runs `playbook#<tool>`, so when the input has another name, rename it first, as the start of `references/wire.md` shows.
-Bootstrap brings the project to the playbook's standards so the agent works to them without being told.
 
 ## Before you start
 

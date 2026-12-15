@@ -1,7 +1,7 @@
 # Documentation
 
 The project purpose and constraints are in [STRATEGY.md](../STRATEGY.md).
-Cognitive-Assistant runs inside a harness: `.agents/skills/` runs and gates the
+Cognitive-Assistant runs inside a harness: the `persona-interview` skill runs the
 loop, while the CLI manages evidence and situation ledgers, ensemble compile
 preparation and synthesis, alignment-spec rendering, skill review,
 and stage health. The CLI makes no model calls.
@@ -14,7 +14,7 @@ Start with [Overview](Overview.md), then [Getting Started](Getting-Started.md).
 | [Getting Started](Getting-Started.md) | Harness setup and workflow scenarios |
 | [CLI Reference](CLI-and-Command-Reference.md) | Evidence, situations, compile, persistent adjustments, blind test, alignment spec, skills, doctor and profile commands |
 | [Layer Profiles](Layer-Profiles.md) | Profile metadata and adding a profile |
-| [Skills System](Skills-System.md) | Skill store and workflow skills |
+| [Skills System](Skills-System.md) | Skill stores and worker cards |
 | [Alignment Artifacts](Alignment-Artifacts.md) | Compiled artifacts and freshness stamp |
 | [Workspaces](Workspaces-and-Generated-Artifacts.md) | Repository outputs and runtime ledger |
 | [Situations and Compass](Situations-and-Compass.md) | Evidence schema, semantic grades and handoff |

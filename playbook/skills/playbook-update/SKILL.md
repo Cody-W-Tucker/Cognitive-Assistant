@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Update
 
-A playbook update brings new and changed lessons; the project is not updated until it meets them.
+Move the lock, then fix what the new version reports.
 
 ## Before you start
 

@@ -6,9 +6,7 @@ disable-model-invocation: true
 
 # Extract
 
-Evaluate writes lessons as prose; Extract takes the prose an agent has to read and follow and turns what can be decided mechanically into a check.
-When a project's instructions say "use pnpm, not npm", the agent should never need to read that: a check finds every `npm` and rewrites it to `pnpm`.
-Once the check carries a rule, its prose goes.
+Turn prose that a program could enforce into a check, then delete the prose.
 
 ## Before you start
 

@@ -67,7 +67,7 @@ def _body(row: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def issue(key: str, skill: str, profile: str, commands: list[str], prompt: str, recording: bool) -> dict[str, Any]:
+def issue(key: str, role: str, profile: str, commands: list[str], prompt: str, recording: bool) -> dict[str, Any]:
     """Write the card for `key`, keeping its author once issued and its content once claimed."""
     identifier = card_id(key)
     with paths.ledger_lock(cards_dir() / "cards"):
@@ -76,7 +76,7 @@ def issue(key: str, skill: str, profile: str, commands: list[str], prompt: str, 
             return existing
         author = existing["author"] if existing is not None else (f"dispatch-{uuid.uuid4()}" if recording else "")
         row = {
-            "id": identifier, "key": key, "skill": skill, "profile": profile, "author": author,
+            "id": identifier, "key": key, "role": role, "profile": profile, "author": author,
             "commands": [command.replace("<your author>", author) for command in commands] if author else commands,
             "prompt": prompt,
             "issued_at": existing["issued_at"] if existing is not None else paths.utc_now(),

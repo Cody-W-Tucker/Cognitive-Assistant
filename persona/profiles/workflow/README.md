@@ -1,6 +1,6 @@
 # Workflow prompts
 
-These prompts provide repeatable instructions for workflow cards. Every evidence, situation-compass, situation-predict, and blind-test card prepends a fresh `Author:` ID that the subagent sets on each record it adds; the CLI rejects a verifier whose ID produced what it verifies. Filled subagent prompts live in `$CA_HOME/cards/`; the driver emits tasks for the main agent to dispatch by ID, and workers return one line.
+These prompts provide repeatable instructions for workflow cards. Every `evidence`, `compass`, `predict` and `blind` card prepends a fresh `Author:` ID that the subagent sets on each record it adds; the CLI rejects a verifier whose ID produced what it verifies. Filled subagent prompts live in `$CA_HOME/cards/`; the driver emits tasks for the main agent to dispatch by ID, and workers return one line.
 
 | File | Use | Placeholders |
 |---|---|---|

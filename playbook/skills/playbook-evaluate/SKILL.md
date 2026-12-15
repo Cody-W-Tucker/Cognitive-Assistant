@@ -6,21 +6,20 @@ disable-model-invocation: true
 
 # Evaluate
 
-Evaluate looks past the corrections a person makes to the cause they could not put into words, and writes it where the next session will read it.
-It works on the project it is run from: it finds its own sources and decides what the work shows, and a person accepts each edit before it lands.
+Find the causes behind this project's repeated corrections and write them where the next session will read them.
+A person accepts each edit before it lands.
 For how that looks in practice, read `references/example-no-comments.md` before you start.
 
 ## Before you start
 
 If this session did any of the work under review, tell the person to start a new session and run this skill again there, and stop.
-An agent reviewing what it just did only restates it.
 
 The project's lessons live in its `lessons` directory, one JSON record each.
 Run `nix run --inputs-from . playbook#playbook-lessons -- window --dir lessons`: the window is everything since that date, or all the history there is when it says `never`.
 
 ## Find the sources
 
-Do not wait to be told where the work is recorded; look, and keep to this project.
+Look for each of these yourself, and keep to this project.
 
 - **Backpass:** if `backpass` is on the path, it is the engine for this whole skill: it reads this project's sessions from every harness, finds what helped, what was ignored and what was missing, and proposes edits to the agent instruction files and skills.
   Point it at every agent instruction file and skills directory in the project, nested ones included, and run it over the window; `backpass --help` shows how this version takes them.

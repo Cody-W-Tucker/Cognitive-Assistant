@@ -6,7 +6,6 @@ disable-model-invocation: false
 
 # Dated workarounds
 
-A workaround outlives its cause unless something says when to look again.
 In a project that imports the playbook's `nixosModules.workarounds` or `homeManagerModules.workarounds`, every temporary workaround declares a `playbook.workarounds.<name>` entry beside the code it changes, and every build warns once the entry is obsolete or past its review date.
 The entry is the reminder; nothing else records the workaround in the source.
 

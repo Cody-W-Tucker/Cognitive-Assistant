@@ -152,9 +152,9 @@ class WorkflowTest(unittest.TestCase):
             label, profile = task["label"], task["profile"]
             prompt = self.tool("card", task["id"])
             match = re.search(r"^Author: (\S+)$", prompt, re.M)
-            if task["skill"] == "persona-compile":
+            if task["role"] == "compile":
                 self.compile(label, profile, prompt)
-            elif task["skill"] == "blind-test":
+            elif task["role"] == "blind":
                 self.validate(label, profile, match[1])
             else:
                 self.discover(label, profile, match[1])
