@@ -11,9 +11,9 @@ guidance survives the next model; see [persona/STRATEGY.md](persona/STRATEGY.md)
 Ask the agent to start, resume, or replay your persona interview. The
 `persona-interview` skill runs the workflow through completion or a blocker.
 
-Operators: load `persona-interview` from `.agents/skills/` and shipped skills from
-`persona/workspaces/skills/` (also available through the flake's
-`lib.artifacts.skills`). `persona-interview` runs the workflow driver,
+Operators: load `persona-interview` from `.agents/skills/` and run it from a private
+prompts repository, which receives everything the interview produces (see
+[Workspaces](docs/src/persona/workspaces.md)). `persona-interview` runs the workflow driver,
 delegates bounded work to subagents, and gates each stage with the CLI doctor.
 See [Getting Started](docs/src/persona/getting-started.md) for the driver and message budget.
 
@@ -28,7 +28,7 @@ spec, reviews shipped skills, and gates process stages. Run
 | --- | --- |
 | The skill that runs the persona interview | `.agents/skills/persona-interview/` |
 | Instructions a persona worker receives | `persona/worker-prompts/` |
-| Compiled persona skills (shipped) | `persona/workspaces/skills/` |
+| Compiled persona and persona skills | the private prompts repository |
 | Skills for checks, lessons and workarounds | `playbook/skills/` |
 | Skills and context every coding agent gets | `harness/skills/`, `harness/context/` |
 | Starter lint rules any project can take | `playbook/checks/rules/` |
@@ -50,9 +50,8 @@ See [Harness configuration](harness/STRATEGY.md) for the module inputs and
 the split between agent settings and system services.
 
 See [Nix Packaging](docs/src/nix-packaging.md) for the flake
-outputs. Downstream flakes can consume
-`lib.artifacts.skills`, `.alignment`, profile human profiles and operational
-tool specs without regenerating them.
+outputs. A prompts repository passes its workspaces to `lib.mkArtifacts` to
+expose its skills, alignment, human profiles and operational tool specs.
 
 See [Getting Started](docs/src/persona/getting-started.md) and the
 [documentation index](docs/src/index.md).

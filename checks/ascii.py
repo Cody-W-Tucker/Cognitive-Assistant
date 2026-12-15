@@ -11,8 +11,6 @@ PATTERNS = (
     "docs/src/persona/layer-profiles.md",
     "docs/src/persona/cli-reference.md",
     "docs/src/persona/workspaces.md",
-    "persona/workspaces/alignment/artifacts/SOUL.md",
-    "persona/workspaces/alignment/artifacts/INTERACTION_POSTURE.md",
 )
 
 

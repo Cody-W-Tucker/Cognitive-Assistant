@@ -54,45 +54,6 @@
             ]);
           text = builtins.readFile ./checks/native-lint.sh;
         };
-      mkLayerExports = workspaceDir: {
-        humanProfile = workspaceDir + "/artifacts/human_profile.md";
-      };
-
-      skillsDir = ./persona/workspaces/skills;
-      skillCategories = builtins.attrNames (
-        nixpkgs.lib.filterAttrs (_: fileType: fileType == "directory") (builtins.readDir skillsDir)
-      );
-      skillNamesByCategory = nixpkgs.lib.genAttrs skillCategories (
-        category:
-        builtins.attrNames (
-          nixpkgs.lib.filterAttrs (_: fileType: fileType == "directory") (
-            builtins.readDir (skillsDir + "/${category}")
-          )
-        )
-      );
-      skillEntries = builtins.concatLists (
-        map (
-          category:
-          map (name: {
-            inherit category name;
-            path = skillsDir + "/${category}/${name}/SKILL.md";
-          }) skillNamesByCategory.${category}
-        ) skillCategories
-      );
-      skillsByName = builtins.listToAttrs (
-        map (entry: {
-          inherit (entry) name;
-          value = builtins.readFile entry.path;
-        }) skillEntries
-      );
-
-      existential = mkLayerExports ./persona/workspaces/existential;
-      operational = (mkLayerExports ./persona/workspaces/operational) // {
-        toolSpecs = {
-          memory = ./persona/workspaces/skills/tools/memory/SKILL.md;
-          tasks = ./persona/workspaces/skills/tools/tasks/SKILL.md;
-        };
-      };
     in
     {
       packages = forEachSupportedSystem (
@@ -231,19 +192,7 @@
 
       lib = playbook.lib // {
         harness = import ./harness;
-        artifacts = {
-          alignment = {
-            spec = ./persona/workspaces/alignment/artifacts/alignment_spec.md;
-            translationLayer = ./persona/workspaces/alignment/artifacts/SOUL.md;
-            interactionPosture = ./persona/workspaces/alignment/artifacts/INTERACTION_POSTURE.md;
-          };
-          inherit existential operational;
-          skills = {
-            names = builtins.attrNames skillsByName;
-            files = skillsByName;
-            categorized = skillsDir;
-          };
-        };
+        mkArtifacts = import ./persona/artifacts.nix { inherit (nixpkgs) lib; };
       };
 
       devShells = forEachSupportedSystem (

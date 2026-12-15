@@ -1,23 +1,24 @@
 # Workspaces and Generated Artifacts
 
-The repository keeps process, workflow, and delivered outputs separate:
+This repository holds the process. Everything it produces for a person goes to
+their private prompts repository, which takes this one as a flake input.
 
 Paths recorded in persona ledgers, cards, reviews, and compile runs are relative
 to `persona/`, even when commands run from the checkout root. For example, cite
 `workspaces/interview/data/persona-interview-notes.md`; the file on disk is
 `persona/workspaces/interview/data/persona-interview-notes.md`. `$CA_REPO`
-continues to name the checkout root.
+names the prompts repository and defaults to the current directory.
 
 - [`persona/profiles/`](../../../persona/profiles/README.md) holds committed questionnaires, prompts, and profile intent. See the [existential](../../../persona/profiles/existential/README.md), [operational](../../../persona/profiles/operational/README.md), and [alignment](../../../persona/profiles/alignment/README.md) READMEs.
 - `.agents/skills/persona-interview/` runs the process.
-- `persona/workspaces/` holds delivered artifacts and local data:
+- `persona/workspaces/`, in the prompts repository, holds delivered artifacts and local data:
 
 ```text
 persona/workspaces/
   <profile>/
     artifacts/human_profile.md
-    data/                             gitignored blind-test notes (`blind-test-notes.md`; see [CLI Reference](cli-reference.md#blind-test))
-  interview/data/                     gitignored shared interview notes (`persona-interview-notes.md`)
+    data/                             blind-test notes (`blind-test-notes.md`; see [CLI Reference](cli-reference.md#blind-test))
+  interview/data/                     shared interview notes (`persona-interview-notes.md`)
   skills/<category>/<slug>/SKILL.md   delivered skills
   alignment/artifacts/
     SOUL.md
@@ -36,6 +37,6 @@ Each blind run's tested artifacts are kept at `$CA_HOME/blind/outputs/<digest>/`
 so a repair compile can revise them as its `baseline/`.
 See [Persistent adjustments](../decisions/persistent-adjustments.md).
 
-One interview feeds every profile. Its gitignored notes at `persona/workspaces/interview/data/persona-interview-notes.md` are a sequence of entries, each beginning with a `## ` heading that names every situation root the posed question tested, whichever profiles those situations belong to. Optional `### Follow-up` subsections belong to the surrounding entry. Entries are appended via `ca-workflow reply` (`interview add` and `interview follow-up` remain for manual maintenance), so the line ranges that evidence, skips, and predictions cite never shift. An entry is filed when any evidence cites it, or when `interview skip` records that it holds nothing to file.
+One interview feeds every profile. Its notes at `persona/workspaces/interview/data/persona-interview-notes.md` are a sequence of entries, each beginning with a `## ` heading that names every situation root the posed question tested, whichever profiles those situations belong to. Optional `### Follow-up` subsections belong to the surrounding entry. Entries are appended via `ca-workflow reply` (`interview add` and `interview follow-up` remain for manual maintenance), so the line ranges that evidence, skips, and predictions cite never shift. An entry is filed when any evidence cites it, or when `interview skip` records that it holds nothing to file.
 
 Use `python -m core doctor` to see missing or stale outputs and the next process gate. See [Situations and Compass](situations-and-compass.md).

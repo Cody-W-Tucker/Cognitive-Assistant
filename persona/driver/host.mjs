@@ -6,7 +6,6 @@ import { Host, Runtime } from "psychoscript";
 
 const source = await readFile(new URL("./driver.js", import.meta.url), "utf8");
 const persona = fileURLToPath(new URL("../", import.meta.url));
-const checkout = fileURLToPath(new URL("../../", import.meta.url));
 const methods = {
   status: "status",
   perform: "action",
@@ -21,7 +20,7 @@ const methods = {
 
 export function createWorkflow({ python = "python3", env = process.env } = {}) {
   const core = env.CA_WORKFLOW_CORE ?? persona;
-  const repo = env.CA_REPO ?? (env.CA_WORKFLOW_CORE ? process.cwd() : checkout);
+  const repo = env.CA_REPO ?? process.cwd();
   const child = spawn(python, ["-m", "core", "workflow-tools"], {
     cwd: core,
     env: { ...env, CA_REPO: repo, PYTHONDONTWRITEBYTECODE: "1" },

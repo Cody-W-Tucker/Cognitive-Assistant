@@ -8,6 +8,6 @@ The registered profiles are `existential` and `operational`. The interview skill
 
 1. Declare and register the profile in `persona/core/config.py`.
 2. Add process material and intent under `persona/profiles/<name>/`.
-3. Add its delivered artifact location under `persona/workspaces/<name>/` as needed.
+3. Add its delivered artifact location under `persona/workspaces/<name>/` in the prompts repository as needed.
 4. Update the card prompts in `persona/worker-prompts/` where the profile changes a worker's job.
 5. Run the applicable workflow scenario. See [Workspaces](workspaces.md).

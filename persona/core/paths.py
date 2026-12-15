@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Shared checkout artifacts and runtime paths.
+"""Library, prompts repository and runtime paths.
 
-The checkout (or package) carries the bootstrap artifacts: skills under
-``persona/workspaces/skills/<group>/<slug>/SKILL.md`` and the alignment layer (SOUL,
-interaction posture, alignment spec) and the shared interview notes, which
-every profile reads. Per-profile paths live on
-``core.config.LayerProfile``. Runtime state lives under CA home, which
-``$CA_HOME`` overrides.
+The library (this package) carries the process: questionnaires, prompts and
+worker instructions. A person's prompts repository, named by ``$CA_REPO`` and
+defaulting to the current directory, carries everything the process produces:
+skills under ``persona/workspaces/skills/<group>/<slug>/SKILL.md``, the
+alignment layer (SOUL, interaction posture, alignment spec) and the shared
+interview notes. Per-profile paths live on ``core.config.LayerProfile``.
+Runtime state lives under CA home, which ``$CA_HOME`` overrides.
 """
 
 from __future__ import annotations
@@ -20,14 +21,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, Iterator, List
 
-REPO_ROOT = (
-    Path(os.environ.get("CA_REPO", Path(__file__).resolve().parents[2]))
-    .expanduser()
-    .resolve()
-)
+LIBRARY_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(os.environ.get("CA_REPO") or Path.cwd()).expanduser().resolve()
 PERSONA_ROOT = REPO_ROOT / "persona"
-PROFILES_DIR = PERSONA_ROOT / "profiles"
-WORKER_PROMPTS_DIR = PERSONA_ROOT / "worker-prompts"
+PROFILES_DIR = LIBRARY_ROOT / "profiles"
+WORKER_PROMPTS_DIR = LIBRARY_ROOT / "worker-prompts"
 ALIGNMENT_PROMPTS_DIR = PROFILES_DIR / "alignment" / "prompts"
 SKILLS_DIR = PERSONA_ROOT / "workspaces" / "skills"
 ALIGNMENT_ARTIFACTS_DIR = PERSONA_ROOT / "workspaces" / "alignment" / "artifacts"

@@ -18,7 +18,7 @@ persona/core/         CLI, evidence/situation ledgers, compile prep, alignment r
 .agents/skills/       persona-interview, the skill that runs the persona loop
 persona/profiles/     each profile's prompts, questionnaire and intent
 persona/worker-prompts/  instructions the CLI fills into worker cards
-persona/workspaces/   delivered artifacts and gitignored local data
+persona/artifacts.nix  turns a prompts repository's workspaces into flake outputs
 persona/driver/       workflow driver
 langfuse/             Langfuse client: pushes prompt and skill versions after a merge
 docs/                 the manual: persona, playbook, reference and decision pages
@@ -36,7 +36,8 @@ Two profiles are registered: `existential` and `operational`.
 
 Runtime state (the situation ledger) lives under CA home (`$CA_HOME`, default
 `$XDG_DATA_HOME/cognitive-assistant`), never in the repo. `$CA_REPO` points
-the CLI at a checkout. See `docs/src/persona/workspaces.md`.
+the CLI at the person's private prompts repository and defaults to the current
+directory. Nothing compiled for a person is committed here. See `docs/src/persona/workspaces.md`.
 
 ## Verification
 

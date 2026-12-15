@@ -3,6 +3,14 @@ set -euo pipefail
 
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 cd "$1"
+mkdir -p ../prompts/persona/workspaces/alignment/artifacts ../prompts/persona/workspaces/skills/trial/trial-run
+echo fixture | tee ../prompts/AGENTS.md ../prompts/persona/workspaces/alignment/artifacts/SOUL.md \
+  >../prompts/persona/workspaces/skills/trial/trial-run/SKILL.md
+git -C ../prompts init -q
+git -C ../prompts add -A
+private=$(cd ../prompts && langfuse-push --list --source prompts | cut -f 1-3 | sort)
+test "$private" = "$(printf '%s\t%s\t%s\n' prompt agents/prompts root \
+  prompt persona/alignment/SOUL persona skill trial-run persona)"
 git init -q
 git add -A -f
 list=$(langfuse-push --list)
@@ -12,14 +20,14 @@ for kind in prompt skill; do
   test -n "$(field "$kind" 2)"
   test -z "$(field "$kind" 2 | sort | uniq -d)"
 done
-for name in agents/root persona/alignment/SOUL persona/prompts/workflow/interview \
+for name in agents/root persona/prompts/workflow/interview \
   harness/context/managed-shell harness/context/minimal-shell \
   harness/context/opencode \
   harness/intent/delegation harness/intent/environment harness/intent/dev-shell \
   harness/intent/rtk; do
   field prompt 2 | grep -qxF "$name"
 done
-for layer in root persona playbook harness; do
+for layer in root playbook harness; do
   field skill 3 | grep -qx "$layer"
 done
 python3 - <<'PY'
@@ -35,6 +43,25 @@ published = {
     if a.kind == "prompt" and a.layer == "harness" and a.name.startswith("harness/context/")
 }
 assert published == json.loads(os.environ["HARNESS_PROMPTS"]), "Published prompts differ from Home Manager context"
+PY
+python3 - <<'PY'
+import json
+import os
+import runpy
+import tempfile
+from pathlib import Path
+from types import SimpleNamespace
+
+with tempfile.TemporaryDirectory() as cache:
+    os.environ["XDG_CACHE_HOME"] = cache
+    write = runpy.run_path("langfuse/push.py")["write_manifest"]
+    client = SimpleNamespace(base="http://127.0.0.1:1", project="fixture")
+    write(client, {"skills": {}, "prompts": {"agents/root": {"version": 1}, "retired": {"version": 1}}}, "library")
+    write(client, {"skills": {}, "prompts": {"agents/prompts": {"version": 2}}}, "prompts")
+    write(client, {"skills": {}, "prompts": {"agents/root": {"version": 3}}}, "library")
+    manifest = json.loads((Path(cache) / "cognitive-assistant/langfuse-versions.json").read_text())
+versions = {name: entry["version"] for name, entry in manifest["prompts"].items()}
+assert versions == {"agents/root": 3, "agents/prompts": 2}, versions
 PY
 if field skill 4 | tr ',' '\n' | grep '^playbook/src/'; then
   exit 1

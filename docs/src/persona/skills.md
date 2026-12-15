@@ -5,8 +5,8 @@ Persona skills live in two places with different jobs:
 - `.agents/skills/persona-interview/SKILL.md` runs this repository's persona
   loop. It is the only loop skill: workers get their instructions from a card
   (see [Worker cards](#worker-cards)).
-- `persona/workspaces/skills/<group>/<slug>/SKILL.md` contains skills delivered for
-  downstream agent use. The flake's `lib.artifacts.skills` lists this store.
+- `persona/workspaces/skills/<group>/<slug>/SKILL.md`, in the private prompts
+  repository, contains skills delivered for downstream agent use.
 
 Shared coding-agent skills live separately in `harness/skills/` and are installed
 by the Home Manager configuration; see [Harness configuration](../../../harness/STRATEGY.md).

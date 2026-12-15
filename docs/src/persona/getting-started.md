@@ -9,8 +9,8 @@ runs the workflow through completion or a blocker.
 ## Operator setup
 
 Enter the development shell with `nix develop`. Load `persona-interview` from
-`.agents/skills/` and shipped skills from `persona/workspaces/skills/`, or consume
-shipped skills through `lib.artifacts.skills`. Keep `$CA_HOME` writable; the default
+`.agents/skills/`. Run the workflow from a private prompts repository, which
+receives the notes and compiled artifacts; see [Workspaces](workspaces.md). Keep `$CA_HOME` writable; the default
 ledger location is under `$XDG_DATA_HOME/cognitive-assistant`.
 
 For direct driver inspection, start with:
@@ -21,7 +21,7 @@ nix run .#ca-workflow -- plan
 
 The `persona-interview` skill runs the PsychoScript driver, delegates its
 independent worker cards, and presents only the questions and final result.
-Run from a writable checkout or set `CA_REPO` to one. Resume with `plan`; the
+Run from the prompts repository or set `CA_REPO` to it. Resume with `plan`; the
 current question, worker claims, and message budget survive a new harness
 session.
 

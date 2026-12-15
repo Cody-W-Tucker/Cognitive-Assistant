@@ -25,10 +25,13 @@ see [Getting Started](getting-started.md) for the budget and resume.
 - `persona/worker-prompts/`: the prompts worker cards are filled from.
 - `persona/profiles/<name>/`: committed prompts, questionnaires, and process material.
 - `persona/core/`: deterministic CLI operations, profile registry, paths, ledgers and doctor.
-- `persona/workspaces/<profile>/`: delivered artifacts and gitignored local data.
+- `checks/`: project checks.
+
+In the private prompts repository:
+
+- `persona/workspaces/<profile>/`: delivered artifacts and local data.
 - `persona/workspaces/skills/`: shipped skills.
 - `persona/workspaces/alignment/artifacts/`: compiled shared artifacts.
 - `$CA_HOME/ledger/`: append-only ledgers (see [Situations and Compass](situations-and-compass.md)); compile run inputs.
-- `checks/`: project checks.
 
 See [Getting Started](getting-started.md) for the agent workflow.
