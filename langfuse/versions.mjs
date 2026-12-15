@@ -92,7 +92,8 @@ function tag(span, current) {
 }
 
 export function makeVersions(context) {
-  const sessions = new Map();
+  // All locations share the first one's processor, so they share the snapshots it reads.
+  const sessions = globalThis.langfuseVersionSessions ??= new Map();
   return {
     processor: {
       onStart() {},

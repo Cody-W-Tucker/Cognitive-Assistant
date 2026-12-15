@@ -41,9 +41,11 @@ runtime = replaceOnce(
   "\t\t\tspanProcessors: [\n\t\t\t\tmakePluginVersionSpanProcessor(),",
   "\t\t\tspanProcessors: [\n\t\t\t\t...input.versionProcessor ? [input.versionProcessor] : [],\n\t\t\t\tmakePluginVersionSpanProcessor(),",
 );
+// OpenCode sets the plugin up once per open location, and every setup hears every session.
+// Only the shared client keeps each call to one record, so the processor goes to that client.
 runtime = replaceOnce(
   runtime,
-  "\tconst cacheKey = JSON.stringify(clientInput);",
-  "\tif (input.versionProcessor) return yield* createLangfuseClient({ ...clientInput, versionProcessor: input.versionProcessor });\n\tconst cacheKey = JSON.stringify(clientInput);",
+  "\t\tconst client = yield* createLangfuseClient(clientInput);",
+  "\t\tconst client = yield* createLangfuseClient({ ...clientInput, versionProcessor: input.versionProcessor });",
 );
 writeFileSync(runtimePath, runtime);
