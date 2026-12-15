@@ -8,7 +8,7 @@ A `checks/playbook.yml` file appears in your project after the first dev shell. 
 
 No rule copy lives in your repository. The rules run from the locked playbook. Your editor shows them while you edit. `nix flake check` runs them with your rules.
 
-Every template in [`src/`](../../src/) already wires this baseline. In a project started from a template, the first dev shell writes `checks/playbook.yml` for you. In an existing project, adoption adds the same file through the bootstrap. Each rule origin lives in [`lessons/`](../../lessons/).
+Every template in [`src/`](../../../playbook/src/) already wires this baseline. In a project started from a template, the first dev shell writes `checks/playbook.yml` for you. In an existing project, adoption adds the same file through the bootstrap. Each rule origin lives in [`lessons/`](../../../playbook/lessons/).
 
 ## Which findings need a decision
 
@@ -28,7 +28,7 @@ Separately, the doctor offers optional integrations: outside tools that apply to
 
 | To change | File |
 | --- | --- |
-| Starter rules | [checks/rules](../../checks/rules/) |
-| Rule origins | [lessons/](../../lessons/) |
-| Workaround options | [nix/workarounds.nix](../../nix/workarounds.nix) |
-| Need options | [nix/needs.nix](../../nix/needs.nix) |
+| Starter rules | [checks/rules](../../../playbook/checks/rules/) |
+| Rule origins | [lessons/](../../../playbook/lessons/) |
+| Workaround options | [nix/workarounds.nix](../../../playbook/nix/workarounds.nix) |
+| Need options | [nix/needs.nix](../../../playbook/nix/needs.nix) |

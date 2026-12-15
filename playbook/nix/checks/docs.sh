@@ -37,6 +37,22 @@ printf -- '- [Using it](using-it.md)\n' >>docs/src/SUMMARY.md
 mdbook build docs --dest-dir "$temp/book" 2>/dev/null
 grep -q 'href="https://github.com/owner/demo/blob/main/flake.nix"' "$temp/book/using-it.html"
 
+mkdir docs/src/part
+printf '# Nested\n\nSee [the flake](../../../flake.nix) and [using it](../using-it.md).\n' >docs/src/part/nested.md
+printf -- '- [Nested](part/nested.md)\n' >>docs/src/SUMMARY.md
+"$docs" check
+mdbook build docs --dest-dir "$temp/book" 2>/dev/null
+grep -q 'href="https://github.com/owner/demo/blob/main/flake.nix"' "$temp/book/part/nested.html"
+grep -q 'href="../using-it.html"' "$temp/book/part/nested.html"
+
+printf '\nAlso [lost](../lost.md).\n' >>docs/src/part/nested.md
+if "$docs" check 2>"$temp/nested.err"; then
+  echo "A dead link in a nested page must fail the check" >&2
+  exit 1
+fi
+grep -q 'part/nested.md links to missing ../lost.md' "$temp/nested.err"
+sed -i '/lost/d' docs/src/part/nested.md
+
 printf '\nAlso [gone](../../missing.nix).\n' >>docs/src/using-it.md
 if "$docs" check 2>"$temp/dead.err"; then
   echo "A dead repository link must fail the check" >&2

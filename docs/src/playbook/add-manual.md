@@ -24,6 +24,6 @@ The `main` branch publishes the book. Merged pages appear there. GitHub Pages se
 
 | To change | File |
 | --- | --- |
-| Shared writing standard | [starter/docs-writing.md](../../starter/docs-writing.md) |
-| Project instructions | [docs/AGENTS.md](../AGENTS.md) |
-| Seed and check commands | [scripts/docs.sh](../../scripts/docs.sh) |
+| Shared writing standard | [starter/docs-writing.md](../../../playbook/starter/docs-writing.md) |
+| Project instructions | [docs/AGENTS.md](../../../docs/AGENTS.md) |
+| Seed and check commands | [scripts/docs.sh](../../../playbook/scripts/docs.sh) |

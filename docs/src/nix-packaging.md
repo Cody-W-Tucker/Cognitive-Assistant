@@ -48,7 +48,7 @@ The root flake also exposes the playbook's outputs, built by
 `playbook-`), `templates`, `skills`, `homeManagerModules`, `nixosModules`,
 and the playbook dev shell at `devShells.playbook`. `packages.default` stays
 the `ca` CLI, so the playbook tool ships as `project`, not `default`.
-See [the playbook architecture](../../playbook/docs/architecture.md) for what each
+See [the playbook architecture](playbook/architecture.md) for what each
 playbook output does.
 
 `lib.artifacts.skills` exposes names, flat skill content and categorized

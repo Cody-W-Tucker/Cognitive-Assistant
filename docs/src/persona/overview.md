@@ -1,7 +1,7 @@
 # Overview
 
 The persona layer keeps persona-level translations and the evidence behind
-them replayable across models. See [persona/STRATEGY.md](../STRATEGY.md) for its purpose.
+them replayable across models. See [persona/STRATEGY.md](../../../persona/STRATEGY.md) for its purpose.
 
 ## Flow
 
@@ -17,7 +17,7 @@ The CLI makes no model calls. It manages evidence and situation ledgers,
 prepares and synthesizes ensemble runs, renders the alignment spec, reviews
 shipped skills, and gates stages through `doctor`. Situations below grade
 2 stay out of handoff. The skill runs the driver within its message budget;
-see [Getting Started](Getting-Started.md) for the budget and resume.
+see [Getting Started](getting-started.md) for the budget and resume.
 
 ## Layout
 
@@ -28,7 +28,7 @@ see [Getting Started](Getting-Started.md) for the budget and resume.
 - `persona/workspaces/<profile>/`: delivered artifacts and gitignored local data.
 - `persona/workspaces/skills/`: shipped skills.
 - `persona/workspaces/alignment/artifacts/`: compiled shared artifacts.
-- `$CA_HOME/ledger/`: append-only ledgers (see [Situations and Compass](Situations-and-Compass.md)); compile run inputs.
+- `$CA_HOME/ledger/`: append-only ledgers (see [Situations and Compass](situations-and-compass.md)); compile run inputs.
 - `checks/`: project checks.
 
-See [Getting Started](Getting-Started.md) for the agent workflow.
+See [Getting Started](getting-started.md) for the agent workflow.

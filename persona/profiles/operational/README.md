@@ -10,5 +10,5 @@ profile artifacts and tool skills live under `persona/workspaces/operational/` a
 and tasks; their generic contracts are in `prompts/memory.md` and
 `prompts/tasks.md`.
 
-See [Layer Profiles](../../docs/Layer-Profiles.md) and
-[Workspaces and Generated Artifacts](../../docs/Workspaces-and-Generated-Artifacts.md).
+See [Layer Profiles](../../../docs/src/persona/layer-profiles.md) and
+[Workspaces and Generated Artifacts](../../../docs/src/persona/workspaces.md).

@@ -1,7 +1,7 @@
 # Agent Guidelines for Cognitive-Assistant
 
-Full documentation for the Cognitive-Assistant persona is in `persona/docs/` (index:
-`persona/docs/README.md`).
+The documentation is one book in `docs/src/`, with its pages listed in `docs/src/SUMMARY.md`.
+Read `docs/AGENTS.md` before editing a page.
 
 ## Layout
 
@@ -20,8 +20,8 @@ persona/profiles/     each profile's prompts, questionnaire and intent
 persona/worker-prompts/  instructions the CLI fills into worker cards
 persona/workspaces/   delivered artifacts and gitignored local data
 persona/driver/       workflow driver
-persona/docs/         persona documentation
 langfuse/             Langfuse client: pushes prompt and skill versions after a merge
+docs/                 the manual: persona, playbook, reference and decision pages
 harness/              Coding agent settings, context, shared skills and client hooks
 checks/               Playbook rules, rule fixtures, and encoding check
 playbook/             the operational layer: starter rules, project tools, skills and
@@ -36,17 +36,17 @@ Two profiles are registered: `existential` and `operational`.
 
 Runtime state (the situation ledger) lives under CA home (`$CA_HOME`, default
 `$XDG_DATA_HOME/cognitive-assistant`), never in the repo. `$CA_REPO` points
-the CLI at a checkout. See `persona/docs/Workspaces-and-Generated-Artifacts.md`.
+the CLI at a checkout. See `docs/src/persona/workspaces.md`.
 
 ## Verification
 
 The turn check evaluates the flake when a turn ends, and the No Mistakes lint
 runs `nix flake check` (`playbook-lint`, the ASCII check, Ruff and
 ShellCheck); do not run them yourself to check your work. Drive the affected
-[workflow scenarios](persona/docs/Getting-Started.md#verification) independently.
+[workflow scenarios](docs/src/persona/getting-started.md#verification) independently.
 Report what was driven and what could not be verified. Do not load or approve `.envrc`.
-Keep project decisions in `persona/docs/decisions/` and operator contracts in the
-corresponding `persona/docs/` page.
+Keep project decisions in `docs/src/decisions/` and operator contracts in the
+corresponding `docs/src/` page.
 
 ## Code Style
 
@@ -69,7 +69,7 @@ treatment: skills name capabilities, never one harness's tools.
 paths. Shared locations (skill store, alignment artifacts, CA home) are in
 `persona/core/paths.py`. To add a profile, declare and register it there, add its
 process material under `persona/profiles/`, and update the card prompts in
-`persona/worker-prompts/`. See `persona/docs/Layer-Profiles.md`.
+`persona/worker-prompts/`. See `docs/src/persona/layer-profiles.md`.
 
 ## Making changes
 

@@ -4,23 +4,23 @@ commands:
 
 document:
   instructions: |
-    For a change to the playbook a reader would notice, run `nix run ..#playbook-docs -- rules` from playbook/.
-    Apply the full output (shared standard and local instructions) to playbook/docs/src/ and playbook/README.md using the user's intent.
+    Run `nix run .#playbook-docs -- rules` from the project root.
+    Apply the full output (shared standard and local instructions) to docs/src/ using the user's intent.
     If the command fails, report the failure instead of writing without the rules.
-    Keep playbook/README.md as a short entry point to the book.
+    Keep README.md and playbook/README.md as short entry points to the book.
 
 review:
   path_instructions:
-    - path: "playbook/docs/src/**"
+    - path: "docs/src/**"
       instructions: |
-        Run `nix run ..#playbook-docs -- rules` from playbook/.
+        Run `nix run .#playbook-docs -- rules` from the project root.
         Judge prose against the full output. Report a failure to load it. Leave writing to the document step.
         Do not request test coverage for prose.
 
 test:
   instructions: |
     From the clean run worktree, drive the affected user-facing workflows in
-    persona/docs/Getting-Started.md#verification using disposable state and sample inputs.
+    docs/src/persona/getting-started.md#verification using disposable state and sample inputs.
     Report what was run, what output was observed, and what could not be exercised.
     Do not send real session text or make live provider calls without authorization.
     Do not load or approve .envrc.

@@ -11,11 +11,11 @@ evidence and situations capture cited context, and the ensemble compile writes
 the profile and skills.
 
 1. Run the interview through `.agents/skills/persona-interview`; notes land in the
-   shared interview notes (see [Workspaces and Generated Artifacts](../../docs/Workspaces-and-Generated-Artifacts.md)).
+   shared interview notes (see [Workspaces and Generated Artifacts](../../../docs/src/persona/workspaces.md)).
 2. Record atomic evidence and compass situations with the evidence and situation
    commands, then compile the profile and skills with
    `python -m core compile prepare|synthesize` and the compile worker cards.
-   Output locations are documented in [Workspaces and Generated Artifacts](../../docs/Workspaces-and-Generated-Artifacts.md).
+   Output locations are documented in [Workspaces and Generated Artifacts](../../../docs/src/persona/workspaces.md).
 
 The earlier Question Asker and QMD retrieval services have been replaced by this
 skill and CLI workflow.

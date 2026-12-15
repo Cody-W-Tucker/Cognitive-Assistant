@@ -1,0 +1,1 @@
+../playbook/starter/docs/source-links.sh

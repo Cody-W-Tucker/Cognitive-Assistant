@@ -1,0 +1,24 @@
+[book]
+title = "Cognitive-Assistant"
+language = "en"
+src = "src"
+
+[build]
+create-missing = false
+
+[preprocessor.source-links]
+command = "bash source-links.sh"
+branch = "main"
+
+[output.html]
+site-url = "/Cognitive-Assistant/"
+git-repository-url = "https://github.com/Cody-W-Tucker/Cognitive-Assistant"
+edit-url-template = "https://github.com/Cody-W-Tucker/Cognitive-Assistant/edit/main/docs/{path}"
+additional-js = ["mermaid-init.js"]
+additional-css = ["diagrams.css"]
+
+[output.html.redirect]
+"/start-template.html" = "playbook/start-template.html"
+"/adopt-playbook.html" = "playbook/adopt-playbook.html"
+"/ship-changes.html" = "playbook/ship-changes.html"
+"/add-manual.html" = "playbook/add-manual.html"

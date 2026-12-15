@@ -9,7 +9,7 @@ Persona skills live in two places with different jobs:
   downstream agent use. The flake's `lib.artifacts.skills` lists this store.
 
 Shared coding-agent skills live separately in `harness/skills/` and are installed
-by the Home Manager configuration; see [Harness configuration](../../harness/STRATEGY.md).
+by the Home Manager configuration; see [Harness configuration](../../../harness/STRATEGY.md).
 
 Each shipped skill in `persona/workspaces/skills/` requires `name` and a `description`
 that starts with "Use " and states when to load the skill (enforced by
@@ -28,7 +28,7 @@ which prints its complete instructions. A worker needs no skill; a rule a
 worker must follow belongs in its card prompt.
 
 Card prompts live in `persona/worker-prompts/`, with their purposes listed in
-its [README](../worker-prompts/README.md). The workflow fills their
+its [README](../../../persona/worker-prompts/README.md). The workflow fills their
 placeholders from profile, note and ledger state and writes the result to
 `$CA_HOME/cards/`. Each card has a role, set in `persona/core/work_cards.py`:
 

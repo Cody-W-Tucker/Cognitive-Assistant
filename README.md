@@ -15,7 +15,7 @@ Operators: load `persona-interview` from `.agents/skills/` and shipped skills fr
 `persona/workspaces/skills/` (also available through the flake's
 `lib.artifacts.skills`). `persona-interview` runs the workflow driver,
 delegates bounded work to subagents, and gates each stage with the CLI doctor.
-See [Getting Started](persona/docs/Getting-Started.md) for the driver and message budget.
+See [Getting Started](docs/src/persona/getting-started.md) for the driver and message budget.
 
 The stdlib-only CLI makes no model calls. It manages evidence and situation
 ledgers, prepares and synthesizes ensemble compile runs, renders the alignment
@@ -49,10 +49,10 @@ The root flake holds every output. A project takes the playbook with
 See [Harness configuration](harness/STRATEGY.md) for the module inputs and
 the split between agent settings and system services.
 
-See [Nix Packaging](persona/docs/Nix-Packaging-and-Distribution.md) for the flake
+See [Nix Packaging](docs/src/nix-packaging.md) for the flake
 outputs. Downstream flakes can consume
 `lib.artifacts.skills`, `.alignment`, profile human profiles and operational
 tool specs without regenerating them.
 
-See [Getting Started](persona/docs/Getting-Started.md) and the
-[documentation index](persona/docs/README.md).
+See [Getting Started](docs/src/persona/getting-started.md) and the
+[documentation index](docs/src/index.md).

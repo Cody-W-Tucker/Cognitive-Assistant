@@ -14,17 +14,17 @@ Each shell carries its language tools and its lint. The lint runs in the No Mist
 
 | For | Template identifier |
 | --- | --- |
-| [Astro](../../src/astro/) | `astro` |
+| [Astro](../../../playbook/src/astro/) | `astro` |
 | [Bun](https://bun.sh) | `bun` |
 | [Elixir](https://elixir-lang.org) | `elixir` |
-| Anything, from scratch | [`empty`](../../src/empty/) |
+| Anything, from scratch | [`empty`](../../../playbook/src/empty/) |
 | [Go](https://go.dev) | `go` |
 | [Nix](https://nixos.org) | `nix` |
 | [Next.js](https://nextjs.org) | `nextjs` |
-| [NixOS VPS](../../src/nixos-vps/README.md) | `nixos-vps` |
+| [NixOS VPS](../../../playbook/src/nixos-vps/README.md) | `nixos-vps` |
 | [Node.js](https://nodejs.org) | `node` |
 | [Python](https://python.org) | `python` |
-| Shell scripts | [`shell`](../../src/shell/) |
+| Shell scripts | [`shell`](../../../playbook/src/shell/) |
 
 The linked directory shows what its shell carries. The identifier names the template, not the shell. Adopted templates also carry the playbook checks from [Adopt the playbook checks](adopt-playbook.md).
 
@@ -32,5 +32,5 @@ The linked directory shows what its shell carries. The identifier names the temp
 
 | To change | File |
 | --- | --- |
-| Template list | [nix/templates.nix](../../nix/templates.nix) |
-| Template shell contents | [src/go/flake.nix](../../src/go/flake.nix) |
+| Template list | [nix/templates.nix](../../../playbook/nix/templates.nix) |
+| Template shell contents | [src/go/flake.nix](../../../playbook/src/go/flake.nix) |
