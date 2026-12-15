@@ -186,6 +186,7 @@
                 chmod -R u+w source
                 bash ${./langfuse/check.sh} source
                 node source/langfuse/check-versions.mjs source/langfuse/versions.mjs
+                node source/langfuse/check-plugin.mjs ${self.packages.${pkgs.stdenv.hostPlatform.system}.langfuse-opencode}/lib/langfuse-opencode
                 touch "$out"
               '';
         }
