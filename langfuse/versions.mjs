@@ -25,14 +25,19 @@ async function installed(skill, entry) {
   }
 }
 
-function promptAttributes(system, prompts) {
+async function promptAttributes(system, prompts) {
   const blocks = new Set();
-  for (const { text, metadata } of system) {
-    blocks.add(hash(text.replace(/^Instructions from: [^\n]+\n/, "")));
-    for (const source of metadata?.experimental?.instructions ?? []) {
-      if (source.text && text.includes(source.text)) blocks.add(hash(source.text));
-    }
+  const sources = new Map();
+  for (const { text } of system) {
+    blocks.add(hash(text));
+    // OpenCode joins every instruction file into one block and names each file in a header.
+    for (const [, path] of text.matchAll(/^Instructions from: (\/[^\n]+)$/gm)) sources.set(path, text);
   }
+  await Promise.all([...sources].map(async ([path, text]) => {
+    const content = await readFile(path, "utf8").catch(() => "");
+    // A running harness can still have the old text after an on-disk update.
+    if (content && text.includes(`Instructions from: ${path}\n${content}`)) blocks.add(hash(content));
+  }));
   const matches = Object.entries(prompts).filter(([, entry]) => valid(entry) && blocks.has(entry.sha256));
   if (!matches.length) return {};
   // Langfuse has one prompt link per generation. Keep every match in metadata.
@@ -53,7 +58,7 @@ async function snapshot(context, { system, tools }) {
   if (manifest.baseUrl !== url.origin + url.pathname.replace(/\/+$/, "") ||
       manifest.project !== hash(process.env.LANGFUSE_PUBLIC_KEY)) return {};
 
-  const attributes = promptAttributes(system, manifest.prompts);
+  const attributes = await promptAttributes(system, manifest.prompts);
   if (!tools.skill) return { attributes };
   const response = await context.skill.list({ location: context.location }).catch(() => null);
   const inventory = response?.data ?? [];
@@ -106,18 +111,20 @@ export function makeVersions(context) {
       async shutdown() { sessions.clear(); },
     },
     async capture(input) {
-      sessions.delete(input.sessionID);
+      // The previous generation can end after this hook starts, so its snapshot stays until replaced.
+      let current;
       let timer;
       try {
-        const current = await Promise.race([
+        current = await Promise.race([
           snapshot(context, input),
           new Promise(resolve => { timer = setTimeout(resolve, 500); }),
         ]);
-        if (current?.attributes) sessions.set(input.sessionID, current);
       } catch {
         // A missing or invalid cache must not prevent a model request.
       } finally {
         clearTimeout(timer);
+        if (current?.attributes) sessions.set(input.sessionID, current);
+        else sessions.delete(input.sessionID);
       }
     },
   };

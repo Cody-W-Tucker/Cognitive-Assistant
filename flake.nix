@@ -176,6 +176,7 @@
                 HARNESS_PROMPTS = builtins.toJSON (import ./harness/context.nix);
                 nativeBuildInputs = [
                   pkgs.git
+                  pkgs.nodejs_24
                   pkgs.python314
                   self.packages.${pkgs.stdenv.hostPlatform.system}.langfuse-push
                 ];
@@ -184,6 +185,7 @@
                 cp -r ${self} source
                 chmod -R u+w source
                 bash ${./langfuse/check.sh} source
+                node source/langfuse/check-versions.mjs source/langfuse/versions.mjs
                 touch "$out"
               '';
         }
@@ -235,6 +237,7 @@
               pkgs.python314
             ]
             ++ nixpkgs.lib.optionals (tools != { }) [
+              tools.langfuse
               tools.playbook-lint
               tools.playbook-lsp
               tools.playbook-roots
