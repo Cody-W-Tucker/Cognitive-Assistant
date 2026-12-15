@@ -1,10 +1,12 @@
 command=${0##*/}
+root=$(git rev-parse --show-toplevel)
+cd "$root/playbook"
 case "$command" in
   format) git ls-files -z '*.nix' | xargs -0r nixfmt --; exit ;;
   check-formatting) git ls-files -z '*.nix' | xargs -0r nixfmt --check --; exit ;;
 esac
 
-playbook="path:$PWD"
+playbook="git+file://$root"
 for dir in src/*/; do
   [ -f "$dir/flake.nix" ] || continue
   (

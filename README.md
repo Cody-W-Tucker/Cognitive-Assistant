@@ -22,7 +22,28 @@ ledgers, prepares and synthesizes ensemble compile runs, renders the alignment
 spec, reviews shipped skills, and gates process stages. Run
 `python -m core --help` in the root development shell (or installed `ca --help`) for all commands.
 
+## Where to find things
+
+| Looking for | Place |
+| --- | --- |
+| The skill that runs the persona interview | `.agents/skills/persona-interview/` |
+| Instructions a persona worker receives | `persona/profiles/workflow/` |
+| Compiled persona skills (shipped) | `persona/workspaces/skills/` |
+| Skills for checks, lessons and workarounds | `playbook/skills/` |
+| Skills and context every coding agent gets | `harness/skills/`, `harness/context/` |
+| Starter lint rules any project can take | `playbook/checks/rules/` |
+| Lint rules and checks for this repository | `checks/` |
+| Persona stage gates | `persona/core/doctor.py` |
+| Project wiring checks | `playbook/scripts/doctor.sh` |
+| Publishing prompts, and the OpenCode trace plugin | `langfuse/` |
+| Enabling tracing in a harness | `harness/langfuse.nix` |
+| The Langfuse query CLI and its skill | `playbook/nix/packages/langfuse.nix` |
+| Project templates | `playbook/src/` |
+
 ## Flake outputs
+
+The root flake holds every output. A project takes the playbook with
+`playbook.url = "github:Cody-W-Tucker/Cognitive-Assistant"`.
 
 `lib.harness` provides the coding agent configuration used by Home Manager.
 See [Harness configuration](harness/STRATEGY.md) for the module inputs and

@@ -23,10 +23,13 @@ persona/docs/         persona documentation
 langfuse/             Langfuse client: pushes prompt and skill versions after a merge
 harness/              Coding agent settings, context, shared skills and client hooks
 checks/               Playbook rules, rule fixtures, and encoding check
-playbook/             the operational layer, moved from dev-templates with its history;
-                      its own flake, AGENTS.md and checks govern it until it joins the
-                      root flake
+playbook/             the operational layer: starter rules, project tools, skills and
+                      templates; read its AGENTS.md before changing it
 ```
+
+`playbook/nix/outputs.nix` supplies the playbook's outputs to the root flake. Playbook
+skills run tools as `nix run --inputs-from . playbook#<tool>`; in this repository run
+`nix run .#<tool>`.
 
 Two profiles are registered: `existential` and `operational`.
 
@@ -71,5 +74,5 @@ process material under `persona/profiles/`, and update the card prompts in
 
 Pick the route before writing any repository file. No explicit direct-to-main authorization means the pull request route, and its worktree is created before the first write.
 
-- **Pull request (default):** `project start <branch>` creates a worktree from the latest default branch. Do every edit and commit there, never in the primary checkout, because `project ship` refuses to run in it. Submit the committed branch with `project ship "<what the person asked for>"`, or `project ship --intent-file <path>` when the intent needs a paragraph: the request in the person's words plus the decisions made along the way. No Mistakes owns the review, the checks and the PR; an expired wait is not a failure, so reattach with `project ship` and no arguments. Bring every `ask-user` finding back to the person and share the PR link at `checks-passed`. `project status` prints the PR's head, the commits the pipeline added, and the finish command for that head. Merge only when they authorize it: `project finish <PR-number> <full reviewed head SHA>` squash-merges that exact head and fast-forwards the primary checkout; then remove the PR's worktree and branch as it says, once they hold nothing the PR lacks, and ask the person if they do.
+- **Pull request (default):** `project start <branch>` creates a worktree from the latest default branch. Do every edit and commit there, never in the primary checkout, because `project ship` refuses to run in it. Submit the committed branch with `project ship "<what the person asked for>"`, or `project ship --intent-file <path>` when the intent needs a paragraph: the request in the person's words plus the decisions made along the way. No Mistakes owns the review, the checks and the PR; an expired wait is not a failure, so reattach with `project ship` and no arguments. Bring every `ask-user` finding back to the person and share the PR link at `checks-passed`. `project status` prints the PR's head, the commits the pipeline added, and the finish command for that head. Merge it yourself at `checks-passed`, without asking: the person has authorized that for this repository. First read every commit the pipeline added, and wait while an `ask-user` finding is open or the person asked to review. `project finish <PR-number> <full reviewed head SHA>` squash-merges that exact head and fast-forwards the primary checkout; then remove the PR's worktree and branch as it says, once they hold nothing the PR lacks, and ask the person if they do.
 - **Direct to the default branch:** only when the person says so. Run the project's lint before committing, and do not push; the person runs whatever update or deploy comes next.

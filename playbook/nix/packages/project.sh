@@ -1,4 +1,4 @@
-TEMPLATE_BASE="github:Cody-W-Tucker/Cognitive-Assistant?dir=playbook"
+TEMPLATE_BASE="github:Cody-W-Tucker/Cognitive-Assistant"
 
 show_help() {
   echo "Usage: project <command> [arguments]"

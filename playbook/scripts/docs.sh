@@ -19,6 +19,10 @@ docs_error() {
 }
 
 docs_root() {
+  if [ -f docs/book.toml ]; then
+    pwd -P
+    return
+  fi
   git rev-parse --show-toplevel 2>/dev/null || pwd -P
 }
 

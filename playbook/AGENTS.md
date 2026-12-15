@@ -1,6 +1,6 @@
 # Changing the playbook
 
-Paths here are relative to `playbook/`. The delivery route and verification rules are in the [repository root's AGENTS.md](../AGENTS.md); in a standalone checkout, use the [starter delivery route](starter/agents/AGENTS.md#making-changes).
+Paths here are relative to `playbook/`. The delivery route and verification rules are in the [repository root's AGENTS.md](../AGENTS.md).
 
 Before changing a tool, rule or flake output, read its entry in [docs/architecture.md](docs/architecture.md). When unsure whether a change fits, read `STRATEGY.md`.
 
@@ -28,10 +28,10 @@ Packages and checks are picked up by file name.
 
 - Keep bash out of Nix strings: a package declares its inputs and runs a script.
 - Scripts use `writeShellApplication` with `bashOptions = [ "errexit" "pipefail" ]`.
-- Format Nix with `format` from the dev shell. Name template directories in lowercase with hyphens and local variables in camelCase.
+- Format Nix with `nix develop .#playbook --command format`. Name template directories in lowercase with hyphens and local variables in camelCase.
 - Code carries no comments. Put a reason the repository must keep in `STRATEGY.md` or the commit message.
 - Commit a template's `flake.lock` when it carries one, and no other lock files or `result` links.
-- The No Mistakes `document` step writes `docs/src/` and `README.md`. Pass a docs request through the `project ship` intent; edit those pages yourself only when the person explicitly says to. Document and Review run `nix run .#playbook-docs -- rules` for the writing instructions.
+- The No Mistakes `document` step writes `docs/src/` and `README.md`. Pass a docs request through the `project ship` intent; edit those pages yourself only when the person explicitly says to. Document and Review run `nix run ..#playbook-docs -- rules` from `playbook/` for the writing instructions.
 
 ## Verify a template
 

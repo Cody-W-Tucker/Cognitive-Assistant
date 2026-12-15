@@ -6,7 +6,6 @@
 }:
 let
   linted = [
-    "flake.nix"
     "nix"
     "checks"
     "scripts"

@@ -2,20 +2,20 @@
   description = "Cognitive Assistant flake outputs and development environment";
 
   inputs = {
-    nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1.*.tar.gz";
-    playbook = {
-      url = "path:./playbook";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
+    llm-agents.url = "github:numtide/llm-agents.nix";
+    iets.url = "github:numtide/iets";
   };
 
   outputs =
     {
       self,
       nixpkgs,
-      playbook,
+      llm-agents,
+      iets,
     }:
     let
+      playbook = import ./playbook/nix/outputs.nix { inherit nixpkgs llm-agents iets; };
       supportedSystems = [
         "x86_64-linux"
         "aarch64-linux"
@@ -36,7 +36,7 @@
         pkgs.writeShellApplication {
           name = "check-ascii";
           runtimeInputs = [ pkgs.python314 ];
-          text = ''exec python ${./checks/ascii.py}'';
+          text = "exec python ${./checks/ascii.py}";
         };
       nativeLinters =
         pkgs: with pkgs; [
@@ -47,7 +47,12 @@
         pkgs:
         pkgs.writeShellApplication {
           name = "check-native-lint";
-          runtimeInputs = nativeLinters pkgs ++ (with pkgs; [ git findutils ]);
+          runtimeInputs =
+            nativeLinters pkgs
+            ++ (with pkgs; [
+              git
+              findutils
+            ]);
           text = builtins.readFile ./checks/native-lint.sh;
         };
       mkLayerExports = workspaceDir: {
@@ -93,9 +98,8 @@
     {
       packages = forEachSupportedSystem (
         { pkgs }:
-        let
-        in
-        {
+        playbookPackages pkgs
+        // {
           ca = pkgs.writeShellApplication {
             name = "ca";
             runtimeInputs = [
@@ -169,7 +173,8 @@
         let
           tools = playbookPackages pkgs;
         in
-        {
+        playbook.checks.${pkgs.stdenv.hostPlatform.system} or { }
+        // {
           langfuse =
             pkgs.runCommandLocal "langfuse-discovery-check"
               {
@@ -186,7 +191,9 @@
                 chmod -R u+w source
                 bash ${./langfuse/check.sh} source
                 node source/langfuse/check-versions.mjs source/langfuse/versions.mjs
-                node source/langfuse/check-plugin.mjs ${self.packages.${pkgs.stdenv.hostPlatform.system}.langfuse-opencode}/lib/langfuse-opencode
+                node source/langfuse/check-plugin.mjs ${
+                  self.packages.${pkgs.stdenv.hostPlatform.system}.langfuse-opencode
+                }/lib/langfuse-opencode
                 touch "$out"
               '';
         }
@@ -210,7 +217,15 @@
         }
       );
 
-      lib = {
+      inherit (playbook)
+        formatter
+        homeManagerModules
+        nixosModules
+        skills
+        templates
+        ;
+
+      lib = playbook.lib // {
         harness = import ./harness;
         artifacts = {
           alignment = {
@@ -253,6 +268,9 @@
               ${tools.playbook-agents}/bin/playbook-agents init
             '';
           };
+        }
+        // nixpkgs.lib.optionalAttrs (tools != { }) {
+          playbook = playbook.devShells.${pkgs.stdenv.hostPlatform.system};
         }
       );
     };
