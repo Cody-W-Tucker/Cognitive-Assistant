@@ -278,7 +278,7 @@ a new review. See [Persistent adjustments](../decisions/persistent-adjustments.m
   recompilation continue and three more failures stop again.
 
 Records are append-only at `$CA_HOME/ledger/blind.jsonl`. Held-out answers go
-to `persona/workspaces/P/data/blind-test-notes.md` under a heading naming the case ID,
+to `persona/workspaces/P/data/blind-test-notes.md` in the prompts repository under a heading naming the case ID,
 written after both predictions. Only after scoring may a diagnosed gap
 promote an answer to a new interview entry. The `validate` gate requires
 nonempty passing replay and five or

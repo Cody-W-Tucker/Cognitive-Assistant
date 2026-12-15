@@ -6,7 +6,6 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import subprocess
 import tempfile
 import unittest
@@ -26,11 +25,7 @@ class WorkflowTest(unittest.TestCase):
         self.repo = Path(workspace.name) / "repo"
         self.home = Path(workspace.name) / "home"
         self.env = {**os.environ, "CA_REPO": str(self.repo), "CA_HOME": str(self.home), "PYTHONPATH": str(ROOT / "persona"), "PYTHONDONTWRITEBYTECODE": "1"}
-        files = subprocess.check_output(["git", "ls-files", "-z", "persona/profiles", "persona/worker-prompts", "persona/workspaces/skills"], cwd=ROOT).decode()
-        for name in filter(None, files.split("\0")):
-            target = self.repo / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ROOT / name, target)
+        self.repo.mkdir()
         self.seeds: dict[str, dict[str, Any]] = {}
         self.roots: dict[str, str] = {}
         self.source = ""
@@ -112,8 +107,9 @@ class WorkflowTest(unittest.TestCase):
             self.write(alignment / name, "# Fixture\n\nTrial a real task with a fallback.\n")
         elif label in {"create profile skills", "create operational tool skills"}:
             group = profile if label == "create profile skills" else "tools"
-            for skill in (self.repo / f"persona/workspaces/skills/{group}").glob("*/SKILL.md"):
-                skill.touch()
+            for name in ("memory", "tasks") if group == "tools" else (f"{group}-trial",):
+                self.write(self.repo / f"persona/workspaces/skills/{group}/{name}/SKILL.md",
+                           f"---\nname: {name}\ndescription: Use when a fixture decision needs a real trial.\n---\n\n# Fixture\n\n" + "Trial the task with a fallback.\n" * 20)
         elif label == "fill and build alignment specification":
             cues = self.home / "cues.json"
             self.tool("alignment-spec", "skeleton", "--output", str(cues))

@@ -4,7 +4,7 @@ The repository separates the process from its delivered results:
 
 - `.agents/skills/` contains `persona-interview`, the skill that runs the loop.
 - `persona/profiles/<name>/` contains committed process material: questionnaires, ensemble draft and synthesis prompts, compile prompts, and the profile's intent.
-- `persona/workspaces/` contains delivered artifacts and gitignored working data. See [Workspaces](../workspaces/README.md).
+- `persona/workspaces/` in the private prompts repository contains delivered artifacts and working data. See [Workspaces](../../docs/src/persona/workspaces.md).
 
 The profile READMEs preserve the purpose and ideals behind each profile: [alignment](alignment/README.md), [existential](existential/README.md), and [operational](operational/README.md).
 

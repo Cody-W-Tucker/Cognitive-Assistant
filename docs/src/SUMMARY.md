@@ -40,3 +40,4 @@
 - [Python runtime decisions](decisions/python-runtime.md)
 - [Semantic compass compilation](decisions/semantic-compass-grading.md)
 - [One interview for every profile](decisions/shared-interview.md)
+- [Stateless library](decisions/stateless-library.md)

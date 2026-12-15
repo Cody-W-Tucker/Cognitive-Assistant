@@ -15,7 +15,7 @@ Each component lives in its own folder, with its own strategy, which governs wor
 Where a component strategy says "this repo", it means its component.
 Where a component strategy and this map disagree, this map wins.
 
-- `persona/`: the personal layer, the translation between one person and the model they work with, run as an interview. Its strategy is `persona/STRATEGY.md`; its code lives there as `persona/core/`, `persona/profiles/`, `persona/worker-prompts/`, `persona/workspaces/` and `persona/driver/`.
+- `persona/`: the personal layer, the translation between one person and the model they work with, run as an interview. Its strategy is `persona/STRATEGY.md`; its code lives there as `persona/core/`, `persona/profiles/`, `persona/worker-prompts/` and `persona/driver/`.
 - `playbook/`: deterministic checks, the dev-shell templates and the flakes projects consume, and Extract, which turns prose rules into checks. Its strategy is `playbook/STRATEGY.md`.
 - `langfuse/`: the one Langfuse client. It pushes the prompts and skills the components ship as new prompt versions, labelled with the commit, runs detectors over traces as scores, and holds the datasets and experiments that compare versions. It holds evaluation methods, never prompt text.
 - `harness/`: the configuration of every agent harness: skills, hooks, memory and session search. A system configuration only enables the harnesses; all customization lives here, where it can be evaluated.
@@ -33,11 +33,11 @@ The reason behind an instruction is recorded once, in one record shape, and anyt
 Gates, doctors, skill distribution and checks for stale or redundant instructions each have one implementation, shared by both layers.
 A duplicate found in a component is removed, not reconciled.
 
-### Data stays out of git
+### The library holds no state
 
-This repository is public.
-Traces, memory, persona evidence and session history live in their services or in `$CA_HOME`, never in the repository.
-The repository holds the code and configuration that reach them.
+This repository is a public, stateless library: it holds the functionality and nothing about the person using it.
+What it produces for a person lives in their own private prompts repository, which takes this one as a flake input: compiled persona, persona skills, interview notes, ledgers and experiment records.
+Traces, memory and session history live in their services.
 
 ### Separation that stays
 

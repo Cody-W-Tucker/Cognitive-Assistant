@@ -23,6 +23,7 @@ PROMPT_ROOTS = {"persona/profiles": "persona/prompts", "persona/worker-prompts":
 TEMPLATES = "playbook/src"
 HARNESS_CONTEXT = "harness/context"
 HARNESS_INTENT = "harness/intent"
+LIBRARY = "library"
 SCOPES = ("universal", "personal", "project")
 TIMEOUT = 30
 
@@ -114,12 +115,14 @@ def discover_skills(root: Path, regular: set[str], links: set[str]) -> list[Arti
     return found
 
 
-def prompt_name(path: str) -> str | None:
+def prompt_name(path: str, source: str) -> str | None:
     parts = PurePosixPath(path)
     if parts.name == "AGENTS.md":
         if parts.is_relative_to(TEMPLATES) and ".agents" in parts.parts:
             return None
         parent = str(parts.parent)
+        if parent == "." and source != LIBRARY:
+            return f"agents/{source}"
         return f"agents/{'root' if parent == '.' else parent}"
     if parts.suffix != ".md":
         return None
@@ -182,12 +185,13 @@ def harness_prompts(root: Path, regular: set[str]) -> list[Artifact]:
     return artifacts
 
 
-def discover(root: Path) -> list[Artifact]:
+def discover(root: Path, source: str = LIBRARY) -> list[Artifact]:
     regular, links = tracked_files(root)
     artifacts = discover_skills(root, regular, links)
-    artifacts.extend(harness_prompts(root, regular))
+    if f"{HARNESS_CONTEXT}.json" in regular:
+        artifacts.extend(harness_prompts(root, regular))
     for path in sorted(regular):
-        name = prompt_name(path)
+        name = prompt_name(path, source)
         if name:
             artifacts.append(Artifact("prompt", name, layer_of(path), {path: read(root, path)}, (path,)))
     seen: set[tuple[str, str]] = set()
@@ -339,15 +343,36 @@ def manifest_base_url(base: str) -> str:
         raise Failure(f"invalid Langfuse base URL: {error}") from error
 
 
-def write_manifest(client: Client, entries: dict[str, dict]) -> None:
+def other_sources(path: Path, identity: dict[str, str], source: str) -> dict[str, dict]:
+    try:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as error:
+        raise Failure(f"cannot read Langfuse versions manifest {path}: {error}") from error
+    if any(manifest.get(key) != value for key, value in identity.items()):
+        return {}
+    return {
+        kind: {name: entry for name, entry in manifest.get(kind, {}).items() if entry.get("source", LIBRARY) != source}
+        for kind in ("skills", "prompts")
+    }
+
+
+def write_manifest(client: Client, entries: dict[str, dict], source: str) -> None:
     cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
     directory = cache / "cognitive-assistant"
     temporary = None
     try:
         directory.mkdir(parents=True, exist_ok=True)
+        identity = {"baseUrl": manifest_base_url(client.base), "project": client.project}
+        others = other_sources(directory / "langfuse-versions.json", identity, source)
+        merged = {
+            kind: {**others.get(kind, {}), **{name: {**entry, "source": source} for name, entry in rows.items()}}
+            for kind, rows in entries.items()
+        }
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=directory, delete=False) as handle:
             temporary = Path(handle.name)
-            json.dump({"baseUrl": manifest_base_url(client.base), "project": client.project, **entries}, handle, sort_keys=True)
+            json.dump({**identity, **merged}, handle, sort_keys=True)
             handle.write("\n")
         os.replace(temporary, directory / "langfuse-versions.json")
     except OSError as error:
@@ -401,7 +426,7 @@ def record_entry(entries: dict[str, dict], artifact: Artifact, response: dict | 
         }
 
 
-def run(client: Client, artifacts: list[Artifact], label: str, message: str, dry_run: bool) -> int:
+def run(client: Client, artifacts: list[Artifact], label: str, message: str, dry_run: bool, source: str) -> int:
     counts: dict[str, int] = {}
     failed = []
     unavailable = set()
@@ -433,7 +458,7 @@ def run(client: Client, artifacts: list[Artifact], label: str, message: str, dry
     for failure in failed:
         print(f"FAILED {failure}", file=sys.stderr)
     if not failed and label == "production" and not dry_run:
-        write_manifest(client, entries)
+        write_manifest(client, entries, source)
     return int(bool(failed))
 
 
@@ -446,10 +471,13 @@ def main() -> int:
     mode.add_argument("--list", action="store_true", help="print the artifacts found; no network")
     mode.add_argument("--dry-run", action="store_true", help="compare with the server without writing")
     parser.add_argument("--label", default="production", help="label to compare and assign")
+    parser.add_argument(
+        "--source", default=LIBRARY, help="name of the repository being pushed, when it is not the library itself"
+    )
     args = parser.parse_args()
     try:
         root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel").rstrip("\n"))
-        artifacts = discover(root)
+        artifacts = discover(root, args.source)
         if args.list:
             for artifact in artifacts:
                 print(artifact.kind, artifact.name, artifact.layer, ",".join(artifact.sources), sep="\t")
@@ -461,7 +489,7 @@ def main() -> int:
                 require_merged(root)
                 require_committed(root, artifacts)
             message = git(root, "log", "-1", "--format=%h %s").strip()[:500]
-        return run(client, artifacts, args.label, message, args.dry_run)
+        return run(client, artifacts, args.label, message, args.dry_run, args.source)
     except Failure as error:
         print(f"langfuse-push: {error}", file=sys.stderr)
         return 1

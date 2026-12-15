@@ -10,7 +10,7 @@ they might face. Use the questionnaire as background, not a script. Keep
 evidence work, predictions and validation in separate sessions. Never edit
 interview notes by hand.
 
-To start, resume or replay, run `ca-workflow plan` from the checkout (`nix run .#ca-workflow -- plan`
+To start, resume or replay, run `ca-workflow plan` from the person's private prompts repository (`nix run .#ca-workflow -- plan`
 when using the flake), with the same `CA_HOME` and writable `CA_REPO` for this
 session and every subagent. The result is one JSON event. Keep tool output and
 background work out of the person-facing conversation. Follow the event

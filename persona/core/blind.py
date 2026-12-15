@@ -71,7 +71,7 @@ def artifacts(profile: str) -> list[Path]:
 def artifact_digest(profile: str) -> str:
     digest = hashlib.sha256()
     for path in artifacts(profile):
-        digest.update(str(paths.REPO_ROOT / path.relative_to(paths.PERSONA_ROOT)).encode())
+        digest.update(str(path.relative_to(paths.PERSONA_ROOT)).encode())
         digest.update(path.read_bytes())
     return digest.hexdigest()[:12]
 
