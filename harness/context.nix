@@ -5,6 +5,3 @@ let
   ) "";
 in
 builtins.mapAttrs (_: compose) prompts
-// {
-  explore-agent = builtins.readFile ./context/explore-agent.md;
-}

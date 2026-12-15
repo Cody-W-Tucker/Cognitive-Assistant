@@ -14,7 +14,7 @@ for kind in prompt skill; do
 done
 for name in agents/root persona/alignment/SOUL persona/prompts/workflow/interview \
   harness/context/managed-shell harness/context/minimal-shell \
-  harness/context/explore-agent harness/context/opencode \
+  harness/context/opencode \
   harness/intent/delegation harness/intent/environment harness/intent/dev-shell \
   harness/intent/rtk; do
   field prompt 2 | grep -qxF "$name"
