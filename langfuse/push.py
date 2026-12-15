@@ -162,8 +162,8 @@ def harness_prompts(root: Path, regular: set[str]) -> list[Artifact]:
     intents_decl = context["intents"]
     prompts_decl = context["prompts"]
     for name, intent in intents_decl.items():
-        scope = intent.get("scope") if isinstance(intent, dict) else intent
-        if scope not in SCOPES:
+        if not isinstance(intent, dict) or intent.get("scope") not in SCOPES:
+            scope = intent.get("scope") if isinstance(intent, dict) else intent
             raise Failure(f"{declared}: {name} has scope {scope}; use {', '.join(SCOPES)}")
     for name, intents in prompts_decl.items():
         if not isinstance(intents, list) or any(not isinstance(item, str) for item in intents):
