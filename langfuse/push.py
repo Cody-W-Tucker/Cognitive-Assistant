@@ -150,18 +150,33 @@ def harness_prompts(root: Path, regular: set[str]) -> list[Artifact]:
         return path
 
     declared = source(f"{HARNESS_CONTEXT}.json")
-    context = json.loads(read(root, declared))
-    paths = {name: source(f"{HARNESS_CONTEXT}/{name}.md") for name in context["intents"]}
+    try:
+        context = json.loads(read(root, declared))
+    except json.JSONDecodeError as error:
+        raise Failure(f"{declared}: invalid JSON: {error}") from error
+    if not isinstance(context, dict):
+        raise Failure(f"{declared}: expected an object with intents and prompts")
+    for key in ("intents", "prompts"):
+        if not isinstance(context.get(key), dict):
+            raise Failure(f"{declared}: missing or invalid {key!r}: expected an object")
+    intents_decl = context["intents"]
+    prompts_decl = context["prompts"]
+    for name, intent in intents_decl.items():
+        scope = intent.get("scope") if isinstance(intent, dict) else intent
+        if scope not in SCOPES:
+            raise Failure(f"{declared}: {name} has scope {scope}; use {', '.join(SCOPES)}")
+    for name, intents in prompts_decl.items():
+        if not isinstance(intents, list) or any(not isinstance(item, str) for item in intents):
+            raise Failure(f"{declared}: {name} has invalid intents: expected a list of intent names")
+    paths = {name: source(f"{HARNESS_CONTEXT}/{name}.md") for name in intents_decl}
     texts = {name: read(root, path) for name, path in paths.items()}
     artifacts = []
-    for name, intent in context["intents"].items():
-        if intent["scope"] not in SCOPES:
-            raise Failure(f"{declared}: {name} has scope {intent['scope']}; use {', '.join(SCOPES)}")
+    for name, intent in intents_decl.items():
         artifacts.append(
             Artifact("prompt", f"{HARNESS_INTENT}/{name}", "harness", {paths[name]: texts[name]}, (paths[name],),
                      scope=intent["scope"])
         )
-    for name, intents in context["prompts"].items():
+    for name, intents in prompts_decl.items():
         unknown = sorted(set(intents) - set(texts))
         if unknown:
             raise Failure(f"{declared}: {name} uses undeclared intents: {', '.join(unknown)}")
@@ -171,7 +186,7 @@ def harness_prompts(root: Path, regular: set[str]) -> list[Artifact]:
             Artifact("prompt", f"{HARNESS_CONTEXT}/{name}", "harness", {declared: text}, sources,
                      intents=tuple(f"{HARNESS_INTENT}/{intent}" for intent in intents))
         )
-    unused = sorted(set(texts) - {intent for intents in context["prompts"].values() for intent in intents})
+    unused = sorted(set(texts) - {intent for intents in prompts_decl.values() for intent in intents})
     if unused:
         raise Failure(f"{declared}: no prompt uses {', '.join(unused)}")
     explore = source(f"{HARNESS_CONTEXT}/explore-agent.md")
