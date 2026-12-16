@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
@@ -8,13 +8,10 @@ const hash = value => createHash("sha256").update(value).digest("base64");
 const valid = entry => Number.isSafeInteger(entry?.version) && entry.version > 0;
 const inputKey = "langfuse.observation.input";
 const skillTools = new Set(["skill", "Skill", "loadSkill", "skill_read", "Read", "readFile"]);
-const revision = (() => {
-  try {
-    const value = readFileSync(new URL("./CA_REVISION", import.meta.url), "utf8").trim();
-    return value && value !== "unknown" && !/\s/.test(value) ? value : null;
-  } catch {
-    return null;
-  }
+const revisionPath = new URL("./CA_REVISION", import.meta.url);
+const revision = !existsSync(revisionPath) ? null : (() => {
+  const value = readFileSync(revisionPath, "utf8").trim();
+  return value && value !== "unknown" && !/\s/.test(value) ? value : null;
 })();
 const revisionKey = "cognitiveAssistantRevision";
 const release = revision ? `cognitive-assistant-langfuse-opencode@${revision}` : null;

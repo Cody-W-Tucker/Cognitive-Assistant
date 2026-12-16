@@ -44,8 +44,8 @@ await writeFile(join(root, "cognitive-assistant", "langfuse-versions.json"), JSO
   prompts: { "agents/root": { version: 4, sha256: hash("# Rules\n") } },
 }));
 const plugin = join(root, "plugin");
-execFileSync("cp", ["-R", pluginSource, plugin]);
-execFileSync("chmod", ["-R", "u+w", plugin]);
+execFileSync("cp", ["-R", pluginSource, plugin], { timeout: 10_000 });
+execFileSync("chmod", ["-R", "u+w", plugin], { timeout: 10_000 });
 await writeFile(join(plugin, "CA_REVISION"), `${revision}\n`);
 
 const { default: pluginModule } = await import(pathToFileURL(join(plugin, "index.mjs")));
@@ -121,6 +121,7 @@ try {
     execFileSync(process.execPath, [resolve(process.argv[1]), pluginSource], {
       env: { ...process.env, LANGFUSE_CHECK_RELEASE: "consumer-release-1" },
       stdio: "inherit",
+      timeout: 60_000,
     });
   }
 } finally {

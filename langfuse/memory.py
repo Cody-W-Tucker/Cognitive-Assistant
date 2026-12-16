@@ -101,14 +101,8 @@ def measure(row: dict, source: str) -> dict:
     return values
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--hours", type=int, default=24, choices=range(1, 169), metavar="1..168")
-    parser.add_argument("--apply", action="store_true", help="write missing observation scores")
-    args = parser.parse_args()
-    end = datetime.now(UTC)
-    start = (end - timedelta(hours=args.hours)).isoformat()
-    configs = {}
+def score_configs() -> dict[str, str]:
+    configs: dict[str, str] = {}
     for config in rows("score-configs"):
         name = config["name"]
         if name not in TYPES or config.get("isArchived"):
@@ -120,6 +114,17 @@ def main() -> None:
         configs[name] = config["id"]
     if TYPES.keys() != configs.keys():
         raise SystemExit(f"Missing score configs: {TYPES.keys() - configs.keys()}")
+    return configs
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--hours", type=int, default=24, choices=range(1, 169), metavar="1..168")
+    parser.add_argument("--apply", action="store_true", help="write missing observation scores")
+    args = parser.parse_args()
+    end = datetime.now(UTC)
+    start = (end - timedelta(hours=args.hours)).isoformat()
+    configs = score_configs()
     existing = {
         (s["subject"].get("traceId"), s["subject"]["id"], s["name"])
         for s in rows("scores", "--name", ",".join(TYPES), "--fields", "subject", "--from-timestamp", start)
