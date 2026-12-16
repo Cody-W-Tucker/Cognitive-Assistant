@@ -1,36 +1,30 @@
-# Harness configuration
+# Harness integration glue
 
-Change what a coding agent receives here. The system chooses where to run
-it and supplies the packages, service addresses and secret files. Keep
-machine roles, backups and service provisioning in the system configuration.
-Session data and credentials never belong in this tree. Wrappers keep secrets out of process arguments by passing them through the environment or a config file, never expanded into argv.
+`harness/` holds the reusable pieces a system configuration imports to give
+coding agents shared context and evaluation. It holds no machine roles, paths,
+secrets, service addresses, or personal client preferences; those stay in the
+host's system configuration.
 
-The root flake exposes Home Manager modules under `lib.harness`. The consumer
-imports its locked playbook Home Manager module and the `playbook` settings
-here. The playbook implements the shell, checks and hooks once. `agents`
-selects the shared context for each client; `runtime` adds command rewriting
-and scopes environment files to the clients that need them. `skills` installs
-each shared skill for Claude Code and the agents skill directory.
+`context.json` declares the shared universal intents, each with one file in
+`context/`. `context.nix` is `lib.mkContext`: pass it the root of a prompts
+repository, which declares its own intents and client prompt lists, and it
+composes each prompt from the repository's intents and these universal ones.
+Langfuse versions every intent, so change one at a time and compare traces by
+its version. The universal intents stay here; a person's intents live in their
+private prompts repository.
 
-`context.json` declares the shared context. Each intent is one file in
-`context/` with one goal and a scope: `universal` for anyone who uses the
-harness, `personal` for this person's machine, tools and preferences, and
-`project` for one repository. Only universal intents live here. The person's
-prompts repository has its own `context.json` and `context/` with their
-intents, and composes what each client receives: every prompt lists intents
-from either repository, in order. Pass the result of `lib.mkContext` on that
-repository to `agents`. Langfuse versions every intent, so change one at a time and compare
-traces by its version.
+`experiment.nix` and `langfuse.nix` are Home Manager modules for evaluation,
+exported as `lib.harness.experiment` and `lib.harness.langfuse`;
+`lib.mkContext` exposes `context.nix`.
+`experiment` takes the prompts repository path that keeps experiment records,
+installs the `experiment` command, and installs the `experiment` skill under
+`.agents/skills/` and, when Claude Code is configured, for Claude Code. The
+`experiment` command counts patterns in Langfuse and records before-and-after
+changes; see `skills/experiment/SKILL.md` for the method.
 
-Keep the client configuration next to its tool. Supply the embedding
-environment to `deja`, the service URL and whether the host runs local AI
-to `hindsight`, whether the host runs local AI to `mcp`, and the packaged
-Claude plugin to `langfuse`, and the path of the prompts repository that keeps
-experiment records to `experiment` before importing those modules. Pass host facts
-as these parameters: imported modules see only standard Home Manager
-arguments, never the system's own host attributes. The modules use the
-consuming system's Home Manager arguments and package overlays.
-Keep command names, skill paths and tool names stable across migrations.
-
-Compare the effective settings on each host when moving configuration.
-Check what reaches the agent against the versions published by `langfuse/`.
+`langfuse.nix` takes the packaged Claude Code Langfuse plugin and enables
+tracing in OpenCode, Pi and Claude Code using the Langfuse OpenCode plugin
+packaged by this repository. Hosts supply service credentials through their
+environment files. Keep command names, skill paths and tool names stable
+across migrations, and check what reaches the agent against the versions
+published by `langfuse/`.

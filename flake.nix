@@ -187,6 +187,7 @@
       formatter = forEachSupportedSystem ({ pkgs }: pkgs.nixfmt);
 
       lib = {
+        harness = import ./harness;
         mkArtifacts = import ./persona/artifacts.nix { inherit (nixpkgs) lib; };
         mkContext = import ./harness/context.nix;
       };

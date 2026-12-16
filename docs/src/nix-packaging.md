@@ -2,6 +2,11 @@
 
 The root flake exposes Cognitive-Assistant's own outputs:
 
+- `lib.harness.experiment` takes a records directory and returns a Home Manager
+  module for the experiment command and skill. `lib.harness.langfuse` takes
+  the Claude plugin package and wires observation into Claude Code, OpenCode
+  and Pi. Import only the integrations your configuration supports.
+
 - `packages.ca` and `packages.default`: the `ca` CLI.
 - `packages.ca-workflow`: the PsychoScript workflow driver, with Node and a
   Python worker packaged together. Run from the prompts repository, or use
