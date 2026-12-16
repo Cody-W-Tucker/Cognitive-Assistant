@@ -51,8 +51,16 @@ def publish() -> list[str]:
             paths.atomic_write(target, files[name].decode("utf-8"))
         else:
             target.unlink(missing_ok=True)
-            if target.parent.is_dir() and not any(target.parent.iterdir()):
-                target.parent.rmdir()
+            parent = target.parent
+            while (
+                parent != paths.REPO_ROOT
+                and parent != paths.REPO_ROOT / "skills"
+                and parent.is_relative_to(paths.REPO_ROOT)
+                and parent.is_dir()
+                and not any(parent.iterdir())
+            ):
+                parent.rmdir()
+                parent = parent.parent
     record[repository] = {name: _digest(content) for name, content in files.items()}
     paths.atomic_write(record_path(), json.dumps(record, indent=2, sort_keys=True) + "\n")
     return changed
