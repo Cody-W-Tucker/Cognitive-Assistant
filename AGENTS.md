@@ -24,7 +24,7 @@ renders the alignment spec, reviews shipped skills, and reports stage health.
 ```
 persona/core/         CLI, evidence/situation ledgers, compile prep, alignment rendering,
                       skill review, stage-gated doctor
-.agents/skills/       persona-interview, the skill that runs the persona loop
+.agents/skills/       repository skills: persona-interview, research and experiment
 persona/profiles/     each profile's prompts, questionnaire and intent
 persona/worker-prompts/  instructions the CLI fills into worker cards
 persona/artifacts.nix  turns a prompts repository into flake outputs

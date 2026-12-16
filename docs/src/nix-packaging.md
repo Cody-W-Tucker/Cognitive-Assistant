@@ -3,7 +3,8 @@
 The root flake exposes Cognitive-Assistant's own outputs:
 
 - `lib.harness.experiment` takes a records directory and returns a Home Manager
-  module for the `experiment` command and the `experiment` and `research` skills.
+  module for the `experiment` command. The checkout supplies the `experiment`
+  and `research` skills in `.agents/skills/`.
   Ask `research` to discover recurring friction, investigate a claim or compare
   agents with and without a capability. It uses Langfuse for evidence and
   hands live before/after changes to `experiment`. `lib.harness.langfuse` takes
@@ -56,7 +57,7 @@ The root flake exposes Cognitive-Assistant's own outputs:
   exporter, and an unavailable or invalid cache must not block model requests.
   The upstream bundle patch uses exact, single matches and fails if the pinned
   bundle changes instead of silently patching the wrong code.
-- `packages.experiment`: counts a conversation pattern in Langfuse, and records and measures a change before and after. Records go to `experiments/` in the prompts repository (`$CA_REPO`). The `experiment` skill in `harness/skills/` drives it.
+- `packages.experiment`: counts a conversation pattern in Langfuse, and records and measures a change before and after. Records go to `experiments/` in the prompts repository (`$CA_REPO`).
 - `packages.memory-observe`: records deterministic scores on Deja and Hindsight tool observations (`memory_source`, `memory_overhead`, `memory_retrieved`). Run `memory-observe [--hours 1..168] [--apply]`; the default 24-hour dry run submits nothing, and `--apply` writes only missing scores. Unknown outcomes get no `memory_retrieved` score. It requires unarchived, unambiguous Langfuse score configs of those names and types, with `memory_source` categories `deja` and `hindsight`; it exits without scoring when they are missing or incompatible.
 - `packages.after-merge`: runs `langfuse-push` from the merged checkout; `project finish` from the playbook input runs it when the flake exposes it.
 - `lib.mkArtifacts`: takes the root of a prompts repository and returns its SOUL

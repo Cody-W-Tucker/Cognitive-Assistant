@@ -8,9 +8,9 @@ Persona skills live in two places with different jobs:
 - `skills/<slug>/SKILL.md`, in the private prompts
   repository, contains skills delivered for downstream agent use.
 
-Shared coding-agent skills for these methods live separately in
-`harness/skills/`. Installing them and personal harness settings belong to the
-system configuration; see [Harness integration](../../../harness/STRATEGY.md).
+The `research` and `experiment` skills live alongside `persona-interview`
+in this repository's `.agents/skills/`. For the command and tracing modules,
+see [Harness integration](../../../harness/STRATEGY.md).
 
 Each shipped skill in the prompts repository's `skills/` requires `name` and a `description`
 that starts with "Use " and states when to load the skill (enforced by
