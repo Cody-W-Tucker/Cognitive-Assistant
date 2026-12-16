@@ -54,7 +54,7 @@ def _local_source(source: str) -> tuple[Path, int | None, int | None] | None:
         if not path.exists():
             return (path, None, None)
         return (path, int(match.group(2)) if match else None, int(match.group(3)) if match and match.group(3) else None)
-    candidate = paths.PERSONA_ROOT / path
+    candidate = paths.source_path(path)
     if candidate.exists() or match or "/" in path_text or path_text.startswith(".") or bool(path.suffix):
         return (candidate, int(match.group(2)) if match else None, int(match.group(3)) if match and match.group(3) else None)
     return None

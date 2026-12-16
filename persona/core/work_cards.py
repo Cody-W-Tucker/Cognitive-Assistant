@@ -30,7 +30,7 @@ def _prompt(name: str, **values: str) -> str:
     content = (paths.WORKER_PROMPTS_DIR / name).read_text(encoding="utf-8", errors="replace")
     for key, value in values.items():
         content = content.replace("{" + key + "}", value)
-    return content
+    return content.replace("$CA_HOME", str(paths.ca_home()))
 
 
 def _card(

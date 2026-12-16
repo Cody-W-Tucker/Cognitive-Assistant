@@ -29,9 +29,13 @@ see [Getting Started](getting-started.md) for the budget and resume.
 
 In the private prompts repository:
 
-- `persona/workspaces/<profile>/`: delivered artifacts and local data.
+- `persona/workspaces/<profile>/`: delivered artifacts.
 - `persona/workspaces/skills/`: shipped skills.
 - `persona/workspaces/alignment/artifacts/`: compiled shared artifacts.
+
+In `$CA_HOME`:
+
+- `$CA_HOME/workspaces/`: interview and blind-test notes.
 - `$CA_HOME/ledger/`: append-only ledgers (see [Situations and Compass](situations-and-compass.md)); compile run inputs.
 
 See [Getting Started](getting-started.md) for the agent workflow.

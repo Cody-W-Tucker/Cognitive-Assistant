@@ -38,10 +38,6 @@ class LayerProfile:
         return self.workspace_dir / "artifacts"
 
     @property
-    def data_dir(self) -> Path:
-        return self.workspace_dir / "data"
-
-    @property
     def human_profile_path(self) -> Path:
         return self.artifacts_dir / "human_profile.md"
 

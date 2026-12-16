@@ -9,4 +9,4 @@ You are a producer. For each category above, raise one or two concrete situation
 
 Each new record from `python -m core situation template` needs profile `{profile}`, a summary, translation, reason, `categories`, the evidence you found (directions without support stay `needs research` with empty evidence), grade `0`, grade_reason `pending compilation`, and a `hypothetical`: one concrete "how would you approach this?" question the main agent can pose to the person. Add with `python -m core situation add <record.json>`. Return one line only: `raised <roots>; updated <roots>`, or the error that stopped you.
 
-Never read `persona/workspaces/{profile}/data/blind-test-notes.md`: those answers test the outputs and must not shape them.
+Never read `$CA_HOME/workspaces/{profile}/data/blind-test-notes.md`: those answers test the outputs and must not shape them.

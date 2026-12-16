@@ -1,8 +1,8 @@
 Source: {source}
 Line range: {start}-{end}
 
-The source is relative to `persona/`: read it on disk under `persona/{source}`,
-but cite it without the `persona/` prefix in CLI records.
+The source lives under `$CA_HOME`: read it on disk under `$CA_HOME/{source}`,
+but cite it as `{source}` in CLI records.
 
 There is one interview, and it feeds every profile. The profiles split the person only so their outputs can be compiled separately: how the person operates rests on who they are, and who they are shows in how they operate. File this entry into every profile it touches.
 
@@ -30,4 +30,4 @@ Add records with `python -m core situation add <record.json>`. If an add fails b
 
 Everything you found lives in the ledgers, and the CLI shows the main agent what it needs. Return one line only: `filed <n> evidence; updated <roots>; raised <roots>; suggested <root>`, or the error that stopped you.
 
-Never read any profile's `persona/workspaces/<profile>/data/blind-test-notes.md`: those answers test the outputs and must not shape them.
+Never read any profile's `$CA_HOME/workspaces/<profile>/data/blind-test-notes.md`: those answers test the outputs and must not shape them.
