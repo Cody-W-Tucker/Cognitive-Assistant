@@ -35,9 +35,8 @@ The flake provides:
   The upstream bundle patch uses exact, single matches and fails if the pinned
   bundle changes instead of silently patching the wrong code.
 - `packages.after-merge`: runs `langfuse-push` from the merged checkout; the playbook `project finish` runs it when the flake exposes it.
-- `lib.mkArtifacts`: takes a prompts repository's `persona/workspaces` path and
-  returns its skills, compiled alignment artifacts, profiles and operational
-  tool specs.
+- `lib.mkArtifacts`: takes the root of a prompts repository and returns its SOUL
+  and skills.
 - `lib.harness`: the coding agent Home Manager modules (shared context, skills,
   hooks, memory and session search). See [Harness configuration](../../harness/STRATEGY.md)
   for the split between agent settings and system services.
@@ -52,10 +51,8 @@ the `ca` CLI, so the playbook tool ships as `project`, not `default`.
 See [the playbook architecture](playbook/architecture.md) for what each
 playbook output does.
 
-In its result, `skills` exposes names, flat skill content and categorized
-content. `alignment` exposes `spec`, `translationLayer` (SOUL)
-and `interactionPosture`. Profile outputs include human profiles; operational
-outputs include tool specs. The loop skill is stored separately in
+In its result, `soul` is the path of `SOUL.md`, and `skills` exposes `names`,
+`files` (each skill's text) and `directory`. The loop skill is stored separately in
 `.agents/skills/` and is not part of the shipped skill store.
 
 Enter the development environment with `nix develop`. Downstream flakes can

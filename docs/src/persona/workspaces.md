@@ -1,48 +1,54 @@
 # Workspaces and Generated Artifacts
 
-This repository holds the process. Most of what it produces for a person goes to
-their private prompts repository, which takes this one as a flake input.
+This repository holds the process. The work happens in `$CA_HOME`, and only
+finished artifacts reach a person's private prompts repository, which takes
+this one as a flake input.
 
-The notes holding a person's own answers are runtime state and live in `$CA_HOME`,
-beside the ledgers that cite them. Set `$CA_HOME` to choose the location, and
-back that directory up: none of it can be rebuilt from a repository.
+| Place | Holds |
+| --- | --- |
+| This repository | Questionnaires, worker instructions and compile templates ([`persona/profiles/`](../../../persona/profiles/README.md)), the CLI, and the `persona-interview` skill |
+| `$CA_HOME` | Notes, ledgers, and every artifact while it is being built |
+| The prompts repository | The finished `SOUL.md` and `skills/<slug>/SKILL.md` |
 
-Paths recorded in persona ledgers, cards, reviews, and compile runs are relative
-to `persona/`, even when commands run from the checkout root. For example, cite
-`workspaces/interview/data/persona-interview-notes.md`; the file on disk is
-`$CA_HOME/workspaces/interview/data/persona-interview-notes.md`. `$CA_REPO`
-names the prompts repository and defaults to the current directory.
-
-- [`persona/profiles/`](../../../persona/profiles/README.md) holds committed questionnaires, prompts, and profile intent. See the [existential](../../../persona/profiles/existential/README.md), [operational](../../../persona/profiles/operational/README.md), and [alignment](../../../persona/profiles/alignment/README.md) READMEs.
-- `.agents/skills/persona-interview/` runs the process.
-- `persona/workspaces/`, in the prompts repository, holds delivered artifacts:
+`$CA_HOME` defaults to `$XDG_DATA_HOME/cognitive-assistant`. Back it up: none of
+it can be rebuilt from a repository. `$CA_REPO` names the prompts repository and
+defaults to the current directory.
 
 ```text
-persona/workspaces/
-  <profile>/
-    artifacts/human_profile.md
-  skills/<category>/<slug>/SKILL.md   delivered skills
-  alignment/artifacts/
-    SOUL.md
-    INTERACTION_POSTURE.md
-    alignment_spec.md
+$CA_HOME/
+  ledger/                                          append-only records
+  cards/                                           filled prompts of subagent cards
+  compile/                                         compile runs and their candidates
+  blind/outputs/<digest>/                          artifacts each blind run tested
+  published.json                                   what was last published, by repository
+  workspaces/
+    interview/data/persona-interview-notes.md      shared interview notes
+    <profile>/data/blind-test-notes.md             see [CLI Reference](cli-reference.md#blind-test)
+    <profile>/artifacts/human_profile.md           profile the artifacts are built from
+    alignment/artifacts/                           SOUL.md, INTERACTION_POSTURE.md, alignment_spec.md
+    skills/<group>/<slug>/SKILL.md                 skills, grouped by what builds them
 ```
 
-Notes in `$CA_HOME`:
+Paths recorded in ledgers, cards, reviews, and compile runs are relative to
+`$CA_HOME`. For example, cite
+`workspaces/interview/data/persona-interview-notes.md`.
 
-```text
-$CA_HOME/workspaces/
-  <profile>/data/blind-test-notes.md               see [CLI Reference](cli-reference.md#blind-test)
-  interview/data/persona-interview-notes.md        shared interview notes
-```
+## Publishing
 
-Operational tool skills are delivered at `persona/workspaces/skills/tools/<tool>/SKILL.md`. Runtime situation records live separately at `$CA_HOME/ledger/`, and the filled prompts of subagent cards at `$CA_HOME/cards/`; `CA_HOME` defaults under `$XDG_DATA_HOME/cognitive-assistant`.
+When every gate passes, the workflow copies the SOUL and the skills to the
+prompts repository and removes skills the build retired. Files it did not
+publish, such as a skill written by hand, are left alone. It refuses to replace
+a published file that was edited in the prompts repository: carry the edit into
+the build or restore the file, then run `ca-workflow plan` again. Commit the
+result in the prompts repository.
+
+## Records
 
 Durable corrections and independent artifact reviews are append-only in
 `$CA_HOME/ledger/adjustments.jsonl` and
 `$CA_HOME/ledger/adjustment-reviews.jsonl`. Active generalized rules are
 compile inputs; the resulting profile, alignment artifacts, and skills are
-delivered in the workspace, without copying raw blind-test text into them.
+built in the workspace, without copying raw blind-test text into them.
 Each blind run's tested artifacts are kept at `$CA_HOME/blind/outputs/<digest>/`
 so a repair compile can revise them as its `baseline/`.
 See [Persistent adjustments](../decisions/persistent-adjustments.md).

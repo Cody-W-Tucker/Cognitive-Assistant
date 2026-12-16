@@ -36,7 +36,7 @@ def targets(profile: str) -> dict[str, str]:
         get_profile(profile).human_profile_path: "profile",
     }
     return {
-        str(path.relative_to(paths.PERSONA_ROOT)): fixed.get(path, "tool" if path.parent.parent == paths.SKILLS_DIR / "tools" else "skill")
+        str(path.relative_to(paths.BUILD_ROOT)): fixed.get(path, "tool" if path.parent.parent == paths.SKILLS_DIR / "tools" else "skill")
         for path in blind.artifacts(profile)
     }
 
@@ -70,7 +70,7 @@ def _verify_checks(profile: str, rules: dict[str, str], checks: Any) -> None:
         target = rules.pop(check["id"], None)
         if not target or files.get(check["path"]) != target:
             raise ValueError("expected a unique active adjustment and its target artifact")
-        if check["quote"] not in (paths.PERSONA_ROOT / check["path"]).read_text(encoding="utf-8"):
+        if check["quote"] not in (paths.BUILD_ROOT / check["path"]).read_text(encoding="utf-8"):
             raise ValueError("quote is not in the cited artifact")
     if rules:
         raise ValueError("review every active adjustment")

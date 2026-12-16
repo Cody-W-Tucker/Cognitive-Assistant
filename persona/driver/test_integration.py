@@ -25,7 +25,7 @@ class WorkflowTest(unittest.TestCase):
         self.repo = Path(workspace.name) / "repo"
         self.home = Path(workspace.name) / "home"
         self.env = {**os.environ, "CA_REPO": str(self.repo), "CA_HOME": str(self.home), "PYTHONPATH": str(ROOT / "persona"), "PYTHONDONTWRITEBYTECODE": "1"}
-        self.repo.mkdir()
+        self.write(self.repo / "skills/by-hand/SKILL.md", "By hand.\n")
         self.seeds: dict[str, dict[str, Any]] = {}
         self.roots: dict[str, str] = {}
         self.source = ""
@@ -96,20 +96,20 @@ class WorkflowTest(unittest.TestCase):
             self.fail(label)
 
     def compile(self, label: str, profile: str, prompt: str) -> None:
-        alignment = self.repo / "persona/workspaces/alignment/artifacts"
+        alignment = self.home / "workspaces/alignment/artifacts"
         if label == "draft candidate profiles":
             target = Path(re.search(r"`([^`]+/candidate-workflow-[1-3]\.md)`", prompt)[1])
             self.assertFalse(target.exists())
             self.write(target, "# Fixture candidate\n\nTrial the task.\n\n<!-- ca-candidate-complete -->\n")
         elif label == "synthesize human profile":
-            self.write(self.repo / f"persona/workspaces/{profile}/artifacts/human_profile.md", "# Fixture profile\n\nTrial the task.\n")
+            self.write(self.home / f"workspaces/{profile}/artifacts/human_profile.md", "# Fixture profile\n\nTrial the task.\n")
         elif label in {"create SOUL", "create interaction posture"}:
             name = "SOUL.md" if label == "create SOUL" else "INTERACTION_POSTURE.md"
             self.write(alignment / name, "# Fixture\n\nTrial a real task with a fallback.\n")
         elif label in {"create profile skills", "create operational tool skills"}:
             group = profile if label == "create profile skills" else "tools"
             for name in ("memory", "tasks") if group == "tools" else (f"{group}-trial",):
-                self.write(self.repo / f"persona/workspaces/skills/{group}/{name}/SKILL.md",
+                self.write(self.home / f"workspaces/skills/{group}/{name}/SKILL.md",
                            f"---\nname: {name}\ndescription: Use when a fixture decision needs a real trial.\n---\n\n# Fixture\n\n" + "Trial the task with a fallback.\n" * 20)
         elif label == "fill and build alignment specification":
             cues = self.home / "cues.json"
@@ -191,8 +191,16 @@ class WorkflowTest(unittest.TestCase):
             elif kind == "complete":
                 self.assertEqual(self.exchanges * 2 + 1, event["messages"])
                 self.assertLessEqual(event["messages"], 15)
-                self.assertTrue(Path(event["soul"]).is_file())
                 self.assertEqual(json.loads(self.tool("doctor", "--json"))["current_stage"], "complete")
+                self.assertEqual(Path(event["soul"]), (self.repo / "SOUL.md").resolve())
+                published = {str(path.relative_to(self.repo)) for path in self.repo.rglob("*") if path.is_file()}
+                self.assertEqual(published, {"SOUL.md", *(f"skills/{name}/SKILL.md" for name in
+                                 ("by-hand", "existential-trial", "memory", "operational-trial", "tasks"))})
+                self.write(self.repo / "SOUL.md", "Edited by hand.\n")
+                self.write(self.home / "workspaces/alignment/artifacts/SOUL.md", "Rebuilt.\n")
+                refused = self.command(["python3", "-c", "from core.publish import publish; publish()"], check=False)
+                self.assertIn("edited outside the build", refused.stderr)
+                self.assertEqual((self.repo / "SOUL.md").read_text(), "Edited by hand.\n")
                 return
             else:
                 self.fail(event)

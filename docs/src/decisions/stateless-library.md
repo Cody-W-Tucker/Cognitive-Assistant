@@ -2,25 +2,31 @@
 
 ## Decision
 
-This repository is a public library that holds functionality only. Everything
-produced for one person lives in a private repository of theirs, which takes
-this one as a flake input: the compiled persona, persona skills and experiment
-records. Interview notes, blind-test notes and ledgers stay out of both
-repositories, in `$CA_HOME`, where the person chooses how to back them up. The
-ledgers cite the notes, so the two are kept together.
+This repository is a public library that holds functionality only. A person's
+private repository takes it as a flake input and holds only finished things they
+use: `SOUL.md`, `skills/<slug>/` and experiment records.
+
+Everything that exists to produce those stays in `$CA_HOME`, where the person
+chooses how to back it up: interview and blind-test notes, ledgers, human
+profiles, candidates, the interaction posture and the alignment spec. The
+ledgers cite the notes, so they are kept together.
+
+A finished artifact reaches the prompts repository by publishing, which runs
+when every workflow gate passes. It records what it wrote, so it can retire a
+skill without touching one written by hand, and it refuses to overwrite a file
+that was edited after it was published.
 
 The process prompts stay here: questionnaires, worker instructions and compile
 templates are the same for everyone and the workflow cannot run without them.
 
-`lib.artifacts` is replaced by `lib.mkArtifacts`, which builds the same set from
-a path to `persona/workspaces`. A consumer reads the result from the prompts
-repository instead of from here.
+`lib.artifacts` is replaced by `lib.mkArtifacts`, which takes the root of a
+prompts repository and returns its `soul` and `skills`.
 
-The private repository keeps the `persona/workspaces/` layout, so the source
-paths recorded in the ledgers stay valid. Blind-test digests use paths relative
-to `persona/`, so a tested artifact keeps its digest in any checkout. Digests
-recorded before this change used absolute paths and do not match, so a blind
-test result from before it does not carry over.
+The build keeps the `workspaces/` layout under `$CA_HOME`, so the source paths
+recorded in the ledgers stay valid, and the skill groups that decide which
+profile rebuilds a skill stay out of the published layout. Blind-test digests
+use paths relative to `$CA_HOME`, the same relative paths as before, so a blind
+test result from before this change still carries over.
 
 Both repositories publish to one Langfuse project. Persona prompts and skills
 keep their names and so their version history. Each repository owns its own

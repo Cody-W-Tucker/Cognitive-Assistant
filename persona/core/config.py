@@ -31,7 +31,7 @@ class LayerProfile:
 
     @property
     def workspace_dir(self) -> Path:
-        return paths.PERSONA_ROOT / "workspaces" / self.name
+        return paths.BUILD_ROOT / "workspaces" / self.name
 
     @property
     def artifacts_dir(self) -> Path:

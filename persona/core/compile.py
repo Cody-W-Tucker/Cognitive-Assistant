@@ -107,7 +107,7 @@ def _tested_outputs(profile_name: str, run_id: str) -> tuple[Path, str] | None:
 
 
 def _baseline_block(profile_name: str, run: Path) -> str:
-    profile_path = get_profile(profile_name).human_profile_path.relative_to(paths.PERSONA_ROOT)
+    profile_path = get_profile(profile_name).human_profile_path.relative_to(paths.BUILD_ROOT)
     score = (run / BASELINE_SCORE).read_text(encoding="utf-8").strip()
     text = (run / BASELINE / profile_path).read_text(encoding="utf-8") if (run / BASELINE / profile_path).is_file() else "(missing)"
     return (

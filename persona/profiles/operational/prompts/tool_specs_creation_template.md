@@ -1,7 +1,7 @@
 <task>
 You are generating a small set of personalized tool specs from an operational profile.
 
-These specs are system-prompt skeletons for single-tool agents. Each output file should define a specialized tool skill for this specific user. Save it as `persona/workspaces/skills/tools/<tool>/SKILL.md` with `name: <tool>`, `description: ...`, and `tool: <tool>` frontmatter. The skill is loaded when that tool is about to be called.
+These specs are system-prompt skeletons for single-tool agents. Each output file should define a specialized tool skill for this specific user. Save it as `$CA_HOME/workspaces/skills/tools/<tool>/SKILL.md` with `name: <tool>`, `description: ...`, and `tool: <tool>` frontmatter. The skill is loaded when that tool is about to be called.
 
 The generic tool documents are exemplars. They describe what the tool means in the abstract. Your job is to convert the most useful ones into personalized operational guidance weighted toward the user's actual profile.
 
@@ -11,7 +11,7 @@ the `memory` and `tasks` tools; do not invent additional tools.
 </supported_tools>
 
 <input_profile>
-Read persona/workspaces/operational/artifacts/human_profile.md.
+Read $CA_HOME/workspaces/operational/artifacts/human_profile.md.
 </input_profile>
 
 <generic_tool_examples>
@@ -73,13 +73,13 @@ The content should:
 <output_format>
 Return a JSON object and nothing else.
 
-Each key must be the `persona/workspaces/skills/tools/<tool>/SKILL.md` path for one of the supported tools listed above.
+Each key must be the `$CA_HOME/workspaces/skills/tools/<tool>/SKILL.md` path for one of the supported tools listed above.
 Each value must be the full markdown contents of that file.
 
 Example shape:
 {{
-  "persona/workspaces/skills/tools/memory/SKILL.md": "---\nname: memory\n...\n---\n# Memory Agent\n\n## Mission\n...",
-  "persona/workspaces/skills/tools/tasks/SKILL.md": "---\nname: tasks\n...\n---\n# Task Agent\n\n## Mission\n..."
+  "$CA_HOME/workspaces/skills/tools/memory/SKILL.md": "---\nname: memory\n...\n---\n# Memory Agent\n\n## Mission\n...",
+  "$CA_HOME/workspaces/skills/tools/tasks/SKILL.md": "---\nname: tasks\n...\n---\n# Task Agent\n\n## Mission\n..."
 }}
 </output_format>
 

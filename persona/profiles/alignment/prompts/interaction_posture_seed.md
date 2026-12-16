@@ -111,6 +111,6 @@ Return plain Markdown that clearly covers all of the following, in an order and 
 
 <input_format>
 
-Read both human_profile.md files in persona/workspaces/existential/artifacts/ and persona/workspaces/operational/artifacts/ as source evidence.
+Read both human_profile.md files in $CA_HOME/workspaces/existential/artifacts/ and $CA_HOME/workspaces/operational/artifacts/ as source evidence.
 
 </input_format>

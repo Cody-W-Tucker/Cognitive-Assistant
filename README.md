@@ -50,8 +50,8 @@ See [Harness configuration](harness/STRATEGY.md) for the module inputs and
 the split between agent settings and system services.
 
 See [Nix Packaging](docs/src/nix-packaging.md) for the flake
-outputs. A prompts repository passes its workspaces to `lib.mkArtifacts` to
-expose its skills, alignment, human profiles and operational tool specs.
+outputs. A prompts repository passes its root to `lib.mkArtifacts` to
+expose its SOUL and skills.
 
 See [Getting Started](docs/src/persona/getting-started.md) and the
 [documentation index](docs/src/index.md).

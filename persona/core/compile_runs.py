@@ -70,7 +70,7 @@ def candidates(run: Path) -> tuple[list[Path], list[Path]]:
 
 
 def baseline(run: Path | None) -> Path | None:
-    """The tested artifacts a repair run revises, mirrored at repo-relative paths."""
+    """The tested artifacts a repair run revises, mirrored at paths relative to `$CA_HOME`."""
     if run is None:
         return None
     path = run / BASELINE

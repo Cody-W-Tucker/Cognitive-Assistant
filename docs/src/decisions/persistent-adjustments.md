@@ -66,3 +66,10 @@ writing dropped decisions that had passed, so fixing three misses lost four
 matched cases (8/11 to 7/11). Revising the tested artifacts keeps what passed,
 and flagging regressions turns any remaining loss into a diagnosed cause
 rather than an unexplained new miss.
+
+## 2026-12-15 follow-up
+
+The prompts repository now holds only the finished `SOUL.md` and
+`skills/<slug>/`. Review target paths and blind snapshots are relative to
+`$CA_HOME`, where the build lives, not to that repository. See
+[Workspaces](../persona/workspaces.md) for the current layout.

@@ -8,7 +8,7 @@ them replayable across models. See [persona/STRATEGY.md](../../../persona/STRATE
 ```text
 .agents/skills/persona-interview -> PsychoScript driver + Python worker -> worker subagents -> CLI stage gates
   interview -> evidence -> situations -> ensemble compile -> blind-test validate
-  skills / alignment spec -----------------------> delivered artifacts
+  skills / SOUL -----------------------------------> delivered artifacts
 
 evidence ledger -> situation compass clusters -> handoff
 ```
@@ -29,13 +29,12 @@ see [Getting Started](getting-started.md) for the budget and resume.
 
 In the private prompts repository:
 
-- `persona/workspaces/<profile>/`: delivered artifacts.
-- `persona/workspaces/skills/`: shipped skills.
-- `persona/workspaces/alignment/artifacts/`: compiled shared artifacts.
+- `SOUL.md`: the finished persona.
+- `skills/<slug>/`: finished skills.
 
 In `$CA_HOME`:
 
-- `$CA_HOME/workspaces/`: interview and blind-test notes.
+- `$CA_HOME/workspaces/`: interview notes, blind-test notes, and the artifacts being built.
 - `$CA_HOME/ledger/`: append-only ledgers (see [Situations and Compass](situations-and-compass.md)); compile run inputs.
 
 See [Getting Started](getting-started.md) for the agent workflow.

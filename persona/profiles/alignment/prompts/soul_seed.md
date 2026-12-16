@@ -117,12 +117,12 @@ Write plain Markdown with a natural internal shape. Headings are optional, and n
 
 <interaction_posture>
 
-Read persona/workspaces/alignment/artifacts/INTERACTION_POSTURE.md.
+Read $CA_HOME/workspaces/alignment/artifacts/INTERACTION_POSTURE.md.
 
 </interaction_posture>
 
 <profile_sources>
 
-Read both human_profile.md files in persona/workspaces/existential/artifacts/ and persona/workspaces/operational/artifacts/.
+Read both human_profile.md files in $CA_HOME/workspaces/existential/artifacts/ and $CA_HOME/workspaces/operational/artifacts/.
 
 </profile_sources>
