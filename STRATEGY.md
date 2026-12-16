@@ -2,12 +2,12 @@
 
 ## System map
 
-<!-- system map: author-approved 2026-12-14 -->
+<!-- system map: author-approved 2026-12-16 -->
 
-`Cognitive-Assistant` is the one place everything that shapes how agents work is built, shipped and evaluated.
-It holds two layers: the persona, which is personal to one person, and the playbook, which a company runs across all its projects.
-Evaluation of both runs through Langfuse, so every change to what an agent receives can be traced to how agents behaved afterwards.
-It exists because keeping these as separate repositories cost more in keeping them in step than the separation was worth.
+`Cognitive-Assistant` holds the methods and operations for creating, evaluating and improving how agents work.
+It teaches an agent how to produce and improve personas, playbooks and agent behavior; it does not own the generated products or a particular harness.
+Those live downstream: the playbook product in `dev-templates`, a person's harness configuration in their system configuration, and finished persona artifacts in their private prompts repository.
+The methodology must be able to produce results substantially different from its author's preferences.
 
 ### Components
 
@@ -16,9 +16,15 @@ Where a component strategy says "this repo", it means its component.
 Where a component strategy and this map disagree, this map wins.
 
 - `persona/`: the personal layer, the translation between one person and the model they work with, run as an interview. Its strategy is `persona/STRATEGY.md`; its code lives there as `persona/core/`, `persona/profiles/`, `persona/worker-prompts/` and `persona/driver/`.
-- `playbook/`: deterministic checks, the dev-shell templates and the flakes projects consume, and Extract, which turns prose rules into checks. Its strategy is `playbook/STRATEGY.md`.
+- `playbook/`: methods and skills for creating and improving a playbook: how to extract engineering lessons, create deterministic checks and verification, evaluate practices and design language templates. The actual playbook, starter rules, checks, language templates, verification pipelines and skills for working in a project live in `dev-templates`.
 - `langfuse/`: the one Langfuse client. It pushes the prompts and skills the components ship as new prompt versions, labelled with the commit, runs detectors over traces as scores, and holds the datasets and experiments that compare versions. It holds evaluation methods, never prompt text.
-- `harness/`: the configuration of every agent harness: skills, hooks, memory and session search. A system configuration only enables the harnesses; all customization lives here, where it can be evaluated.
+- `harness/`: minimal reusable integration glue for an existing harness, such as context composition and evaluation hooks. A person's harness configuration, provider and model choices, skills and wiring live in their system configuration.
+
+### Downstream products
+
+- `dev-templates`: the playbook product anyone can adopt without knowing Cognitive-Assistant exists. Cognitive-Assistant consumes it as its own `playbook` flake input for development: it forwards only `packages.langfuse` and `packages.project`, the narrow integration packages its prompts dev shell needs, and provides `packages.turn-check` for its own use. The rest of the product stays downstream, and projects take the playbook directly from `dev-templates`.
+- The system configuration (NixOS): the person's enabled harnesses, settings, hooks, installed skills and service wiring.
+- The private prompts repository: a person's finished `SOUL.md`, skills and experiment records.
 
 ### One system of record
 
@@ -44,18 +50,19 @@ Traces, memory and session history live in their services.
 
 The agent that does the work never grades or approves it; evaluation runs in another session, against evidence the worker did not write.
 The persona does not depend on the playbook, and a company adopting the playbook does not take on anyone's persona.
-There is one flake at the root; components are folders, not flakes.
+There is one flake at the root; components are folders, not flakes, and products are separate repositories rather than exports here.
+Cognitive-Assistant consumes `dev-templates` as its playbook input for its own development. It forwards `packages.langfuse` and `packages.project` for its prompts dev shell and provides `packages.turn-check` for its own use; it does not re-export the playbook's templates, skills, harness modules, checks or dev shell.
 
 ### Order of work
 
 Each step is its own change, and each starts with every check passing.
 
 1. This map, with the persona strategy moved to its folder.
-2. `dev-templates` moves into `playbook/` with its history, unchanged; then every flake that takes it as an input is pointed here directly, and `dev-templates` is archived.
+2. `dev-templates` is restored as an independent product repository; this repository consumes it as the `playbook` input for its own development, forwarding only the narrow integration packages its prompts dev shell needs and keeping the rest of the product downstream.
 3. The Langfuse client: prompt push and version tags on traces. What it replaces is deleted.
 4. Duplicates are removed one at a time, each compared against a Langfuse baseline taken before the cut.
 5. The persona workflow becomes the interview, and its code moves into `persona/`.
-6. Harness configuration moves in from the system configuration.
+6. Personal harness configuration moves to the system configuration; only minimal integration glue stays here.
 
-A change aligns when it removes a second implementation of a job, moves evidence into Langfuse, or lets a change to what an agent receives be measured after it ships.
-A change should be resisted when it adds a session reader, version store or evaluation store outside Langfuse, commits personal data, splits a component into its own flake or repository, or lets the agent that did the work evaluate it.
+A change aligns when it teaches an agent how to create, evaluate or improve something, removes a second implementation of a job, moves evidence into Langfuse, or lets a change to what an agent receives be measured after it ships.
+A change should be resisted when it adds a generated product or a broad product re-export here, adds a session reader, version store or evaluation store outside Langfuse, commits personal data, splits a component into its own flake or repository, or lets the agent that did the work evaluate it.

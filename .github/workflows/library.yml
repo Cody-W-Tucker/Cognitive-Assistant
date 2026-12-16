@@ -1,0 +1,19 @@
+name: Library checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/flake-checker-action@main
+        with:
+          fail-mode: true
+          flake-lock-path: flake.lock
+      - uses: DeterminateSystems/determinate-nix-action@main
+      - run: nix flake check --print-build-logs

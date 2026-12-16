@@ -3,19 +3,16 @@
 
   inputs = {
     nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
-    llm-agents.url = "github:numtide/llm-agents.nix";
-    iets.url = "github:numtide/iets";
+    playbook.url = "github:Cody-W-Tucker/dev-templates";
   };
 
   outputs =
     {
       self,
       nixpkgs,
-      llm-agents,
-      iets,
+      playbook,
     }:
     let
-      playbook = import ./playbook/nix/outputs.nix { inherit nixpkgs llm-agents iets; };
       supportedSystems = [
         "x86_64-linux"
         "aarch64-linux"
@@ -58,8 +55,7 @@
     {
       packages = forEachSupportedSystem (
         { pkgs }:
-        playbookPackages pkgs
-        // {
+        {
           ca = pkgs.writeShellApplication {
             name = "ca";
             runtimeInputs = [
@@ -129,6 +125,7 @@
           };
         }
         // nixpkgs.lib.optionalAttrs (playbookPackages pkgs != { }) {
+          inherit (playbookPackages pkgs) langfuse project;
           turn-check = (playbookPackages pkgs).playbook-turn-check;
         }
       );
@@ -138,8 +135,7 @@
         let
           tools = playbookPackages pkgs;
         in
-        playbook.checks.${pkgs.stdenv.hostPlatform.system} or { }
-        // {
+        {
           langfuse =
             pkgs.runCommandLocal "langfuse-discovery-check"
               {
@@ -188,16 +184,11 @@
         }
       );
 
-      inherit (playbook)
-        formatter
-        homeManagerModules
-        nixosModules
-        skills
-        templates
-        ;
+      formatter = forEachSupportedSystem ({ pkgs }: pkgs.nixfmt);
 
-      lib = playbook.lib // {
+      lib = {
         harness = import ./harness;
+        playbookSkills = ./playbook/skills;
         mkArtifacts = import ./persona/artifacts.nix { inherit (nixpkgs) lib; };
         mkContext = import ./harness/context.nix;
       };
@@ -224,13 +215,19 @@
             shellHook = nixpkgs.lib.optionalString (tools != { }) ''
               export PYTHONPATH="$PWD/persona''${PYTHONPATH:+:$PYTHONPATH}"
               ${tools.playbook-skills}/bin/playbook-skills
+              for skill in playbook/skills/*; do
+                [[ -f "$skill/SKILL.md" ]] || continue
+                for client in .agents .claude; do
+                  link="$client/skills/''${skill##*/}"
+                  if [[ ! -e "$link" || -L "$link" ]]; then
+                    ln -sfnT "../../$skill" "$link"
+                  fi
+                done
+              done
               ${tools.playbook-rules}/bin/playbook-rules init bash javascript nix python
               ${tools.playbook-agents}/bin/playbook-agents init
             '';
           };
-        }
-        // nixpkgs.lib.optionalAttrs (tools != { }) {
-          playbook = playbook.devShells.${pkgs.stdenv.hostPlatform.system};
         }
       );
     };

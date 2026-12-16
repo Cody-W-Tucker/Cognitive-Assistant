@@ -1,19 +1,19 @@
 commands:
   lint: nix develop --command nix flake check
-  format: nix develop .#playbook --command format
+  format: git ls-files -z '*.nix' | xargs -0 -r nix fmt --
 
 document:
   instructions: |
-    Run `nix run .#playbook-docs -- rules` from the project root.
+    Run `nix run --inputs-from . playbook#playbook-docs -- rules` from the project root.
     Apply the full output (shared standard and local instructions) to docs/src/ using the user's intent.
     If the command fails, report the failure instead of writing without the rules.
-    Keep README.md and playbook/README.md as short entry points to the book.
+    Keep README.md as a short entry point to the book.
 
 review:
   path_instructions:
     - path: "docs/src/**"
       instructions: |
-        Run `nix run .#playbook-docs -- rules` from the project root.
+        Run `nix run --inputs-from . playbook#playbook-docs -- rules` from the project root.
         Judge prose against the full output. Report a failure to load it. Leave writing to the document step.
         Do not request test coverage for prose.
 
@@ -24,5 +24,3 @@ test:
     Report what was run, what output was observed, and what could not be exercised.
     Do not send real session text or make live provider calls without authorization.
     Do not load or approve .envrc.
-    For a changed playbook template, run `nix develop .#playbook --command check`. If Nix cannot start
-    the dev shell, report setup failure rather than a template check result.

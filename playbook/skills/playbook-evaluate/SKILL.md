@@ -45,7 +45,7 @@ Look for:
 Keep a pointer to the trace for each signal while you work; pointers stay in this session and never go into a lesson.
 
 Evaluate is for tacit lessons: what people correct without saying why.
-A one-off incident, such as a leaked secret, is not one; it calls for a deterministic guard, and goes to the playbook through `playbook-report-issue`.
+A one-off incident, such as a leaked secret, is not one; it calls for a deterministic guard, and goes to the playbook through the playbook product's `playbook-report-issue` skill.
 
 ## Find the cause
 
@@ -67,7 +67,7 @@ Write each lesson as compressed situational salience, in three parts:
 
 A lesson that cannot be written this way is still a symptom; keep digging or drop it.
 Drop a group when it has one occurrence, when an existing lesson already carries it, or when it is a preference rather than a lesson.
-A lesson whose check exists but did not reach the agent is a gap for the wiring or fitting step of `playbook-bootstrap`, not a new lesson.
+A lesson whose check exists but did not reach the agent is a gap for the wiring or fitting step of the playbook product's `playbook-bootstrap` skill, not a new lesson.
 
 ## Write the lessons
 
@@ -78,7 +78,7 @@ Carry `when`, `notice` and `do`, in the fewest words that hold them; the origin 
 With Backpass, shape its proposals by the causes you found, then review them through `backpass apply`, so the person accepts or rejects each edit with its evidence beside it.
 Without it, make the edits yourself and open the change for review by someone other than this session.
 
-For each lesson the person accepts, write `lessons/<id>.json`, shaped like the playbook's `lessons/no-comments.json`:
+For each lesson the person accepts, write `lessons/<id>.json` with these fields:
 
 - `status`: `prose`; `form`: `agent-instruction` or `skill`; `prose`: the files the lesson was written into.
 - `when`, `notice`, `do`: the lesson.
@@ -113,4 +113,4 @@ A lesson stays until the work shows it no longer matters, even when its payoff i
 ## Report on integrations on trial
 
 For each integration on the project's dev shell whose status in `nix run --inputs-from . playbook#playbook-integrations -- list` is `trial`, run its program with its record's `usage` arguments, and read the window's work against its `settle_when` and `retire_when`.
-Report what that shows to the person; settling or retiring it is a feature request through `playbook-request-feature`, sent only once they agree.
+Report what that shows to the person; settling or retiring it is a feature request through the playbook product's `playbook-request-feature` skill, sent only once they agree.

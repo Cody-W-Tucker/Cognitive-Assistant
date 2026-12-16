@@ -2,9 +2,9 @@ name: Manual
 on:
   push:
     branches: [main]
-    paths: ["docs/**", "playbook/starter/docs/**", ".github/workflows/docs.yml", ".github/workflows/manual.yml"]
+    paths: ["docs/**", ".github/workflows/docs.yml", ".github/workflows/manual.yml"]
   pull_request:
-    paths: ["docs/**", "playbook/starter/docs/**", ".github/workflows/docs.yml", ".github/workflows/manual.yml"]
+    paths: ["docs/**", ".github/workflows/docs.yml", ".github/workflows/manual.yml"]
   workflow_dispatch:
 permissions:
   contents: read

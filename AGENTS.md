@@ -3,6 +3,15 @@
 The documentation is one book in `docs/src/`, with its pages listed in `docs/src/SUMMARY.md`.
 Read `docs/AGENTS.md` before editing a page.
 
+This repository holds the methods and operations for creating, evaluating and
+improving how agents work. It does not hold generated products: the playbook
+product lives in `dev-templates`, personal harness configuration in the system
+configuration, and persona artifacts in a private prompts repository. It
+consumes `dev-templates` as its `playbook` flake input for its own development,
+forwarding only the narrow integration packages `langfuse` and `project` and
+providing `turn-check` for its own use; the rest of the playbook product stays
+downstream.
+
 ## Layout
 
 The repo runs inside an agent harness and never becomes one (see `persona/STRATEGY.md`).
@@ -21,16 +30,20 @@ persona/worker-prompts/  instructions the CLI fills into worker cards
 persona/artifacts.nix  turns a prompts repository into flake outputs
 persona/driver/       workflow driver
 langfuse/             Langfuse client: pushes prompt and skill versions after a merge
-docs/                 the manual: persona, playbook, reference and decision pages
-harness/              Coding agent settings, context, shared skills and client hooks
-checks/               Playbook rules, rule fixtures, and encoding check
-playbook/             the operational layer: starter rules, project tools, skills and
-                      templates; read its AGENTS.md before changing it
+docs/                 the manual: persona, reference and decision pages
+harness/              reusable harness integration glue and evaluation hooks
+checks/               checks for this repository
+playbook/             methods and skills for creating and improving a playbook;
+                      read its AGENTS.md before changing it
 ```
 
-`playbook/nix/outputs.nix` supplies the playbook's outputs to the root flake. Playbook
-skills run tools as `nix run --inputs-from . playbook#<tool>`; in this repository run
-`nix run .#<tool>`.
+The root flake exposes Cognitive-Assistant's outputs and the narrow integration
+packages it needs from `dev-templates`. The `playbook` input supplies the
+playbook tools used for this repository's own development; run them as
+`nix run --inputs-from . playbook#<tool>`, and run Cognitive-Assistant's own
+tools as `nix run .#<tool>`. Keep the three integration points explicit (`langfuse`
+and `project` forwarded from `dev-templates`, and `turn-check` provided for this
+repository's own use) and do not add other product re-exports.
 
 Two profiles are registered: `existential` and `operational`.
 
