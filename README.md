@@ -44,6 +44,7 @@ spec, reviews shipped skills, and gates process stages. Run
 | Personal harness settings, hooks, skills and wiring | the system configuration |
 | Lint rules and checks for this repository | `checks/` |
 | Persona stage gates | `persona/core/doctor.py` |
+| Investigating whether an agent capability helps | `harness/skills/research/` |
 | Testing a fix for something you noticed | `harness/skills/experiment/`, `langfuse/experiment.py` |
 | Publishing prompts, and the trace plugins | `langfuse/` |
 

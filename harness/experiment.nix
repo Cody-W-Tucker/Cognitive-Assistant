@@ -20,9 +20,11 @@ records:
       })
     ];
     file.".agents/skills/experiment".source = ./skills/experiment;
+    file.".agents/skills/research".source = ./skills/research;
   };
 
   config.programs = lib.optionalAttrs (options ? programs.claude-code.skills) {
     claude-code.skills.experiment = ./skills/experiment/SKILL.md;
+    claude-code.skills.research = ./skills/research;
   };
 }
