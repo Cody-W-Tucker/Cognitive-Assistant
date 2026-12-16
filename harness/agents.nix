@@ -1,6 +1,6 @@
+prompts:
 { inputs, pkgs, ... }:
 let
-  prompts = import ./context.nix;
   llmPkgs = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
 in
 {

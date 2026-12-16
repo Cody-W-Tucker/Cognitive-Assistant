@@ -25,8 +25,8 @@ prompts repository and returns its `soul` and `skills`.
 The build keeps the `workspaces/` layout under `$CA_HOME`, so the source paths
 recorded in the ledgers stay valid, and the skill groups that decide which
 profile rebuilds a skill stay out of the published layout. Blind-test digests
-use paths relative to `$CA_HOME`, the same relative paths as before, so a blind
-test result from before this change still carries over.
+use paths relative to `$CA_HOME`. Digests recorded while they used absolute
+paths do not match, so those blind test results do not carry over.
 
 Both repositories publish to one Langfuse project. Persona prompts and skills
 keep their names and so their version history. Each repository owns its own
@@ -39,3 +39,11 @@ The repository was public and tracked one person's profile, which its own
 strategy ruled out. Keeping personal output here also meant nobody else could
 use the library without carrying it. Ignoring the outputs in git would have
 dropped the version history Langfuse publishing depends on.
+
+## Follow-up
+
+Personal agent context moved to the prompts repository after this decision.
+The library keeps only universal intents, and each prompts repository keeps
+its own `context.json` and `context/` and composes each client's prompt
+from both. See [Workspaces](../persona/workspaces.md) and [Harness
+configuration](../../../harness/STRATEGY.md).

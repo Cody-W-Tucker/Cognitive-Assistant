@@ -28,9 +28,9 @@ spec, reviews shipped skills, and gates process stages. Run
 | --- | --- |
 | The skill that runs the persona interview | `.agents/skills/persona-interview/` |
 | Instructions a persona worker receives | `persona/worker-prompts/` |
-| Compiled persona and persona skills | the private prompts repository |
+| Compiled persona, persona skills, and personal agent context | the private prompts repository |
 | Skills for checks, lessons and workarounds | `playbook/skills/` |
-| Skills and context every coding agent gets | `harness/skills/`, `harness/context/` |
+| Shared skills and universal intents every coding agent gets | `harness/skills/`, `harness/context/` |
 | Starter lint rules any project can take | `playbook/checks/rules/` |
 | Lint rules and checks for this repository | `checks/` |
 | Persona stage gates | `persona/core/doctor.py` |
@@ -52,7 +52,8 @@ the split between agent settings and system services.
 
 See [Nix Packaging](docs/src/nix-packaging.md) for the flake
 outputs. A prompts repository passes its root to `lib.mkArtifacts` to
-expose its SOUL and skills.
+expose its SOUL and skills, and to `lib.mkContext` to compose each
+client's context from the library's universal intents and its own.
 
 See [Getting Started](docs/src/persona/getting-started.md) and the
 [documentation index](docs/src/index.md).
