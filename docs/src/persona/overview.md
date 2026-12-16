@@ -8,7 +8,7 @@ them replayable across models. See [persona/STRATEGY.md](../../../persona/STRATE
 ```text
 .agents/skills/persona-interview -> PsychoScript driver + Python worker -> worker subagents -> CLI stage gates
   interview -> evidence -> situations -> ensemble compile -> blind-test validate
-  skills / alignment spec -----------------------> delivered artifacts
+  skills / SOUL -----------------------------------> delivered artifacts
 
 evidence ledger -> situation compass clusters -> handoff
 ```

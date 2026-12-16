@@ -223,7 +223,7 @@ writes the stamped alignment spec.
 - `adjustment review [FILE|-]` records an independent blind worker's
   artifact review before `blind start`. Submit JSON with `profile`, `author`,
   `snapshot`, and `checks`: one or more `{id, path, quote, reason}` objects
-  identifying the adjustment, its repo-relative target path, an exact excerpt
+  identifying the adjustment, its `$CA_HOME`-relative target path, an exact excerpt
   and why it covers the rule. If coverage cannot be verified, submit
   `{profile, author, snapshot, problem}` instead for human review.
 
