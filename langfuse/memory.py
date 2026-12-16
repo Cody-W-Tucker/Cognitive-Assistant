@@ -30,7 +30,10 @@ def api(resource: str, action: str, *args: str) -> dict:
         raise SystemExit(f"Langfuse {resource} {action} failed: exit {result.returncode}")
     envelope = json.loads(result.stdout)
     if envelope["status"] not in (200, 201, 202):
-        raise SystemExit(f"Langfuse {resource} {action}: HTTP {envelope['status']}; check partial writes")
+        suffix = "; check partial writes" if envelope["status"] == 207 else ""
+        raise SystemExit(
+            f"Langfuse {resource} {action}: HTTP {envelope['status']}{suffix}: {json.dumps(envelope.get('body'))}"
+        )
     return envelope["body"]
 
 
