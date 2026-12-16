@@ -1,7 +1,7 @@
 # CLI Reference
 
 Run `python -m core <command> --help`; the flake package exposes the same
-interface as `ca`. Runtime ledgers and compile runs live under `$CA_HOME`.
+interface as `ca`. Runtime ledgers, notes, and compile runs live under `$CA_HOME`.
 
 ## Doctor
 

@@ -1,6 +1,6 @@
 # Workspaces and Generated Artifacts
 
-This repository holds the process. Everything it produces for a person goes to
+This repository holds the process. Most of what it produces for a person goes to
 their private prompts repository, which takes this one as a flake input.
 
 The notes holding a person's own answers are runtime state and live in `$CA_HOME`,
