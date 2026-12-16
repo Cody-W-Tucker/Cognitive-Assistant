@@ -27,7 +27,7 @@ Sort every piece of prose before building anything:
 | A habit a capable model brings from its training that is wrong here, in code that still builds | A rule in `checks/rules` |
 | Anything that breaks the build or evaluation, or adds a warning | Nothing new: the end-of-turn check, `nix flake check` and the pipeline's lint already report the whole class |
 | A fact about one file or service | Where the project records decisions, not a check |
-| Behavior only a running system shows | A verification step; see `playbook-verify` |
+| Behavior only a running system shows | A verification step; see the target project's `playbook-verify` skill |
 | A past bug | Git history, unless a training habit caused it |
 
 An instruction that says "run X after changing Y" goes where X runs by itself: in the language server while editing, in the pipeline's lint or a gate, or, when X shows whether the code still evaluates or compiles, in the end-of-turn check.
