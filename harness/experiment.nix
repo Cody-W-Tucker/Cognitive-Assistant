@@ -11,7 +11,7 @@ records:
         '';
       })
     ];
-    file.".agents/skills/experiment/SKILL.md".source = ./skills/experiment/SKILL.md;
+    file.".agents/skills/experiment".source = ./skills/experiment;
   };
 
   config.programs = lib.optionalAttrs (options ? programs.claude-code.skills) {
