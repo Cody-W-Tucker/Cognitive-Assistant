@@ -313,13 +313,18 @@ def check(args: argparse.Namespace) -> None:
     if not paths:
         print(f"no experiments in {root()}")
     for path in paths:
-        _, record = load(path.stem)
-        print(f"{record['id']}: {record['noticed']}\n  before: {describe(record['baseline'])}")
-        if record["verdict"]:
-            print(f"  verdict: {record['verdict']['result']} - {record['verdict']['reason']}")
-            continue
-        count, state = measure(record)
-        print(f"  after:  {describe(count)}\n  {state}")
+        try:
+            _, record = load(path.stem)
+            print(f"{record['id']}: {record['noticed']}\n  before: {describe(record['baseline'])}")
+            if record["verdict"]:
+                print(f"  verdict: {record['verdict']['result']} - {record['verdict']['reason']}")
+                continue
+            count, state = measure(record)
+            print(f"  after:  {describe(count)}\n  {state}")
+        except (Failure, OSError, ValueError) as error:
+            if args.id:
+                raise
+            print(f"{path.stem}: {error}")
 
 
 def judge(args: argparse.Namespace) -> None:
