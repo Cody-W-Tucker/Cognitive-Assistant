@@ -24,7 +24,7 @@ ATTEMPTS = 4
 WINDOW = timedelta(days=1)
 OBSERVATIONS = "/api/public/v2/observations"
 TURNS = ("opencode.turn", "Hermes turn")
-GENERATION = "opencode.generation"
+GENERATIONS = ("opencode.generation", "Hermes generation")
 TEXT_FIELDS = ("noticed", "cause", "change", "expect")
 VERDICTS = ("worked", "did not work", "inconclusive")
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -104,28 +104,36 @@ def plain(value: Any) -> str:
 
 def versions_by_trace(since: datetime) -> dict[str, dict[str, int]]:
     found: dict[str, dict[str, int]] = {}
-    for row in observations(since, "core,basic,metadata,trace_context", ("name", "=", GENERATION)):
-        for key, value in (row.get("metadata") or {}).items():
-            if key.startswith("promptVersions."):
-                found.setdefault(row["traceId"], {})[key.removeprefix("promptVersions.")] = int(value)
+    for name in GENERATIONS:
+        for row in observations(since, "core,basic,metadata,trace_context", ("name", "=", name)):
+            for key, value in (row.get("metadata") or {}).items():
+                if key.startswith("promptVersions."):
+                    try:
+                        version = int(value)
+                    except (TypeError, ValueError):
+                        continue
+                    found.setdefault(row["traceId"], {})[key.removeprefix("promptVersions.")] = version
     return found
 
 
 def exchanges(since: datetime, project: str | None, versions_since: datetime | None = None) -> list[dict[str, Any]]:
     """Each reply a person gave, with the answer it followed and the prompt versions behind that answer."""
-    turns: dict[tuple[str, str], dict[str, Any]] = {}
+    turns: dict[tuple[str, str, str, str], dict[str, Any]] = {}
     for name in TURNS:
         for row in observations(since, "core,basic,io,trace_context", ("name", "=", name)):
             text = plain(row.get("input"))
-            turns[(row.get("sessionId") or row["traceId"], row["startTime"][:16] + text[:200])] = {**row, "text": text}
+            session = row.get("sessionId") or row["traceId"]
+            turns[(session, row["traceId"], row["startTime"], text)] = {**row, "text": text}
     inside = None
     if project:
-        loaded = observations(since, "core,basic,trace_context", ("name", "=", GENERATION),
-                              ("input", "matches", f"Instructions from: {project.rstrip('/')}/AGENTS.md"))
-        inside = {row["traceId"] for row in loaded}
+        inside = set()
+        for name in GENERATIONS:
+            loaded = observations(since, "core,basic,trace_context", ("name", "=", name),
+                                  ("input", "matches", f"Instructions from: {project.rstrip('/')}/AGENTS.md"))
+            inside.update(row["traceId"] for row in loaded)
     versions = versions_by_trace(versions_since) if versions_since else {}
     sessions: dict[str, list[dict[str, Any]]] = {}
-    for (session, _), row in turns.items():
+    for (session, _, _, _), row in turns.items():
         sessions.setdefault(session, []).append(row)
     pairs = []
     for session, rows in sessions.items():
@@ -154,9 +162,9 @@ def detect(pairs: list[dict[str, Any]], detector: dict[str, Any]) -> tuple[list[
     exclude = pattern(detector.get("exclude"), "exclude")
     if not reply and not answer:
         raise Failure("the detector needs a reply or an answer pattern")
-    scope = [pair for pair in pairs if not (exclude and (exclude.search(pair["opening"]) or exclude.search(pair["reply"])))]
+    scope = [pair for pair in pairs if not (exclude and (exclude.search(pair["opening"].strip()) or exclude.search(pair["reply"].strip())))]
     hits = [pair for pair in scope
-            if (not reply or reply.search(pair["reply"].strip())) and (not answer or answer.search(pair["answer"]))]
+            if (not reply or reply.search(pair["reply"].strip())) and (not answer or answer.search(pair["answer"].strip()))]
     return scope, hits
 
 
@@ -202,11 +210,20 @@ def save(path: Path, record: dict[str, Any]) -> None:
 
 
 def load(slug: str) -> tuple[Path, dict[str, Any]]:
+    if not SLUG.fullmatch(slug):
+        raise Failure(f"{slug} must be a lowercase hyphenated name")
     path = root() / f"{slug}.json"
     try:
-        return path, json.loads(path.read_text(encoding="utf-8"))
+        record = validate(json.loads(path.read_text(encoding="utf-8")))
     except FileNotFoundError as error:
         raise Failure(f"no experiment {slug} in {root()}") from error
+    if not isinstance(record.get("baseline"), dict) or any(
+            type(record["baseline"].get(key)) is not int for key in ("exchanges", "hits", "sessions", "sessions_hit")):
+        raise Failure(f"experiment {slug} needs a baseline with exchange counts")
+    verdict = record.get("verdict")
+    if verdict is not None and (not isinstance(verdict, dict) or "result" not in verdict or "reason" not in verdict):
+        raise Failure(f"experiment {slug} needs a verdict with a result and a reason, or none")
+    return path, record
 
 
 def validate(record: Any) -> dict[str, Any]:
@@ -290,6 +307,8 @@ def measure(record: dict[str, Any]) -> tuple[dict[str, int], str]:
 
 
 def check(args: argparse.Namespace) -> None:
+    if args.id and not SLUG.fullmatch(args.id):
+        raise Failure(f"{args.id} must be a lowercase hyphenated name")
     paths = [root() / f"{args.id}.json"] if args.id else sorted(root().glob("*.json"))
     if not paths:
         print(f"no experiments in {root()}")
