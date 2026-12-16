@@ -1,5 +1,11 @@
 records:
-{ inputs, lib, options, pkgs, ... }:
+{
+  inputs,
+  lib,
+  options,
+  pkgs,
+  ...
+}:
 {
   config.home = {
     packages = [
@@ -7,7 +13,9 @@ records:
         name = "experiment";
         text = ''
           export CA_REPO="''${CA_REPO:-${records}}"
-          exec ${inputs.cognitive-assistant.packages.${pkgs.stdenv.hostPlatform.system}.experiment}/bin/experiment "$@"
+          exec ${
+            inputs.cognitive-assistant.packages.${pkgs.stdenv.hostPlatform.system}.experiment
+          }/bin/experiment "$@"
         '';
       })
     ];

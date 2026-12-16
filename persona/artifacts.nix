@@ -2,9 +2,11 @@
 repository:
 let
   directory = repository + "/skills";
-  names = if builtins.pathExists directory then builtins.attrNames (
-    lib.filterAttrs (_: type: type == "directory") (builtins.readDir directory)
-  ) else [];
+  names =
+    if builtins.pathExists directory then
+      builtins.attrNames (lib.filterAttrs (_: type: type == "directory") (builtins.readDir directory))
+    else
+      [ ];
 in
 {
   soul = repository + "/SOUL.md";
