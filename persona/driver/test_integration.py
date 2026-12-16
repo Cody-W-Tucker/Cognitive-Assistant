@@ -60,12 +60,13 @@ class WorkflowTest(unittest.TestCase):
         self.seeds[profile] = seed
         self.roots[profile] = self.tool("situation", "add", payload=seed).split()[0]
 
-    def discover(self, label: str, profile: str, author: str) -> None:
+    def discover(self, label: str, profile: str, author: str, prompt: str) -> None:
         if label.startswith("seed situations"):
             self.seed(profile, author)
         elif label.startswith("predict the person"):
             self.tool("prediction", "add", payload={"profile": profile, "situation": self.roots[profile], "prediction": ANSWER, "author": author})
         elif label.startswith("file interview entry"):
+            self.assertIn(f"`{self.home}/{self.source.split(':')[0]}`", prompt)
             rows = self.tool("evidence", "add", payload=[
                 {"profile": None, "claim": line, "quote": line, "source": self.source, "author": author}
                 for line in ANSWER.splitlines()
@@ -153,7 +154,7 @@ class WorkflowTest(unittest.TestCase):
             elif task["role"] == "blind":
                 self.validate(label, profile, match[1])
             else:
-                self.discover(label, profile, match[1])
+                self.discover(label, profile, match[1], prompt)
 
     def test_fresh_workflow_reaches_validated_artifact(self) -> None:
         event = self.driver()
