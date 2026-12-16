@@ -45,7 +45,7 @@ spec, reviews shipped skills, and gates process stages. Run
 | Lint rules and checks for this repository | `checks/` |
 | Persona stage gates | `persona/core/doctor.py` |
 | Testing a fix for something you noticed | `harness/skills/experiment/`, `langfuse/experiment.py` |
-| Publishing prompts, and the OpenCode trace plugin | `langfuse/` |
+| Publishing prompts, and the trace plugins | `langfuse/` |
 
 ## Flake outputs
 
