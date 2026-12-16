@@ -1,8 +1,8 @@
 Source: {source}
 Line range: {start}-{end}
 
-The source is relative to `persona/`: read it on disk under `persona/{source}`,
-but cite it without the `persona/` prefix in CLI records.
+The source lives under `$CA_HOME`: read it on disk under `$CA_HOME/{source}`,
+but cite it as `{source}` in CLI records.
 
 There is one interview, and it feeds every profile. The profiles split the person only so their outputs can be compiled separately: how the person operates rests on who they are, and who they are shows in how they operate. File this entry into every profile it touches.
 
