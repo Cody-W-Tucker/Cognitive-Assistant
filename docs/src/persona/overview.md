@@ -27,10 +27,7 @@ see [Getting Started](getting-started.md) for the budget and resume.
 - `persona/core/`: deterministic CLI operations, profile registry, paths, ledgers and doctor.
 - `checks/`: project checks.
 
-In the private prompts repository:
-
-- `SOUL.md`: the finished persona.
-- `skills/<slug>/`: finished skills.
+The private prompts repository holds the finished artifacts listed in [Workspaces](workspaces.md).
 
 In `$CA_HOME`:
 

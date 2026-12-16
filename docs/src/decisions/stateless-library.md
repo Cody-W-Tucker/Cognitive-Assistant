@@ -39,3 +39,11 @@ The repository was public and tracked one person's profile, which its own
 strategy ruled out. Keeping personal output here also meant nobody else could
 use the library without carrying it. Ignoring the outputs in git would have
 dropped the version history Langfuse publishing depends on.
+
+## Follow-up
+
+Personal agent context moved to the prompts repository after this decision.
+The library keeps only universal intents, and each prompts repository keeps
+its own `context.json` and `context/` and composes each client's prompt
+from both. See [Workspaces](../persona/workspaces.md) and [Harness
+configuration](../../../harness/STRATEGY.md).
