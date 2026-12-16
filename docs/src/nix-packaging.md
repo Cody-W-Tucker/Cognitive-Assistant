@@ -35,7 +35,10 @@ The root flake exposes Cognitive-Assistant's own outputs:
   Hermes plugin at package build time, and a successful `skill_view` links only
   when the installed files match the published files for the same server and
   project. A mismatch or missing entry leaves the ordinary tool trace unlinked.
-  Hermes deployment wiring on NixOS follows separately.
+  The packaged SDK predates native skill attribution, so the patch appends
+  standard-library-only linking code to the entry point (which Hermes can load
+  without a package namespace) and sets the span attribute Langfuse reads for a
+  skill load. Hermes deployment wiring on NixOS follows separately.
 
   OpenCode sets up the plugin per location but each setup hears every session.
   The shared client and shared version snapshots keep each call to one record.

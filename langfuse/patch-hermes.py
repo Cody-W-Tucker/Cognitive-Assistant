@@ -17,7 +17,6 @@ hook = """    if tool_name == "skill_view" and status == "ok":
                             _secret("HERMES_LANGFUSE_BASE_URL") or _secret("LANGFUSE_BASE_URL")
                             or "https://cloud.langfuse.com")
 """
-# Hermes can load the entry point without a package namespace.
 patched = source.replace(anchor, hook + anchor) + "\n\n" + Path(__file__).with_name("hermes_versions.py").read_text()
 compile(patched, str(plugin), "exec")
 plugin.write_text(patched)

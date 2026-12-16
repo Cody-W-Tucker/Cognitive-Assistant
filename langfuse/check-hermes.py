@@ -34,7 +34,7 @@ def check(directory: Path) -> None:
 
     if len(sys.argv) > 1:
         plugin = shutil.copyfile(Path(sys.argv[1]) / "__init__.py", directory / "__init__.py")
-        subprocess.run([sys.executable, Path(__file__).with_name("patch-hermes.py"), directory], check=True)
+        subprocess.run([sys.executable, Path(__file__).with_name("patch-hermes.py"), directory], check=True, timeout=30)
         module = runpy.run_path(str(plugin))
 
     def load() -> Mock:

@@ -56,8 +56,6 @@ def _link_skill(observation: Any, args: dict, result: str | dict, public_key: st
         if _skill_digest((directory / relative).read_bytes()) != digest:
             return
 
-    # The packaged SDK predates skills_available. Langfuse extracts a load
-    # from the tool name, its existing name argument and this span attribute.
     observation._otel_span.set_attribute(
         "langfuse.observation.skills_available", json.dumps([{"name": name, "version": entry["version"]}])
     )
