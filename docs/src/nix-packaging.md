@@ -49,6 +49,7 @@ The root flake exposes Cognitive-Assistant's own outputs:
   The upstream bundle patch uses exact, single matches and fails if the pinned
   bundle changes instead of silently patching the wrong code.
 - `packages.experiment`: counts a conversation pattern in Langfuse, and records and measures a change before and after. Records go to `experiments/` in the prompts repository (`$CA_REPO`). The `experiment` skill in `harness/skills/` drives it.
+- `packages.memory-observe`: records deterministic scores on Deja and Hindsight tool observations (`memory_source`, `memory_overhead`, `memory_retrieved`). Run `memory-observe [--hours 1..168] [--apply]`; the default 24-hour dry run submits nothing, and `--apply` writes only missing scores. Unknown outcomes are left unscored. It requires unarchived, unambiguous Langfuse score configs of those names and types, with `memory_source` categories `deja` and `hindsight`; it exits without scoring when they are missing or incompatible.
 - `packages.after-merge`: runs `langfuse-push` from the merged checkout; `project finish` from the playbook input runs it when the flake exposes it.
 - `lib.mkArtifacts`: takes the root of a prompts repository and returns its SOUL
   and skills.
@@ -56,7 +57,7 @@ The root flake exposes Cognitive-Assistant's own outputs:
 - `lib.playbookSkills`: directory of skills for creating and improving a playbook.
   The development shell links the working copies into `.agents/skills/` and
   `.claude/skills/` so edits are visible immediately.
-- `checks`: repository checks, including `langfuse`, which verifies artifact discovery, the production push guards, prompt-version attribution, Hermes skill attribution, and experiment pattern counting with its record lifecycle, plus `docs` and `lint`.
+- `checks`: repository checks, including `langfuse`, which verifies artifact discovery, the production push guards, prompt-version attribution, Hermes skill attribution, experiment pattern counting with its record lifecycle, and memory observation scoring, plus `docs` and `lint`.
 - `devShells.default`: development tools, with the playbook tools from the locked `playbook` input.
 
 The `playbook` input is `github:Cody-W-Tucker/dev-templates`. It supplies the
