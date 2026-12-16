@@ -176,9 +176,7 @@ def composed_prompts(root: Path, regular: set[str], library: Path | None) -> lis
         raise Failure(f"{CONTEXT}: missing or invalid 'prompts': expected an object")
     if library is None:
         raise Failure(f"{CONTEXT} composes the library's intents: pass --library")
-    lib_declared = f"{HARNESS_CONTEXT}.json"
-    lib_regular, _ = tracked_files(library)
-    _, lib_files, shared = context_intents(library, lib_declared, lib_regular)
+    shared = context_intents(library, f"{HARNESS_CONTEXT}.json")[2]
     available = {**shared, **texts}
     artifacts = intent_prompts(context, files, texts)
     used: set[str] = set()
@@ -190,11 +188,7 @@ def composed_prompts(root: Path, regular: set[str], library: Path | None) -> lis
             raise Failure(f"{CONTEXT}: {name} uses undeclared intents: {', '.join(unknown)}")
         used.update(intents)
         text = "".join(f"{available[intent]}\n" for intent in intents)
-        sources = (
-            CONTEXT,
-            lib_declared,
-            *(files[intent] if intent in files else lib_files[intent] for intent in intents),
-        )
+        sources = (CONTEXT, *(files[intent] for intent in intents if intent in files))
         artifacts.append(
             Artifact("prompt", f"{HARNESS_CONTEXT}/{name}", "harness", {CONTEXT: text}, sources,
                      intents=tuple(f"{HARNESS_INTENT}/{intent}" for intent in intents))
@@ -495,7 +489,7 @@ def main() -> int:
     parser.add_argument(
         "--source", default=LIBRARY, help="name of the repository being pushed, when it is not the library itself"
     )
-    parser.add_argument("--library", type=Path, help="library checkout whose intents this repository composes")
+    parser.add_argument("--library", type=Path, help="library source whose intents this repository composes: the locked flake input, which is not a git checkout")
     args = parser.parse_args()
     try:
         root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel").rstrip("\n"))
@@ -510,12 +504,7 @@ def main() -> int:
             if args.label == "production":
                 require_merged(root)
                 require_committed(root, artifacts)
-                if args.library is not None:
-                    require_committed(args.library, artifacts)
             message = git(root, "log", "-1", "--format=%h %s").strip()[:500]
-            if args.label == "production" and args.library is not None:
-                library_commit = git(args.library, "rev-parse", "--short", "HEAD").strip()
-                message = f"{message} [library {library_commit}]"[:500]
         return run(client, artifacts, args.label, message, args.dry_run, args.source)
     except Failure as error:
         print(f"langfuse-push: {error}", file=sys.stderr)

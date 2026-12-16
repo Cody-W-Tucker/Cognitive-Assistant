@@ -7,7 +7,7 @@ The flake provides:
   Python worker packaged together. Run from the prompts repository, or use
   `CA_REPO` to pick the one receiving artifacts.
 - `packages.turn-check`: the harness turn check.
-- `packages.langfuse-push`: pushes tracked prompts and skills to Langfuse as new versions (`--list` is offline, `--dry-run` is read-only, `--label dev` is for local experiments). A prompts repository passes `--source NAME`, which names its root instructions `agents/NAME` and keeps its entries in the version cache separate from the library's, and `--library PATH` when its prompts compose the library's intents.
+- `packages.langfuse-push`: pushes tracked prompts and skills to Langfuse as new versions (`--list` is offline, `--dry-run` is read-only, `--label dev` is for local experiments). A prompts repository passes `--source NAME`, which names its root instructions `agents/NAME` and keeps its entries in the version cache separate from the library's, and `--library PATH` when its prompts compose the library's intents. That path is the locked flake input, an immutable copy of committed files without git data; the prompts repository's `flake.lock` records its commit.
 - `packages.langfuse-opencode`: the pinned OpenCode V2 exporter with version
   attribution. Configure its `lib/langfuse-opencode` directory as the plugin
   instead of loading a second exporter. A successful production push refreshes

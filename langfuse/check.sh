@@ -5,14 +5,15 @@ export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 cd "$1"
 cp -r langfuse/fixture ../prompts
 library=$PWD
-git init -q
-git add -A -f
+test ! -e "$library/.git"
 git -C ../prompts init -q
 git -C ../prompts add -A
 private=$(cd ../prompts && langfuse-push --list --source prompts --library "$library" | cut -f 1-3 | sort)
 test "$private" = "$(printf '%s\t%s\t%s\n' prompt agents/prompts root \
   prompt harness/context/opencode harness prompt harness/intent/machine harness \
   prompt persona/alignment/SOUL persona skill trial-run persona)"
+git init -q
+git add -A -f
 list=$(langfuse-push --list)
 field() { awk -F '\t' -v kind="$1" -v column="$2" '$1 == kind { print $column }' <<<"$list"; }
 
