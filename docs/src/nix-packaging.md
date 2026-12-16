@@ -1,12 +1,13 @@
 # Nix Packaging and Distribution
 
-The flake provides:
+The root flake exposes Cognitive-Assistant's own outputs:
 
 - `packages.ca` and `packages.default`: the `ca` CLI.
 - `packages.ca-workflow`: the PsychoScript workflow driver, with Node and a
   Python worker packaged together. Run from the prompts repository, or use
   `CA_REPO` to pick the one receiving artifacts.
-- `packages.turn-check`: the harness turn check.
+- `packages.turn-check`: the harness turn check, provided for this repository's own use.
+- `packages.langfuse` and `packages.project`: forwarded from the `playbook` input for integration, including the prompts repository development shell.
 - `packages.langfuse-push`: pushes tracked prompts and skills to Langfuse as new versions (`--list` is offline, `--dry-run` is read-only, `--label dev` is for local experiments). A prompts repository passes `--source NAME`, which names its root instructions `agents/NAME` and keeps its entries in the version cache separate from the library's, and `--library PATH` when its prompts compose the library's intents. That path is the locked flake input, an immutable copy of committed files without git data; the prompts repository's `flake.lock` records its commit.
 - `packages.langfuse-opencode`: the pinned OpenCode V2 exporter with version
   attribution. Configure its `lib/langfuse-opencode` directory as the plugin
@@ -35,23 +36,20 @@ The flake provides:
   The upstream bundle patch uses exact, single matches and fails if the pinned
   bundle changes instead of silently patching the wrong code.
 - `packages.experiment`: counts a conversation pattern in Langfuse, and records and measures a change before and after. Records go to `experiments/` in the prompts repository (`$CA_REPO`). The `experiment` skill in `harness/skills/` drives it.
-- `packages.after-merge`: runs `langfuse-push` from the merged checkout; the playbook `project finish` runs it when the flake exposes it.
+- `packages.after-merge`: runs `langfuse-push` from the merged checkout; `project finish` from the playbook input runs it when the flake exposes it.
 - `lib.mkArtifacts`: takes the root of a prompts repository and returns its SOUL
   and skills.
 - `lib.mkContext`: takes the root of a prompts repository and returns the text each coding agent client receives.
-- `lib.harness`: the coding agent Home Manager modules (shared context, skills,
-  hooks, memory and session search). See [Harness configuration](../../harness/STRATEGY.md)
-  for the split between agent settings and system services.
-- `checks`: project checks, including `langfuse`, which verifies artifact discovery, the production push guards, prompt-version attribution, and experiment pattern counting with its record lifecycle.
-- `devShells.default`: development tools and dependencies.
+- `checks`: repository checks, including `langfuse`, which verifies artifact discovery, the production push guards, prompt-version attribution, and experiment pattern counting with its record lifecycle, plus `docs` and `lint`.
+- `devShells.default`: development tools, with the playbook tools from the locked `playbook` input.
 
-The root flake also exposes the playbook's outputs, built by
-`playbook/nix/outputs.nix`: its `packages`, `checks` (each prefixed
-`playbook-`), `templates`, `skills`, `homeManagerModules`, `nixosModules`,
-and the playbook dev shell at `devShells.playbook`. `packages.default` stays
-the `ca` CLI, so the playbook tool ships as `project`, not `default`.
-See [the playbook architecture](playbook/architecture.md) for what each
-playbook output does.
+The `playbook` input is `github:Cody-W-Tucker/dev-templates`. It supplies the
+`playbook-*` tools this repository uses for its own development and the
+`langfuse` and `project` integration packages; the root flake provides
+`turn-check` for its own use. There is no blanket product re-export: the root
+flake does not expose the playbook's `templates`, `skills`, Home Manager or
+NixOS modules, `lib`, checks or dev shell. Projects and harness configurations
+take the playbook directly from `dev-templates`.
 
 In its result, `soul` is the path of `SOUL.md`, and `skills` exposes `names`,
 `files` (each skill's text) and `directory`. The loop skill is stored separately in

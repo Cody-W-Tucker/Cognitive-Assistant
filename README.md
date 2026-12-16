@@ -1,12 +1,21 @@
 # Cognitive-Assistant
 
-Cognitive-Assistant is the one place everything that shapes how agents work
-is built, shipped and evaluated. See [STRATEGY.md](STRATEGY.md).
+Cognitive-Assistant holds the methods and operations for creating, evaluating
+and improving how agents work. See [STRATEGY.md](STRATEGY.md).
+
+The generated products live downstream: the playbook product in
+[dev-templates](https://github.com/Cody-W-Tucker/dev-templates), personal
+harness configuration in each person's system configuration, and finished
+persona artifacts in their private prompts repository. This repository
+consumes `dev-templates` as its `playbook` flake input for its own development,
+forwarding only the narrow integration packages `langfuse` and `project` and
+providing `turn-check` for its own use; the rest of the playbook product stays
+downstream.
+
+## Persona
 
 Its persona layer preserves the reason behind persona changes so a person's
 guidance survives the next model; see [persona/STRATEGY.md](persona/STRATEGY.md).
-
-## Run it in a harness
 
 Ask the agent to start, resume, or replay your persona interview. The
 `persona-interview` skill runs the workflow through completion or a blocker.
@@ -29,31 +38,26 @@ spec, reviews shipped skills, and gates process stages. Run
 | The skill that runs the persona interview | `.agents/skills/persona-interview/` |
 | Instructions a persona worker receives | `persona/worker-prompts/` |
 | Compiled persona, persona skills, and personal agent context | the private prompts repository |
-| Skills for checks, lessons and workarounds | `playbook/skills/` |
-| Shared skills and universal intents every coding agent gets | `harness/skills/`, `harness/context/` |
-| Starter lint rules any project can take | `playbook/checks/rules/` |
+| Methods and skills for creating and improving a playbook | `playbook/` |
+| The playbook product (templates, rules, checks, skills for working in a project) | the [dev-templates](https://github.com/Cody-W-Tucker/dev-templates) repository, consumed here as the `playbook` input |
+| Reusable harness integration glue | `harness/` |
+| Personal harness settings, hooks, skills and wiring | the system configuration |
 | Lint rules and checks for this repository | `checks/` |
 | Persona stage gates | `persona/core/doctor.py` |
-| Project wiring checks | `playbook/scripts/doctor.sh` |
 | Testing a fix for something you noticed | `harness/skills/experiment/`, `langfuse/experiment.py` |
 | Publishing prompts, and the OpenCode trace plugin | `langfuse/` |
-| Enabling tracing in a harness | `harness/langfuse.nix` |
-| The Langfuse query CLI and its skill | `playbook/nix/packages/langfuse.nix` |
-| Project templates | `playbook/src/` |
 
 ## Flake outputs
 
-The root flake holds every output. A project takes the playbook with
-`playbook.url = "github:Cody-W-Tucker/Cognitive-Assistant"`.
+The root flake exposes Cognitive-Assistant's own outputs plus the narrow
+integration packages from `dev-templates`. See
+[Nix Packaging](docs/src/nix-packaging.md) for `ca`, `ca-workflow`, the
+Langfuse packages, `turn-check`, `langfuse`, `project`, and `lib.mkArtifacts`
+and `lib.mkContext` used by prompts repositories.
 
-`lib.harness` provides the coding agent configuration used by Home Manager.
-See [Harness configuration](harness/STRATEGY.md) for the module inputs and
-the split between agent settings and system services.
-
-See [Nix Packaging](docs/src/nix-packaging.md) for the flake
-outputs. A prompts repository passes its root to `lib.mkArtifacts` to
-expose its SOUL and skills, and to `lib.mkContext` to compose each
-client's context from the library's universal intents and its own.
+Take the playbook directly from `dev-templates`; this repository uses it as a
+locked input for its own checks and does not re-export its templates, skills
+or harness modules.
 
 See [Getting Started](docs/src/persona/getting-started.md) and the
 [documentation index](docs/src/index.md).
