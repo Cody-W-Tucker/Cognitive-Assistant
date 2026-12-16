@@ -5,13 +5,13 @@ Persona skills live in two places with different jobs:
 - `.agents/skills/persona-interview/SKILL.md` runs this repository's persona
   loop. It is the only loop skill: workers get their instructions from a card
   (see [Worker cards](#worker-cards)).
-- `persona/workspaces/skills/<group>/<slug>/SKILL.md`, in the private prompts
+- `skills/<slug>/SKILL.md`, in the private prompts
   repository, contains skills delivered for downstream agent use.
 
 Shared coding-agent skills live separately in `harness/skills/` and are installed
 by the Home Manager configuration; see [Harness configuration](../../../harness/STRATEGY.md).
 
-Each shipped skill in the prompts repository's `persona/workspaces/skills/` requires `name` and a `description`
+Each shipped skill in the prompts repository's `skills/` requires `name` and a `description`
 that starts with "Use " and states when to load the skill (enforced by
 `persona/core/skill_engine.py`). The description is what a harness reads to decide
 whether to load a skill, so it carries the trigger; the body says what to do.

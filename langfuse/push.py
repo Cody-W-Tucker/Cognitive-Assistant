@@ -14,11 +14,11 @@ from pathlib import Path, PurePosixPath
 
 SKILL_ROOTS = {
     ".agents/skills/": "root",
-    "persona/workspaces/skills/": "persona",
+    "skills/": "persona",
     "playbook/skills/": "playbook",
     "harness/skills/": "harness",
 }
-ALIGNMENT = "persona/workspaces/alignment/artifacts"
+SOUL = "SOUL.md"
 PROMPT_ROOTS = {"persona/profiles": "persona/prompts", "persona/worker-prompts": "persona/prompts/workflow"}
 TEMPLATES = "playbook/src"
 HARNESS_CONTEXT = "harness/context"
@@ -80,6 +80,8 @@ def read(root: Path, path: str) -> str:
 
 
 def layer_of(path: str) -> str:
+    if path == SOUL:
+        return "persona"
     top = path.split("/", 1)[0]
     return top if top in ("persona", "playbook", "harness") else "root"
 
@@ -126,8 +128,8 @@ def prompt_name(path: str, source: str) -> str | None:
         return f"agents/{'root' if parent == '.' else parent}"
     if parts.suffix != ".md":
         return None
-    if str(parts.parent) == ALIGNMENT:
-        return f"persona/alignment/{parts.stem}"
+    if path == SOUL:
+        return "persona/alignment/SOUL"
     if parts.name == "README.md":
         return None
     for source, published in PROMPT_ROOTS.items():

@@ -36,8 +36,8 @@ A duplicate found in a component is removed, not reconciled.
 ### The library holds no state
 
 This repository is a public, stateless library: it holds the functionality and nothing about the person using it.
-What it produces for a person lives in their own private prompts repository, which takes this one as a flake input: compiled persona, persona skills and experiment records.
-Interview notes and ledgers are runtime state in `$CA_HOME`, outside every repository.
+What it produces for a person lives in their own private prompts repository, which takes this one as a flake input: finished SOUL, skills and experiment records.
+Interview notes, ledgers and everything built on the way to a finished artifact are runtime state in `$CA_HOME`, outside every repository.
 Traces, memory and session history live in their services.
 
 ### Separation that stays

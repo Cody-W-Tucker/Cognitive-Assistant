@@ -2,7 +2,7 @@
 
 Profile: {profile}
 
-Build the cues fresh from the current sources. Read `persona/workspaces/alignment/artifacts/SOUL.md` and `INTERACTION_POSTURE.md`, both `human_profile.md` files under `persona/workspaces/existential/artifacts/` and `persona/workspaces/operational/artifacts/`, and the complete skill store.
+Build the cues fresh from the current sources. Read `$CA_HOME/workspaces/alignment/artifacts/SOUL.md` and `INTERACTION_POSTURE.md`, both `human_profile.md` files under `$CA_HOME/workspaces/existential/artifacts/` and `$CA_HOME/workspaces/operational/artifacts/`, and the complete skill store.
 
 Run `python -m core alignment-spec skeleton --output {cues}` to write an empty cue file. An existing cue file or alignment spec is a format reference only: carry over none of its checks, cues, fixes, or skill assignments.
 

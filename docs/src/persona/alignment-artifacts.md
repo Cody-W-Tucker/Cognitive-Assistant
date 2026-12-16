@@ -1,6 +1,6 @@
 # Alignment Artifacts
 
-Alignment process prompts and intent live under [`persona/profiles/alignment/`](../../../persona/profiles/alignment/README.md); worker card prompts live under [`persona/worker-prompts/`](../../../persona/worker-prompts/README.md); compiled shared artifacts are delivered under `persona/workspaces/alignment/artifacts/` in the prompts repository:
+Alignment process prompts and intent live under [`persona/profiles/alignment/`](../../../persona/profiles/alignment/README.md); worker card prompts live under [`persona/worker-prompts/`](../../../persona/worker-prompts/README.md); shared artifacts are built under `$CA_HOME/workspaces/alignment/artifacts/`. Only the SOUL is published to the prompts repository; the other two serve the build:
 
 | Artifact | Purpose |
 | --- | --- |

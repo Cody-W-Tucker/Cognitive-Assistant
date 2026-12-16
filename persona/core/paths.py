@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Library, prompts repository and runtime paths.
+"""Library, build and prompts repository paths.
 
 The library (this package) carries the process: questionnaires, prompts and
-worker instructions. A person's prompts repository, named by ``$CA_REPO`` and
-defaulting to the current directory, carries everything the process produces:
-skills under ``persona/workspaces/skills/<group>/<slug>/SKILL.md`` and the
-alignment layer (SOUL, interaction posture, alignment spec). Per-profile paths
-live on ``core.config.LayerProfile``. Interview notes, blind-test notes and
-runtime state live under CA home, which ``$CA_HOME`` overrides.
+worker instructions. Everything the process works on lives under CA home, which
+``$CA_HOME`` overrides: ledgers, interview notes and, in ``workspaces/``, the
+profiles, alignment artifacts and skills being built. ``core.publish`` copies
+the finished SOUL and skills to the person's prompts repository, named by
+``$CA_REPO`` and defaulting to the current directory.
 """
 
 from __future__ import annotations
@@ -21,19 +20,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, Iterator, List
 
-LIBRARY_ROOT = Path(__file__).resolve().parents[1]
-REPO_ROOT = Path(os.environ.get("CA_REPO") or Path.cwd()).expanduser().resolve()
-PERSONA_ROOT = REPO_ROOT / "persona"
-PROFILES_DIR = LIBRARY_ROOT / "profiles"
-WORKER_PROMPTS_DIR = LIBRARY_ROOT / "worker-prompts"
-ALIGNMENT_PROMPTS_DIR = PROFILES_DIR / "alignment" / "prompts"
-SKILLS_DIR = PERSONA_ROOT / "workspaces" / "skills"
-ALIGNMENT_ARTIFACTS_DIR = PERSONA_ROOT / "workspaces" / "alignment" / "artifacts"
-BOOTSTRAP_SOUL_PATH = ALIGNMENT_ARTIFACTS_DIR / "SOUL.md"
-INTERACTION_POSTURE_PATH = ALIGNMENT_ARTIFACTS_DIR / "INTERACTION_POSTURE.md"
-ALIGNMENT_SPEC_PATH = ALIGNMENT_ARTIFACTS_DIR / "alignment_spec.md"
-INTERVIEW_NOTES_SOURCE = "workspaces/interview/data/persona-interview-notes.md"
-
 
 def ca_home() -> Path:
     """Root of all CA runtime state (``$CA_HOME`` or the XDG data dir)."""
@@ -44,14 +30,19 @@ def ca_home() -> Path:
     return Path(base) / "cognitive-assistant"
 
 
-def source_path(source: Path | str) -> Path:
-    """Locate a recorded source: notes (``workspaces/<name>/data/``) in CA home, the rest in the prompts repository."""
-    parts = Path(source).parts
-    notes = len(parts) > 3 and parts[0] == "workspaces" and parts[2] == "data"
-    return (ca_home() if notes else PERSONA_ROOT) / source
-
-
-INTERVIEW_NOTES_PATH = source_path(INTERVIEW_NOTES_SOURCE)
+LIBRARY_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(os.environ.get("CA_REPO") or Path.cwd()).expanduser().resolve()
+PROFILES_DIR = LIBRARY_ROOT / "profiles"
+WORKER_PROMPTS_DIR = LIBRARY_ROOT / "worker-prompts"
+ALIGNMENT_PROMPTS_DIR = PROFILES_DIR / "alignment" / "prompts"
+BUILD_ROOT = ca_home()
+SKILLS_DIR = BUILD_ROOT / "workspaces" / "skills"
+ALIGNMENT_ARTIFACTS_DIR = BUILD_ROOT / "workspaces" / "alignment" / "artifacts"
+BOOTSTRAP_SOUL_PATH = ALIGNMENT_ARTIFACTS_DIR / "SOUL.md"
+INTERACTION_POSTURE_PATH = ALIGNMENT_ARTIFACTS_DIR / "INTERACTION_POSTURE.md"
+ALIGNMENT_SPEC_PATH = ALIGNMENT_ARTIFACTS_DIR / "alignment_spec.md"
+INTERVIEW_NOTES_SOURCE = "workspaces/interview/data/persona-interview-notes.md"
+INTERVIEW_NOTES_PATH = BUILD_ROOT / INTERVIEW_NOTES_SOURCE
 
 
 def atomic_write(path: Path, content: str) -> None:

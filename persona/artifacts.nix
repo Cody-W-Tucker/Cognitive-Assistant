@@ -1,38 +1,15 @@
 { lib }:
-workspaces:
+repository:
 let
-  directories =
-    path: builtins.attrNames (lib.filterAttrs (_: type: type == "directory") (builtins.readDir path));
-  categorized = workspaces + "/skills";
-  files = lib.listToAttrs (
-    lib.concatMap (
-      category:
-      map (name: {
-        inherit name;
-        value = builtins.readFile (categorized + "/${category}/${name}/SKILL.md");
-      }) (directories (categorized + "/${category}"))
-    ) (directories categorized)
+  directory = repository + "/skills";
+  names = builtins.attrNames (
+    lib.filterAttrs (_: type: type == "directory") (builtins.readDir directory)
   );
-  profile = name: {
-    humanProfile = workspaces + "/${name}/artifacts/human_profile.md";
-  };
-  alignment = workspaces + "/alignment/artifacts";
 in
 {
-  alignment = {
-    spec = alignment + "/alignment_spec.md";
-    translationLayer = alignment + "/SOUL.md";
-    interactionPosture = alignment + "/INTERACTION_POSTURE.md";
-  };
-  existential = profile "existential";
-  operational = profile "operational" // {
-    toolSpecs = {
-      memory = categorized + "/tools/memory/SKILL.md";
-      tasks = categorized + "/tools/tasks/SKILL.md";
-    };
-  };
+  soul = repository + "/SOUL.md";
   skills = {
-    names = builtins.attrNames files;
-    inherit categorized files;
+    inherit directory names;
+    files = lib.genAttrs names (name: builtins.readFile (directory + "/${name}/SKILL.md"));
   };
 }

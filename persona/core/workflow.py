@@ -15,6 +15,7 @@ from typing import Any
 from core import blind, cards, interview, paths, work_cards, workflow_tasks
 from core.doctor import report, stage_results
 from core.predictions import open_prediction
+from core.publish import publish
 
 MESSAGE_LIMIT = 15
 
@@ -149,7 +150,8 @@ def _finish(path: Path, session: dict[str, Any], args: dict[str, Any]) -> dict[s
         raise ValueError("expected a complete or blocked finish")
     terminal = {"kind": kind, "messages": session["used"] + 1, "reason": _text(args["reason"], "reason"), "health": health}
     if kind == "complete":
-        terminal["soul"] = str(paths.BOOTSTRAP_SOUL_PATH)
+        terminal["published"] = publish()
+        terminal["soul"] = str(paths.REPO_ROOT / "SOUL.md")
     session["terminal"] = terminal
     _save(path, session)
     return terminal

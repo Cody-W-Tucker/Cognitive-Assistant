@@ -3,9 +3,9 @@ set -euo pipefail
 
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 cd "$1"
-mkdir -p ../prompts/persona/workspaces/alignment/artifacts ../prompts/persona/workspaces/skills/trial/trial-run
-echo fixture | tee ../prompts/AGENTS.md ../prompts/persona/workspaces/alignment/artifacts/SOUL.md \
-  >../prompts/persona/workspaces/skills/trial/trial-run/SKILL.md
+mkdir -p ../prompts/skills/trial-run
+echo fixture | tee ../prompts/AGENTS.md ../prompts/SOUL.md \
+  >../prompts/skills/trial-run/SKILL.md
 git -C ../prompts init -q
 git -C ../prompts add -A
 private=$(cd ../prompts && langfuse-push --list --source prompts | cut -f 1-3 | sort)
