@@ -1,3 +1,5 @@
+import base64
+import hashlib
 import json
 import os
 import runpy
@@ -9,19 +11,23 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from hermes_versions import _link_skill, _skill_digest
+from hermes_versions import _link_skill
+
+
+def digest(data: bytes) -> str:
+    return base64.b64encode(hashlib.sha256(data).digest()).decode()
 
 
 def check(directory: Path) -> None:
     manifest = directory / "versions.json"
     os.environ.update(HERMES_LANGFUSE_VERSIONS_FILE=str(manifest), HERMES_LANGFUSE_PUBLIC_KEY="pk-lf-test",
-                      HERMES_LANGFUSE_BASE_URL="https://example.org/", HERMES_LANGFUSE_CAPTURE="sanitized")
+                      HERMES_LANGFUSE_BASE_URL="https://EXAMPLE.org:443/", HERMES_LANGFUSE_CAPTURE="sanitized")
     files = {"SKILL.md": b"guide", "extra.md": b"reference"}
     for path, content in files.items():
         (directory / path).write_bytes(content)
     manifest.write_text(json.dumps({
-        "baseUrl": "https://example.org", "project": _skill_digest(b"pk-lf-test"),
-        "skills": {"guide": {"version": 3, "files": {k: _skill_digest(v) for k, v in files.items()}}},
+        "baseUrl": "https://example.org", "project": digest(b"pk-lf-test"),
+        "skills": {"guide": {"version": 3, "files": {k: digest(v) for k, v in files.items()}}},
     }))
     args = {"name": "guide"}
     result = json.dumps({"success": True, "name": "guide", "skill_dir": str(directory)})
@@ -34,7 +40,7 @@ def check(directory: Path) -> None:
     def load() -> Mock:
         span = Mock()
         if len(sys.argv) == 1:
-            _link_skill(span, args, result, os.environ["HERMES_LANGFUSE_PUBLIC_KEY"], "https://example.org/")
+            _link_skill(span, args, result, os.environ["HERMES_LANGFUSE_PUBLIC_KEY"], "https://EXAMPLE.org:443/")
         else:
             key = module["_trace_key"]("t", "s")
             module["_TRACE_STATE"][key] = SimpleNamespace(pending_tools_by_name={"skill_view": [span]})

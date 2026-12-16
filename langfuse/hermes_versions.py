@@ -2,12 +2,30 @@ import base64
 import hashlib
 import json
 import os
+import urllib.parse
 from pathlib import Path
 from typing import Any
 
 
 def _skill_digest(data: bytes) -> str:
     return base64.b64encode(hashlib.sha256(data).digest()).decode()
+
+
+def _manifest_base_url(base: str) -> str | None:
+    try:
+        parsed = urllib.parse.urlsplit(base)
+        scheme = parsed.scheme.lower()
+        if scheme not in ("http", "https") or not parsed.hostname:
+            return None
+        host = parsed.hostname.lower()
+        if ":" in host:
+            host = f"[{host}]"
+        port = parsed.port
+        if port and (scheme, port) not in (("http", 80), ("https", 443)):
+            host += f":{port}"
+        return urllib.parse.urlunsplit((scheme, host, parsed.path.rstrip("/"), "", ""))
+    except ValueError:
+        return None
 
 
 def _link_skill(observation: Any, args: dict, result: str | dict, public_key: str, base_url: str) -> None:
@@ -24,7 +42,7 @@ def _link_skill(observation: Any, args: dict, result: str | dict, public_key: st
     cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
     default = cache / "cognitive-assistant" / "langfuse-versions.json"
     manifest = json.loads(Path(os.environ.get("HERMES_LANGFUSE_VERSIONS_FILE") or default).read_bytes())
-    if manifest["baseUrl"] != base_url.rstrip("/") or manifest["project"] != _skill_digest(public_key.encode()):
+    if _manifest_base_url(base_url) != manifest["baseUrl"] or manifest["project"] != _skill_digest(public_key.encode()):
         return
     entry = manifest["skills"].get(name)
     if not entry or type(entry["version"]) is not int or entry["version"] <= 0:
