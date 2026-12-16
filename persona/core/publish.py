@@ -48,7 +48,7 @@ def publish() -> list[str]:
     for name in changed:
         target = paths.REPO_ROOT / name
         if name in files:
-            paths.atomic_write(target, files[name].decode("utf-8"))
+            paths.atomic_write(target, files[name])
         else:
             target.unlink(missing_ok=True)
             parent = target.parent
