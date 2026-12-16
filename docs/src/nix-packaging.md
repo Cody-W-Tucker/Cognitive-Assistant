@@ -3,7 +3,10 @@
 The root flake exposes Cognitive-Assistant's own outputs:
 
 - `lib.harness.experiment` takes a records directory and returns a Home Manager
-  module for the experiment command and skill. `lib.harness.langfuse` takes
+  module for the `experiment` command and the `experiment` and `research` skills.
+  Ask `research` to discover recurring friction, investigate a claim or compare
+  agents with and without a capability. It uses Langfuse for evidence and
+  hands live before/after changes to `experiment`. `lib.harness.langfuse` takes
   the Claude plugin package and wires observation into Claude Code, OpenCode
   and Pi. Import only the integrations your configuration supports.
 

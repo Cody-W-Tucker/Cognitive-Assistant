@@ -1,0 +1,32 @@
+---
+name: research
+description: Investigate how agents work. Use to discover recurring friction, test a claim about agent behavior, or decide whether to keep, change or remove a capability such as memory, delegation, a skill, a prompt or a model.
+---
+
+# Research
+
+Name the decision the evidence would change, the affected tasks and the
+outcome the person cares about. Start at the question asked. Read the linked
+methods as you reach them.
+
+- **Explore:** "Where am I doing work the agent could have done?"
+  [Select evidence](references/evidence-selection.md) and
+  [discover patterns](references/discovery.md). Return candidates and
+  counterexamples. Do not change the system during discovery.
+- **Investigate:** "Does the agent use decisions it retrieves?"
+  [Test the claim](references/hypothesis-testing.md) on
+  [selected evidence](references/evidence-selection.md).
+  Before counting a behavior, [define a detector](references/detector-design.md)
+  and [validate it independently](references/evaluator-validation.md).
+- **Compare:** "Would we do as well without retrieval?"
+  [Design a comparison](references/experimental-design.md) using validated
+  measures and [assess the intervention](references/intervention-assessment.md).
+  For a noticed habit and a live before/after change, use the `experiment`
+  skill directly. Follow its agreement, recording and delayed judgment rules.
+
+Use the `langfuse` skill for trace access, datasets, annotation, scores and
+replays. Keep evidence there. Cite IDs instead of copying private transcripts
+into files. If access or a needed signal is missing, name the gap and how to
+resolve it. Distinguish a proposed study from one you ran.
+
+Finish each route with a [research review](references/research-review.md).
