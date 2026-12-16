@@ -28,7 +28,7 @@ experiment look --reply '<pattern>' --answer '<pattern>' --project /path/to/proj
 - Read every example. When more than about one in five is something else, tighten the pattern and look again.
 - Run it for each project they work in. Where it happens decides where the fix goes.
 
-It covers OpenCode and Hermes. Say so when the person works mostly in another harness.
+It covers OpenCode and Hermes, but only OpenCode records the project and prompt version. Leave `--project` and `prompt` out for a Hermes pattern. Say so when the person works mostly in another harness.
 
 Then tell the person what you found: how often, where, and one typical example.
 When there is no pattern, say that and stop. A single bad moment is worth a correction, not an experiment.

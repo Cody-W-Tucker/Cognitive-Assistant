@@ -24,7 +24,7 @@ ATTEMPTS = 4
 WINDOW = timedelta(days=1)
 OBSERVATIONS = "/api/public/v2/observations"
 TURNS = ("opencode.turn", "Hermes turn")
-GENERATIONS = ("opencode.generation", "Hermes generation")
+GENERATION = "opencode.generation"
 TEXT_FIELDS = ("noticed", "cause", "change", "expect")
 VERDICTS = ("worked", "did not work", "inconclusive")
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -104,15 +104,10 @@ def plain(value: Any) -> str:
 
 def versions_by_trace(since: datetime) -> dict[str, dict[str, int]]:
     found: dict[str, dict[str, int]] = {}
-    for name in GENERATIONS:
-        for row in observations(since, "core,basic,metadata,trace_context", ("name", "=", name)):
-            for key, value in (row.get("metadata") or {}).items():
-                if key.startswith("promptVersions."):
-                    try:
-                        version = int(value)
-                    except (TypeError, ValueError):
-                        continue
-                    found.setdefault(row["traceId"], {})[key.removeprefix("promptVersions.")] = version
+    for row in observations(since, "core,basic,metadata,trace_context", ("name", "=", GENERATION)):
+        for key, value in (row.get("metadata") or {}).items():
+            if key.startswith("promptVersions.") and str(value).isdecimal():
+                found.setdefault(row["traceId"], {})[key.removeprefix("promptVersions.")] = int(value)
     return found
 
 
@@ -126,11 +121,9 @@ def exchanges(since: datetime, project: str | None, versions_since: datetime | N
             turns[(session, row["traceId"], row["startTime"], text)] = {**row, "text": text}
     inside = None
     if project:
-        inside = set()
-        for name in GENERATIONS:
-            loaded = observations(since, "core,basic,trace_context", ("name", "=", name),
-                                  ("input", "matches", f"Instructions from: {project.rstrip('/')}/AGENTS.md"))
-            inside.update(row["traceId"] for row in loaded)
+        loaded = observations(since, "core,basic,trace_context", ("name", "=", GENERATION),
+                              ("input", "matches", f"Instructions from: {project.rstrip('/')}/AGENTS.md"))
+        inside = {row["traceId"] for row in loaded}
     versions = versions_by_trace(versions_since) if versions_since else {}
     sessions: dict[str, list[dict[str, Any]]] = {}
     for (session, _, _, _), row in turns.items():
@@ -348,7 +341,7 @@ def main() -> int:
     command = commands.add_parser("look", help="count a pattern and print examples to read")
     for name, text in (("reply", "pattern in the person's reply"), ("answer", "pattern in the answer before it"),
                        ("exclude", "leave out sessions opened by, or replies matching, this pattern"),
-                       ("project", "only work under this project's AGENTS.md")):
+                       ("project", "only OpenCode work under this project's AGENTS.md")):
         command.add_argument(f"--{name}", help=text)
     command.add_argument("--days", type=int, default=30)
     command.add_argument("--sample", type=int, default=15)
