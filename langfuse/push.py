@@ -16,7 +16,6 @@ SKILL_ROOTS = {
     ".agents/skills/": "root",
     "skills/": "persona",
     "playbook/skills/": "playbook",
-    "harness/skills/": "harness",
 }
 SOUL = "SOUL.md"
 PROMPT_ROOTS = {"persona/profiles": "persona/prompts", "persona/worker-prompts": "persona/prompts/workflow"}
