@@ -30,7 +30,15 @@ The root flake exposes Cognitive-Assistant's own outputs:
   their named headers and current contents; it also checks the running skill
   body because on-disk updates can differ from what the harness has loaded.
   Since Langfuse permits one prompt link per generation, all matching versions
-  are also recorded in metadata.
+  are also recorded in metadata. The same manifest links Hermes skill loads:
+  [`langfuse/patch-hermes.py`](../../langfuse/patch-hermes.py) patches the packaged
+  Hermes plugin at package build time, and a successful `skill_view` links only
+  when the installed files match the published files for the same server and
+  project. A mismatch or missing entry leaves the ordinary tool trace unlinked.
+  The packaged SDK predates native skill attribution, so the patch appends
+  standard-library-only linking code to the entry point (which Hermes can load
+  without a package namespace) and sets the span attribute Langfuse reads for a
+  skill load. Hermes deployment wiring on NixOS follows separately.
 
   OpenCode sets up the plugin per location but each setup hears every session.
   The shared client and shared version snapshots keep each call to one record.
@@ -48,7 +56,7 @@ The root flake exposes Cognitive-Assistant's own outputs:
 - `lib.playbookSkills`: directory of skills for creating and improving a playbook.
   The development shell links the working copies into `.agents/skills/` and
   `.claude/skills/` so edits are visible immediately.
-- `checks`: repository checks, including `langfuse`, which verifies artifact discovery, the production push guards, prompt-version attribution, and experiment pattern counting with its record lifecycle, plus `docs` and `lint`.
+- `checks`: repository checks, including `langfuse`, which verifies artifact discovery, the production push guards, prompt-version attribution, Hermes skill attribution, and experiment pattern counting with its record lifecycle, plus `docs` and `lint`.
 - `devShells.default`: development tools, with the playbook tools from the locked `playbook` input.
 
 The `playbook` input is `github:Cody-W-Tucker/dev-templates`. It supplies the
