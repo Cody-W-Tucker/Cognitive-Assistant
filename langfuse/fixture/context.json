@@ -1,0 +1,8 @@
+{
+  "intents": {
+    "machine": { "scope": "personal", "goal": "Show a personal intent beside a library one." }
+  },
+  "prompts": {
+    "opencode": ["machine", "delegation"]
+  }
+}

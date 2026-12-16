@@ -3,13 +3,13 @@ set -euo pipefail
 
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 cd "$1"
-mkdir -p ../prompts/skills/trial-run
-echo fixture | tee ../prompts/AGENTS.md ../prompts/SOUL.md \
-  >../prompts/skills/trial-run/SKILL.md
+cp -r langfuse/fixture ../prompts
+library=$PWD
 git -C ../prompts init -q
 git -C ../prompts add -A
-private=$(cd ../prompts && langfuse-push --list --source prompts | cut -f 1-3 | sort)
+private=$(cd ../prompts && langfuse-push --list --source prompts --library "$library" | cut -f 1-3 | sort)
 test "$private" = "$(printf '%s\t%s\t%s\n' prompt agents/prompts root \
+  prompt harness/context/opencode harness prompt harness/intent/machine harness \
   prompt persona/alignment/SOUL persona skill trial-run persona)"
 git init -q
 git add -A -f
@@ -21,10 +21,7 @@ for kind in prompt skill; do
   test -z "$(field "$kind" 2 | sort | uniq -d)"
 done
 for name in agents/root persona/prompts/workflow/interview \
-  harness/context/managed-shell harness/context/minimal-shell \
-  harness/context/opencode \
-  harness/intent/delegation harness/intent/environment harness/intent/dev-shell \
-  harness/intent/rtk; do
+  harness/intent/delegation harness/intent/dev-shell; do
   field prompt 2 | grep -qxF "$name"
 done
 for layer in root playbook harness; do
@@ -39,7 +36,7 @@ from pathlib import Path
 module = runpy.run_path("langfuse/push.py")
 published = {
     a.name.removeprefix("harness/context/"): next(iter(a.files.values()))
-    for a in module["discover"](Path.cwd())
+    for a in module["discover"](Path.cwd().parent / "prompts", "prompts", Path.cwd())
     if a.kind == "prompt" and a.layer == "harness" and a.name.startswith("harness/context/")
 }
 assert published == json.loads(os.environ["HARNESS_PROMPTS"]), "Published prompts differ from Home Manager context"

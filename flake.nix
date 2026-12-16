@@ -143,7 +143,7 @@
           langfuse =
             pkgs.runCommandLocal "langfuse-discovery-check"
               {
-                HARNESS_PROMPTS = builtins.toJSON (import ./harness/context.nix);
+                HARNESS_PROMPTS = builtins.toJSON (import ./harness/context.nix ./langfuse/fixture);
                 nativeBuildInputs = [
                   pkgs.git
                   pkgs.nodejs_24
@@ -199,6 +199,7 @@
       lib = playbook.lib // {
         harness = import ./harness;
         mkArtifacts = import ./persona/artifacts.nix { inherit (nixpkgs) lib; };
+        mkContext = import ./harness/context.nix;
       };
 
       devShells = forEachSupportedSystem (

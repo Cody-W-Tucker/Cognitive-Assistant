@@ -7,19 +7,6 @@
     "dev-shell": {
       "scope": "universal",
       "goal": "Reach project tools where the harness does not load the dev shell."
-    },
-    "environment": {
-      "scope": "personal",
-      "goal": "Reach a missing tool through Nix instead of giving up."
-    },
-    "rtk": {
-      "scope": "personal",
-      "goal": "Accept commands rewritten by rtk without investigating them."
     }
-  },
-  "prompts": {
-    "managed-shell": ["delegation", "environment"],
-    "minimal-shell": ["delegation", "environment", "dev-shell"],
-    "opencode": ["rtk", "delegation", "environment"]
   }
 }
