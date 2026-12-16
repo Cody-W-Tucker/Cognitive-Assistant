@@ -25,8 +25,8 @@ prompts repository and returns its `soul` and `skills`.
 The build keeps the `workspaces/` layout under `$CA_HOME`, so the source paths
 recorded in the ledgers stay valid, and the skill groups that decide which
 profile rebuilds a skill stay out of the published layout. Blind-test digests
-use paths relative to `$CA_HOME`, the same relative paths as before, so a blind
-test result from before this change still carries over.
+use paths relative to `$CA_HOME`. Digests recorded while they used absolute
+paths do not match, so those blind test results do not carry over.
 
 Both repositories publish to one Langfuse project. Persona prompts and skills
 keep their names and so their version history. Each repository owns its own
