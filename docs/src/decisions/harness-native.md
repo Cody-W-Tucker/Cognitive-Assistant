@@ -47,7 +47,7 @@ owns the gates between stages.
 Ensemble drafting and synthesis remain in the compile process. The CLI prepares
 the draft and synthesis prompts deterministically; models do the drafting and
 synthesis in the harness. The CLI also renders the alignment spec, and skill
-enhancement and tool skills remain part of the delivered system. Skills may use
+enhancement remains part of the delivered system. Skills may use
 `invocation: human` when explicit invocation is appropriate.
 
 The `profiles/` directory is restored as committed process material. Its

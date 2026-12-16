@@ -14,10 +14,11 @@ character set and length.
 Skills and alignment spec cues are derived fresh each compile, except that a
 repair recompile revises the tested baseline copies instead of starting over
 (see [persistent adjustments](persistent-adjustments.md)). Profile skills
-that the current profile no longer supports are removed. The tool set is fixed,
-but each tool skill is rewritten from the current profile, or revised from its
-tested copy on a repair. An earlier cue file
-is a format reference only.
+that the current profile no longer supports are removed. An earlier cue file is a format reference only.
+
+Memory and task skills are no longer built. Harnesses ship their own
+instructions for those tools, and traces showed the personalized versions were
+never read.
 
 ## Why
 

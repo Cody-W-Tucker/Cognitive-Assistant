@@ -17,8 +17,7 @@ that starts with "Use " and states when to load the skill (enforced by
 whether to load a skill, so it carries the trigger; the body says what to do.
 
 Optional `invocation: agent|human` defaults to `agent`;
-human-invoked skills must also set `disable-model-invocation: true`. Optional
-`tool: <name>` identifies operational tool skills in the shipped store.
+human-invoked skills must also set `disable-model-invocation: true`.
 
 ## Worker cards
 

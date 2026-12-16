@@ -36,7 +36,7 @@ def targets(profile: str) -> dict[str, str]:
         get_profile(profile).human_profile_path: "profile",
     }
     return {
-        str(path.relative_to(paths.BUILD_ROOT)): fixed.get(path, "tool" if path.parent.parent == paths.SKILLS_DIR / "tools" else "skill")
+        str(path.relative_to(paths.BUILD_ROOT)): fixed.get(path, "skill")
         for path in blind.artifacts(profile)
     }
 

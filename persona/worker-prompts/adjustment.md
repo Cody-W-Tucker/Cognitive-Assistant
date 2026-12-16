@@ -13,10 +13,10 @@ contrary evidence. Do not infer cause from wording alone.
 Submit one JSON array with `python -m core adjustment add <batch.json>`.
 Cover every missed ID exactly once, grouping cases with the same cause.
 Each object:
-{"profile":"{profile}","run":"{run}","author":"<your author ID>","cases":["<missed ID>"],"evidence":["<current evidence ID>"],"cause":"<assumption or omission>","target":"profile|soul|posture|skill|tool|spec","when":"<trigger>","rule":"<narrow change to the decision>","unless":"<limit or counterexample>"}
+{"profile":"{profile}","run":"{run}","author":"<your author ID>","cases":["<missed ID>"],"evidence":["<current evidence ID>"],"cause":"<assumption or omission>","target":"profile|soul|posture|skill|spec","when":"<trigger>","rule":"<narrow change to the decision>","unless":"<limit or counterexample>"}
 
 Choose one target: profile for personal judgments, soul for identity, posture
-for interaction, skill for procedures, tool for operational tool use, spec for
+for interaction, skill for procedures, spec for
 alignment cues. Use only existing evidence to support the rule and its limits.
 Never include test wording, answers or case scripts in the learned text.
 Refine a previous rule with `supersedes` set to its ID. To retire one use

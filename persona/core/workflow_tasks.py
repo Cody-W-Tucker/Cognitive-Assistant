@@ -44,8 +44,7 @@ def _compile_batch() -> list[tuple[str, dict[str, Any]]]:
     if alignment:
         return [(newest, alignment)]
     skills = [(name, card) for name, path in profiles.items()
-              for card in (work_cards.compile_profile_skills(name, path), work_cards.compile_tool_skills(name, path))
-              if card]
+              if (card := work_cards.compile_profile_skills(name, path))]
     if skills:
         return skills
     final = work_cards.compile_spec(newest) or work_cards.compile_stamp()
