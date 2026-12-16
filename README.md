@@ -35,6 +35,7 @@ spec, reviews shipped skills, and gates process stages. Run
 | Lint rules and checks for this repository | `checks/` |
 | Persona stage gates | `persona/core/doctor.py` |
 | Project wiring checks | `playbook/scripts/doctor.sh` |
+| Testing a fix for something you noticed | `harness/skills/experiment/`, `langfuse/experiment.py` |
 | Publishing prompts, and the OpenCode trace plugin | `langfuse/` |
 | Enabling tracing in a harness | `harness/langfuse.nix` |
 | The Langfuse query CLI and its skill | `playbook/nix/packages/langfuse.nix` |

@@ -34,13 +34,14 @@ The flake provides:
   exporter, and an unavailable or invalid cache must not block model requests.
   The upstream bundle patch uses exact, single matches and fails if the pinned
   bundle changes instead of silently patching the wrong code.
+- `packages.experiment`: counts a conversation pattern in Langfuse, and records and measures a change before and after. Records go to `experiments/` in the prompts repository (`$CA_REPO`). The `experiment` skill in `harness/skills/` drives it.
 - `packages.after-merge`: runs `langfuse-push` from the merged checkout; the playbook `project finish` runs it when the flake exposes it.
 - `lib.mkArtifacts`: takes the root of a prompts repository and returns its SOUL
   and skills.
 - `lib.harness`: the coding agent Home Manager modules (shared context, skills,
   hooks, memory and session search). See [Harness configuration](../../harness/STRATEGY.md)
   for the split between agent settings and system services.
-- `checks`: project checks, including `langfuse`, which verifies artifact discovery, the production push guards, and prompt-version attribution.
+- `checks`: project checks, including `langfuse`, which verifies artifact discovery, the production push guards, prompt-version attribution, and experiment pattern counting with its record lifecycle.
 - `devShells.default`: development tools and dependencies.
 
 The root flake also exposes the playbook's outputs, built by

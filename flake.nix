@@ -114,6 +114,11 @@
             ];
             text = ''exec python -P ${./langfuse/push.py} "$@"'';
           };
+          experiment = pkgs.writeShellApplication {
+            name = "experiment";
+            runtimeInputs = [ pkgs.python314 ];
+            text = ''exec python -P ${./langfuse/experiment.py} "$@"'';
+          };
           after-merge = pkgs.writeShellApplication {
             name = "after-merge";
             runtimeInputs = [
@@ -150,6 +155,7 @@
                 cp -r ${self} source
                 chmod -R u+w source
                 bash ${./langfuse/check.sh} source
+                python source/langfuse/check-experiment.py source/langfuse/experiment.py
                 node source/langfuse/check-versions.mjs source/langfuse/versions.mjs
                 node source/langfuse/check-plugin.mjs ${
                   self.packages.${pkgs.stdenv.hostPlatform.system}.langfuse-opencode

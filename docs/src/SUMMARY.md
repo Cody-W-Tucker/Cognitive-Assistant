@@ -29,6 +29,7 @@
 
 - [Blind test of the compiled outputs](decisions/blind-soul-test.md)
 - [Draft when ready; measure prediction after compilation](decisions/bounded-discovery.md)
+- [Experiments from what a person notices](decisions/experiments.md)
 - [Stance comes from evidence](decisions/evidence-derived-stance.md)
 - [Run inside the harness](decisions/harness-native.md)
 - [Interview notes written through the CLI](decisions/interview-notes-commands.md)

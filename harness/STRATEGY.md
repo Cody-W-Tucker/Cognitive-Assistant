@@ -22,7 +22,8 @@ traces by its version.
 Keep the client configuration next to its tool. Supply the embedding
 environment to `deja`, the service URL and whether the host runs local AI
 to `hindsight`, whether the host runs local AI to `mcp`, and the packaged
-Claude plugin to `langfuse` before importing those modules. Pass host facts
+Claude plugin to `langfuse`, and the path of the prompts repository that keeps
+experiment records to `experiment` before importing those modules. Pass host facts
 as these parameters: imported modules see only standard Home Manager
 arguments, never the system's own host attributes. The modules use the
 consuming system's Home Manager arguments and package overlays.
