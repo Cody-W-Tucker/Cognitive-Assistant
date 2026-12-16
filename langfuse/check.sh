@@ -67,6 +67,9 @@ fi
 if field prompt 4 | grep '^playbook/src/.*/\.agents/'; then
   exit 1
 fi
+if cut -f 4 <<<"$list" | tr ',' '\n' | grep '^langfuse/fixture/'; then
+  exit 1
+fi
 
 export GIT_AUTHOR_NAME=Test GIT_AUTHOR_EMAIL=test@example.org
 export GIT_COMMITTER_NAME=Test GIT_COMMITTER_EMAIL=test@example.org
