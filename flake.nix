@@ -97,6 +97,7 @@
               cp node_modules/@langfuse/opencode-observability-plugin/package.json "$out/lib/langfuse-opencode/"
               cp node_modules/@langfuse/opencode-observability-plugin/LICENSE "$out/lib/langfuse-opencode/"
               cp versions.mjs "$out/lib/langfuse-opencode/"
+              echo "${self.rev or "unknown"}" > "$out/lib/langfuse-opencode/CA_REVISION"
               node patch-opencode.mjs "$out/lib/langfuse-opencode"
               cp "$out/lib/langfuse-opencode/index.js" "$out/lib/langfuse-opencode/index.mjs"
               runHook postInstall
@@ -126,6 +127,14 @@
         }
         // nixpkgs.lib.optionalAttrs (playbookPackages pkgs != { }) {
           inherit (playbookPackages pkgs) langfuse project;
+          memory-observe = pkgs.writeShellApplication {
+            name = "memory-observe";
+            runtimeInputs = [
+              pkgs.python314
+              (playbookPackages pkgs).langfuse
+            ];
+            text = ''exec python -P ${./langfuse/memory.py} "$@"'';
+          };
           turn-check = (playbookPackages pkgs).playbook-turn-check;
         }
       );
@@ -152,6 +161,7 @@
                 chmod -R u+w source
                 bash ${./langfuse/check.sh} source
                 python source/langfuse/check-experiment.py source/langfuse/experiment.py
+                python source/langfuse/check-memory.py source/langfuse/memory.py
                 python source/langfuse/check-hermes.py
                 node source/langfuse/check-versions.mjs source/langfuse/versions.mjs
                 node source/langfuse/check-plugin.mjs ${

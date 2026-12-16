@@ -37,8 +37,8 @@ const runtimePath = `${dist}/runtime-ku15Ukfq.js`;
 let runtime = readFileSync(runtimePath, "utf8");
 runtime = replaceOnce(
   runtime,
-  "\t\t\tspanProcessors: [\n\t\t\t\tmakePluginVersionSpanProcessor(),",
-  "\t\t\tspanProcessors: [\n\t\t\t\t...input.versionProcessor ? [input.versionProcessor] : [],\n\t\t\t\tmakePluginVersionSpanProcessor(),",
+  "\t\t\t\tprocessor,\n\t\t\t\tmakeAppRootSpanProcessor(tracerName)",
+  "\t\t\t\tprocessor,\n\t\t\t\t...input.versionProcessor ? [input.versionProcessor] : [],\n\t\t\t\tmakeAppRootSpanProcessor(tracerName)",
 );
 runtime = replaceOnce(
   runtime,
