@@ -42,4 +42,4 @@ Taken one at a time, these read as a bad refactor, a flaky endpoint and some tid
 - **Notice:** a comment is an instruction no check verifies; it outlives its reason, the next agent obeys it, and nobody can tell afterwards that it held the code in place.
 - **Do:** make the code say it; a reason the project must keep goes where the project records decisions; a workaround gets its cause fixed or recorded there, never in the code.
 
-Because it could be decided mechanically, it went on to become a check, and its record is the playbook's `lessons/no-comments.json`.
+Because it could be decided mechanically, it went on to become a check, and its record became a lesson in the project's `lessons/` directory.

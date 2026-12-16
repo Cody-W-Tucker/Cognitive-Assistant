@@ -61,12 +61,6 @@ with tempfile.TemporaryDirectory() as cache:
 versions = {name: entry["version"] for name, entry in manifest["prompts"].items()}
 assert versions == {"agents/root": 3, "agents/prompts": 2}, versions
 PY
-if field skill 4 | tr ',' '\n' | grep '^playbook/src/'; then
-  exit 1
-fi
-if field prompt 4 | grep '^playbook/src/.*/\.agents/'; then
-  exit 1
-fi
 if cut -f 4 <<<"$list" | tr ',' '\n' | grep '^langfuse/fixture/'; then
   exit 1
 fi

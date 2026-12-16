@@ -86,7 +86,7 @@ Open the change for review by someone other than this session.
 
 End the run by showing the person what it applied: each check, what prose it replaced, and what it rewrote.
 Include every change to a copy of a playbook rule and every rule switched off; `playbook-rules status` lists them as `modified` and `off`.
-Say which of them you think would help every project, and why; with the person's approval, send each through `playbook-request-feature`.
+Say which of them you think would help every project, and why; with the person's approval, send each through the playbook product's `playbook-request-feature` skill.
 Decide where each belongs first:
 
 - **The project itself:** a mechanism that reads this project's layout or a framework it is built on, such as how its modules are named or grouped, stays here as the project's adapter; send only the contract it plugs into, and only once a second project would use it unchanged.

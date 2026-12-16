@@ -1,2 +1,0 @@
-commands:
-  lint: nix flake check && nix run .#lint

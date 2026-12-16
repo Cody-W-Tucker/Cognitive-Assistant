@@ -45,6 +45,9 @@ The root flake exposes Cognitive-Assistant's own outputs:
 - `lib.mkArtifacts`: takes the root of a prompts repository and returns its SOUL
   and skills.
 - `lib.mkContext`: takes the root of a prompts repository and returns the text each coding agent client receives.
+- `lib.playbookSkills`: directory of skills for creating and improving a playbook.
+  The development shell links the working copies into `.agents/skills/` and
+  `.claude/skills/` so edits are visible immediately.
 - `checks`: repository checks, including `langfuse`, which verifies artifact discovery, the production push guards, prompt-version attribution, and experiment pattern counting with its record lifecycle, plus `docs` and `lint`.
 - `devShells.default`: development tools, with the playbook tools from the locked `playbook` input.
 
@@ -56,7 +59,7 @@ flake does not expose the playbook's `templates`, `skills`, Home Manager or
 NixOS modules, `lib`, checks or dev shell. Projects and harness configurations
 take the playbook directly from `dev-templates`.
 
-In its result, `soul` is the path of `SOUL.md`, and `skills` exposes `names`,
+In the result of `lib.mkArtifacts`, `soul` is the path of `SOUL.md`, and `skills` exposes `names`,
 `files` (each skill's text) and `directory`. The loop skill is stored separately in
 `.agents/skills/` and is not part of the shipped skill store.
 

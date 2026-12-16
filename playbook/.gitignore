@@ -1,6 +1,0 @@
-.direnv/
-target
-result
-*/flake.lock
-!/flake.lock
-
