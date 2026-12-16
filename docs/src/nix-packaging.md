@@ -16,7 +16,12 @@ The root flake exposes Cognitive-Assistant's own outputs:
 - `packages.langfuse-push`: pushes tracked prompts and skills to Langfuse as new versions (`--list` is offline, `--dry-run` is read-only, `--label dev` is for local experiments). A prompts repository passes `--source NAME`, which names its root instructions `agents/NAME` and keeps its entries in the version cache separate from the library's, and `--library PATH` when its prompts compose the library's intents. That path is the locked flake input, an immutable copy of committed files without git data; the prompts repository's `flake.lock` records its commit.
 - `packages.langfuse-opencode`: the pinned OpenCode V2 exporter with version
   attribution. Configure its `lib/langfuse-opencode` directory as the plugin
-  instead of loading a second exporter. A successful production push refreshes
+  instead of loading a second exporter. Each observation and its trace carry
+  `cognitiveAssistantRevision` metadata for the deployed package revision.
+  Without a consumer release, the plugin uses
+  `cognitive-assistant-langfuse-opencode@<revision>` as the release. A
+  consumer release stays unchanged. A package without a known revision
+  attributes neither. A successful production push refreshes
   `$XDG_CACHE_HOME/cognitive-assistant/langfuse-versions.json` (default cache
   `~/.cache`) on the machine that ran it. Run `nix run .#after-merge` from
   the clean, merged checkout to populate or refresh that machine's cache.
@@ -49,7 +54,7 @@ The root flake exposes Cognitive-Assistant's own outputs:
   The upstream bundle patch uses exact, single matches and fails if the pinned
   bundle changes instead of silently patching the wrong code.
 - `packages.experiment`: counts a conversation pattern in Langfuse, and records and measures a change before and after. Records go to `experiments/` in the prompts repository (`$CA_REPO`). The `experiment` skill in `harness/skills/` drives it.
-- `packages.memory-observe`: records deterministic scores on Deja and Hindsight tool observations (`memory_source`, `memory_overhead`, `memory_retrieved`). Run `memory-observe [--hours 1..168] [--apply]`; the default 24-hour dry run submits nothing, and `--apply` writes only missing scores. Unknown outcomes are left unscored. It requires unarchived, unambiguous Langfuse score configs of those names and types, with `memory_source` categories `deja` and `hindsight`; it exits without scoring when they are missing or incompatible.
+- `packages.memory-observe`: records deterministic scores on Deja and Hindsight tool observations (`memory_source`, `memory_overhead`, `memory_retrieved`). Run `memory-observe [--hours 1..168] [--apply]`; the default 24-hour dry run submits nothing, and `--apply` writes only missing scores. Unknown outcomes get no `memory_retrieved` score. It requires unarchived, unambiguous Langfuse score configs of those names and types, with `memory_source` categories `deja` and `hindsight`; it exits without scoring when they are missing or incompatible.
 - `packages.after-merge`: runs `langfuse-push` from the merged checkout; `project finish` from the playbook input runs it when the flake exposes it.
 - `lib.mkArtifacts`: takes the root of a prompts repository and returns its SOUL
   and skills.
