@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -7,6 +8,10 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gunzipSync } from "node:zlib";
 
+const pluginSource = resolve(process.argv[2]);
+const consumerRelease = process.env.LANGFUSE_CHECK_RELEASE;
+const revision = "0123456789abcdef0123456789abcdef01234567";
+const release = `cognitive-assistant-langfuse-opencode@${revision}`;
 const root = await mkdtemp(join(tmpdir(), "langfuse-plugin-"));
 const bodies = [];
 const server = createServer(async (request, response) => {
@@ -18,6 +23,8 @@ const server = createServer(async (request, response) => {
   response.end("{}");
 });
 await new Promise(ready => server.listen(0, "127.0.0.1", ready));
+delete process.env.LANGFUSE_RELEASE;
+if (consumerRelease) process.env.LANGFUSE_RELEASE = consumerRelease;
 Object.assign(process.env, {
   HOME: root,
   XDG_CACHE_HOME: root,
@@ -36,8 +43,12 @@ await writeFile(join(root, "cognitive-assistant", "langfuse-versions.json"), JSO
   skills: {},
   prompts: { "agents/root": { version: 4, sha256: hash("# Rules\n") } },
 }));
+const plugin = join(root, "plugin");
+execFileSync("cp", ["-R", pluginSource, plugin]);
+execFileSync("chmod", ["-R", "u+w", plugin]);
+await writeFile(join(plugin, "CA_REVISION"), `${revision}\n`);
 
-const { default: plugin } = await import(pathToFileURL(resolve(process.argv[2], "index.mjs")));
+const { default: pluginModule } = await import(pathToFileURL(join(plugin, "index.mjs")));
 const created = Date.now();
 const step = { sessionID: "session", assistantMessageID: "message" };
 const events = [
@@ -76,7 +87,7 @@ try {
     } };
   });
   const stops = [];
-  for (const location of hooks) stops.push(await plugin.setup(context(location)));
+  for (const location of hooks) stops.push(await pluginModule.setup(context(location)));
   const owner = hooks.at(-1).named;
   await owner.prompt({ sessionID: "session", messageID: "user", prompt: { text: "Hello" } });
   await owner.context({
@@ -91,9 +102,27 @@ try {
   while (Date.now() < deadline && (drained < locations || !records())) await new Promise(next => setTimeout(next, 50));
   await Promise.all(stops.map(stop => stop?.()));
   await new Promise(next => setTimeout(next, 500));
+  const payload = bodies.join("");
   assert.equal(drained, locations, "Every location must hear the events");
   assert.equal(records(), 1, "One model call must be recorded once, however many locations are open");
-  assert.ok(bodies.join("").includes("langfuse.observation.prompt.name"), "The call must carry its prompt version");
+  assert.ok(payload.includes("langfuse.observation.prompt.name"), "The call must carry its prompt version");
+  assert.ok(payload.includes("langfuse.observation.metadata.cognitiveAssistantRevision"),
+    "The call must attribute the deployed library revision on observations");
+  assert.ok(payload.includes("langfuse.trace.metadata.cognitiveAssistantRevision"),
+    "The call must attribute the deployed library revision on traces");
+  assert.ok(payload.includes(revision), "The call must carry the exact bundled revision");
+  if (consumerRelease) {
+    assert.ok(payload.includes(consumerRelease), "The consumer release must be emitted");
+    assert.ok(!payload.includes(release), "The library fallback must not replace the consumer release");
+  } else {
+    assert.ok(payload.includes(release), "The library revision must supply a release fallback");
+  }
+  if (!consumerRelease) {
+    execFileSync(process.execPath, [resolve(process.argv[1]), pluginSource], {
+      env: { ...process.env, LANGFUSE_CHECK_RELEASE: "consumer-release-1" },
+      stdio: "inherit",
+    });
+  }
 } finally {
   server.closeAllConnections();
   server.close();

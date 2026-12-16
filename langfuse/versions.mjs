@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
@@ -7,6 +8,16 @@ const hash = value => createHash("sha256").update(value).digest("base64");
 const valid = entry => Number.isSafeInteger(entry?.version) && entry.version > 0;
 const inputKey = "langfuse.observation.input";
 const skillTools = new Set(["skill", "Skill", "loadSkill", "skill_read", "Read", "readFile"]);
+const revision = (() => {
+  try {
+    const value = readFileSync(new URL("./CA_REVISION", import.meta.url), "utf8").trim();
+    return value && value !== "unknown" && !/\s/.test(value) ? value : null;
+  } catch {
+    return null;
+  }
+})();
+const revisionKey = "cognitiveAssistantRevision";
+const release = revision ? `cognitive-assistant-langfuse-opencode@${revision}` : null;
 
 async function installed(skill, entry) {
   if (!valid(entry) || !isAbsolute(skill.path) || !entry.files?.["SKILL.md"]) return false;
@@ -91,7 +102,12 @@ export function makeVersions(context) {
   const sessions = globalThis.langfuseVersionSessions ??= new Map();
   return {
     processor: {
-      onStart() {},
+      onStart(span) {
+        if (!revision) return;
+        if (!span.attributes["langfuse.release"]) span.setAttribute("langfuse.release", release);
+        span.setAttribute(`langfuse.observation.metadata.${revisionKey}`, revision);
+        span.setAttribute(`langfuse.trace.metadata.${revisionKey}`, revision);
+      },
       onEnding(span) {
         const current = sessions.get(span.attributes["session.id"]);
         if (!current) return;
