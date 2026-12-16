@@ -34,6 +34,7 @@ The flake provides:
   exporter, and an unavailable or invalid cache must not block model requests.
   The upstream bundle patch uses exact, single matches and fails if the pinned
   bundle changes instead of silently patching the wrong code.
+- `packages.experiment`: counts a conversation pattern in Langfuse, and records and measures a change before and after. Records go to `experiments/` in the prompts repository (`$CA_REPO`). The `experiment` skill in `harness/skills/` drives it.
 - `packages.after-merge`: runs `langfuse-push` from the merged checkout; the playbook `project finish` runs it when the flake exposes it.
 - `lib.mkArtifacts`: takes a prompts repository's `persona/workspaces` path and
   returns its skills, compiled alignment artifacts, profiles and operational

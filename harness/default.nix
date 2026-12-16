@@ -4,6 +4,7 @@
   deja = import ./deja.nix;
   dejaDesktop.xdg.configFile."deja/exclude".text = "harness:pi\n";
   desktop = import ./desktop.nix;
+  experiment = import ./experiment.nix;
   hindsight = import ./hindsight.nix;
   inbox = import ./inbox.nix;
   langfuse = import ./langfuse.nix;
