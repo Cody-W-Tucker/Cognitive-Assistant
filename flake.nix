@@ -152,6 +152,7 @@
                 chmod -R u+w source
                 bash ${./langfuse/check.sh} source
                 python source/langfuse/check-experiment.py source/langfuse/experiment.py
+                python source/langfuse/check-hermes.py
                 node source/langfuse/check-versions.mjs source/langfuse/versions.mjs
                 node source/langfuse/check-plugin.mjs ${
                   self.packages.${pkgs.stdenv.hostPlatform.system}.langfuse-opencode
