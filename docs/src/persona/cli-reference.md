@@ -215,7 +215,7 @@ writes the stamped alignment spec.
   independent blind worker submits it, not the diagnosing, predicting, or
   judging agent. Each adjustment has `profile`, `run`, `cases` (case IDs),
   `author`, `evidence` (current evidence IDs), `target` (`profile`, `soul`,
-  `posture`, `skill`, `tool`, or `spec`), `cause`, `rule`, `when`, and
+  `posture`, `skill`, or `spec`), `cause`, `rule`, `when`, and
   `unless`. An optional `supersedes` names an active adjustment to replace.
   To retire one instead, supply the common provenance fields plus
   `retire: true`, `supersedes`, and `reason`.
@@ -238,7 +238,7 @@ a new review. See [Persistent adjustments](../decisions/persistent-adjustments.m
 
 - `blind start --profile P` opens a run for the current compile stamp and a
   digest of the files the soul predictor reads (SOUL, posture, spec, human
-  profile, and the profile's and tool skills), with one replay case per
+  profile, and the profile's skills), with one replay case per
   distinct matched interview entry in that profile and up to four
   held-out cases drawn from the bank: earlier held-out questions whose answers
   are recorded, whose case ID appears nowhere in the interview notes, that

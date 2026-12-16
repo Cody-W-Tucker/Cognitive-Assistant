@@ -15,7 +15,7 @@ from core.config import list_profiles
 from core.evidence import current_records as current_evidence
 from core.predictions import MAIN_AGENT
 
-TARGETS = ("profile", "soul", "posture", "skill", "tool", "spec")
+TARGETS = ("profile", "soul", "posture", "skill", "spec")
 SHARED_TARGETS = ("soul", "posture", "spec")
 RULE_FIELDS = ("target", "rule", "when", "unless", "cause")
 LEAK_SPAN = 32
@@ -88,8 +88,6 @@ def _validate(record: Any) -> dict[str, Any]:
             row[key] = _text(record.get(key), key)
         if row["target"] not in TARGETS:
             raise ValueError(f"target must be one of {', '.join(TARGETS)}")
-        if row["target"] == "tool" and row["profile"] != "operational":
-            raise ValueError("tool adjustments require the operational profile")
     return row
 
 

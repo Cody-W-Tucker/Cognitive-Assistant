@@ -106,11 +106,10 @@ class WorkflowTest(unittest.TestCase):
         elif label in {"create SOUL", "create interaction posture"}:
             name = "SOUL.md" if label == "create SOUL" else "INTERACTION_POSTURE.md"
             self.write(alignment / name, "# Fixture\n\nTrial a real task with a fallback.\n")
-        elif label in {"create profile skills", "create operational tool skills"}:
-            group = profile if label == "create profile skills" else "tools"
-            for name in ("memory", "tasks") if group == "tools" else (f"{group}-trial",):
-                self.write(self.home / f"workspaces/skills/{group}/{name}/SKILL.md",
-                           f"---\nname: {name}\ndescription: Use when a fixture decision needs a real trial.\n---\n\n# Fixture\n\n" + "Trial the task with a fallback.\n" * 20)
+        elif label == "create profile skills":
+            name = f"{profile}-trial"
+            self.write(self.home / f"workspaces/skills/{profile}/{name}/SKILL.md",
+                       f"---\nname: {name}\ndescription: Use when a fixture decision needs a real trial.\n---\n\n# Fixture\n\n" + "Trial the task with a fallback.\n" * 20)
         elif label == "fill and build alignment specification":
             cues = self.home / "cues.json"
             self.tool("alignment-spec", "skeleton", "--output", str(cues))
@@ -195,7 +194,7 @@ class WorkflowTest(unittest.TestCase):
                 self.assertEqual(Path(event["soul"]), (self.repo / "SOUL.md").resolve())
                 published = {str(path.relative_to(self.repo)) for path in self.repo.rglob("*") if path.is_file()}
                 self.assertEqual(published, {"SOUL.md", *(f"skills/{name}/SKILL.md" for name in
-                                 ("by-hand", "existential-trial", "memory", "operational-trial", "tasks"))})
+                                 ("by-hand", "existential-trial", "operational-trial"))})
                 self.write(self.repo / "SOUL.md", "Edited by hand.\n")
                 self.write(self.home / "workspaces/alignment/artifacts/SOUL.md", "Rebuilt.\n")
                 refused = self.command(["python3", "-c", "from core.publish import publish; publish()"], check=False)

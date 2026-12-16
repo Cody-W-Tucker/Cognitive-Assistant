@@ -22,8 +22,8 @@ def add_parsers(subparsers: argparse._SubParsersAction[Any]) -> None:
 
 def handle_list(args: argparse.Namespace) -> None:
     import json
-    rows = skill_engine.inventory("invocation", "tool")
-    print(json.dumps(rows, indent=2) if args.json else "\n".join(f"{r['slug']} {r['group']} {r['invocation']} {r['tool']}" for r in rows))
+    rows = skill_engine.inventory("invocation")
+    print(json.dumps(rows, indent=2) if args.json else "\n".join(f"{r['slug']} {r['group']} {r['invocation']}" for r in rows))
 
 def handle_review(args: argparse.Namespace) -> None:
     path = skill_engine.find_skill(args.slug)

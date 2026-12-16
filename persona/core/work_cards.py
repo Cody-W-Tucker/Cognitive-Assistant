@@ -629,34 +629,6 @@ def compile_profile_skills(name: str, human_profile: Path) -> dict[str, Any] | N
     return None
 
 
-def compile_tool_skills(name: str, human_profile: Path) -> dict[str, Any] | None:
-    if name != "operational":
-        return None
-    root = paths.SKILLS_DIR / "tools"
-    files = list(root.glob("*/SKILL.md")) if root.is_dir() else []
-    if not files or any(path.stat().st_mtime < human_profile.stat().st_mtime for path in files):
-        template_path = get_profile(name).prompts_dir / "tool_specs_creation_template.md"
-        template = template_path.read_text(encoding="utf-8")
-        tested = run_baseline(active_run(name))
-        tested_root = tested / root.relative_to(paths.BUILD_ROOT) if tested else None
-        prompt = (
-            template
-            + f"\n\nRead `{human_profile}` and save each tool skill at `{root}/<tool>/SKILL.md`. "
-            + "Keep the tool set, since tools are fixed contracts. "
-            + (
-                f"This is a repair compile. `{tested_root}` holds the blind-tested tool skills. Revise each one "
-                "rather than starting over, changing only what the updated profile and active corrections require."
-                if tested_root and tested_root.is_dir()
-                else "Rewrite each tool skill from this profile without reusing existing skill text."
-            )
-            + RETURN_PATHS
-        )
-        return _card(
-            "compile", "create operational tool skills", [], prompt, "compile",
-        )
-    return None
-
-
 def compile_spec(name: str) -> dict[str, Any] | None:
     target = paths.ALIGNMENT_SPEC_PATH
     stamp = current_stamp()

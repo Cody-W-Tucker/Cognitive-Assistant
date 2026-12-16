@@ -8,7 +8,7 @@ agent submits one atomic `adjustment add [FILE|-]` JSON batch, covering each
 miss in that run exactly once. Each record links its profile, run, cases,
 author and current evidence to a cause and a generalized rule with its target,
 when it applies, and exceptions. Targets are `profile`, `soul`, `posture`,
-`skill`, `tool`, and `spec`. A record may supersede an active adjustment;
+`skill`, and `spec`. A record may supersede an active adjustment;
 retirement instead supplies `retire: true`, `supersedes`, and `reason` with
 the provenance fields. `adjustment list --profile P` shows active rules.
 

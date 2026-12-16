@@ -63,8 +63,7 @@ def records() -> list[dict[str, Any]]:
 
 def artifacts(profile: str) -> list[Path]:
     files = [paths.BOOTSTRAP_SOUL_PATH, paths.INTERACTION_POSTURE_PATH, paths.ALIGNMENT_SPEC_PATH, get_profile(profile).human_profile_path]
-    for root in (paths.SKILLS_DIR / profile, paths.SKILLS_DIR / "tools"):
-        files.extend(sorted(root.glob("*/SKILL.md")) if root.is_dir() else [])
+    files.extend(sorted((paths.SKILLS_DIR / profile).glob("*/SKILL.md")))
     return [path for path in files if path.is_file()]
 
 
