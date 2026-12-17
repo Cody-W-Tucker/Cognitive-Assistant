@@ -29,3 +29,10 @@ Counting by project comes first because a fix can land where the trouble is
 rare. The first pattern measured was the person approving a merge: 1.8% of
 exchanges in the project that had received the fix, and 5.8% in one that had
 not.
+
+## 2026-12-17 follow-up
+
+The [System map](../../../STRATEGY.md) now frames Langfuse as the native system
+of record and leaves downstream projects free to bring other trace or
+evaluation sources. The decision above scoped this repository's experiment
+tooling; it does not forbid those downstream sources.
