@@ -50,13 +50,14 @@ configuration](../../../harness/STRATEGY.md).
 
 2026-12-17 follow-up: the Langfuse catalog holds shared skills. The publisher
 skips a skill whose frontmatter sets `internal: true`, which marks this
-repository's own workflow skills (`persona-interview` and the four
-playbook-building skills); `research` and `experiment` and the prompts
-repository's persona skills still publish, so their loads link to versions in
-traces. The playbook product skills now live in `dev-templates` and are not
-published from here; giving them a publisher there is a separate decision.
-Catalog entries left over from before this boundary are retired separately,
-after review, not by the publisher.
+repository's own workflow skills: `persona-interview`, `playbook-coherence`,
+`playbook-evaluate`, `playbook-extract` and `playbook-prune`. `research` and
+`experiment` and the prompts repository's persona skills still publish, so
+their loads link to versions in traces. The playbook product skills now live
+in `dev-templates` and are not published from here; giving them a publisher
+there is a separate decision. The catalog entries left over from before this
+boundary are exactly the five internal skills above; they are retired
+separately, after review, not by the publisher.
 
 The prompts repository is now public by choice, so it holds no names or
 private details; the word "private" above is the wording at the time of
