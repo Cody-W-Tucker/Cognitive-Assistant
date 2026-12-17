@@ -14,7 +14,7 @@ downstream.
 
 ## Layout
 
-The repo runs inside an agent harness and never becomes one (see `persona/STRATEGY.md`).
+The repo runs inside an agent harness and never becomes one (see `STRATEGY.md`).
 The `persona-interview` skill runs the PsychoScript workflow driver and delegates
 bounded work to subagents, whose instructions come from `python -m core card <id>`;
 `doctor` gates each stage. The Python CLI makes no model calls. It keeps

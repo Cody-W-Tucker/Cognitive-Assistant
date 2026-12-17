@@ -1,6 +1,6 @@
 # Run inside the harness
 
-Decided 2026-12-09, following [persona/STRATEGY.md](../../../persona/STRATEGY.md).
+Decided 2026-12-09 (originally under the retired persona strategy; now governed by [STRATEGY.md](../../../STRATEGY.md)).
 
 ## Decision
 
