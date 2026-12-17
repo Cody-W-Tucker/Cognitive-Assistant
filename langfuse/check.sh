@@ -33,6 +33,24 @@ for name in persona-interview playbook-coherence playbook-evaluate \
   playbook-extract playbook-prune; do
   ! field skill 2 | grep -qxF "$name"
 done
+python3 - <<'PY'
+import runpy
+
+internal_skill = runpy.run_path("langfuse/push.py")["internal_skill"]
+cases = {
+    "---\nname: x\ninternal: true\n---\n": True,
+    "\ufeff---\ninternal: true # workflow only\n---\n": True,
+    "---\ninternal:\ttrue\t# workflow only\n---\n": True,
+    "---\nmetadata:\n  internal: true\n---\n": False,
+    "---\ndescription: >-\n  internal: true\n---\n": False,
+    "---\ninternal: false # workflow only\n---\n": False,
+    "---\ninternal: \"true\"\n---\n": False,
+    "internal: true\n": False,
+}
+for content, expected in cases.items():
+    result = internal_skill(content)
+    assert result is expected, (content, expected, result)
+PY
 field skill 3 | grep -qx root
 python3 - <<'PY'
 import json

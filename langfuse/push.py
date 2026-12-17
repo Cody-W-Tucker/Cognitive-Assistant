@@ -121,12 +121,15 @@ def skill_layer(path: str) -> str | None:
 
 def internal_skill(content: str) -> bool:
     lines = content.splitlines()
-    if not lines or lines[0].strip() != "---":
+    if not lines or lines[0].removeprefix("\ufeff").strip() != "---":
         return False
     for line in lines[1:]:
         if line.strip() == "---":
             break
+        if not line or line[0] in " \t":
+            continue
         key, separator, value = line.partition(":")
+        value = value.split(" #", 1)[0].split("\t#", 1)[0]
         if separator and key.strip() == "internal" and value.strip().lower() == "true":
             return True
     return False
