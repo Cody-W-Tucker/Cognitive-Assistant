@@ -9,7 +9,7 @@ as a flake input.
 | --- | --- |
 | This repository | Questionnaires, worker instructions and compile templates ([`persona/profiles/`](../../../persona/profiles/README.md)), the CLI, and the `persona-interview` skill |
 | `$CA_HOME` | Notes, ledgers, and every artifact while it is being built |
-| The prompts repository | The finished `SOUL.md`, `skills/<slug>/SKILL.md`, and the personal agent context (`context.json`, `context/`) |
+| The prompts repository | The finished `SOUL.md`, `skills/<slug>/SKILL.md`, the personal agent context (`context.json`, `context/`), and specialist bot profiles under `bots/<name>/`, each with its own `SOUL.md` and `skills/<slug>/SKILL.md` |
 
 `$CA_HOME` defaults to `$XDG_DATA_HOME/cognitive-assistant`. Back it up: none of
 it can be rebuilt from a repository. `$CA_REPO` names the prompts repository and

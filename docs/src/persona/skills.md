@@ -7,6 +7,8 @@ Persona skills live in two places with different jobs:
   (see [Worker cards](#worker-cards)).
 - `skills/<slug>/SKILL.md`, in the public prompts
   repository, contains skills delivered for downstream agent use.
+  A specialist bot keeps its own skills under
+  `bots/<name>/skills/<slug>/SKILL.md`; see [Workspaces](workspaces.md).
 
 The `research` and `experiment` skills live alongside `persona-interview`
 in this repository's `.agents/skills/`. For the command and tracing modules,

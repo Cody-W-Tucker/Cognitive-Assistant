@@ -24,7 +24,7 @@ Where a component strategy and this map disagree, this map wins.
 
 - `dev-templates`: the playbook product anyone can adopt without knowing Cognitive-Assistant exists. Cognitive-Assistant consumes it as its own `playbook` flake input for development: it forwards only `packages.langfuse` and `packages.project`, the narrow integration packages its prompts dev shell needs, and provides `packages.turn-check` for its own use. The rest of the product stays downstream, and projects take the playbook directly from `dev-templates`.
 - The system configuration (NixOS): the person's enabled harnesses, settings, hooks, installed skills and service wiring.
-- The public prompts repository (public by choice, so it holds no names or private details): a person's finished `SOUL.md`, skills and experiment records.
+- The public prompts repository (public by choice, so it holds no names or private details): a person's finished `SOUL.md`, specialist bot profiles under `bots/<name>/`, skills and experiment records.
 
 ### One system of record
 
