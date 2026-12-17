@@ -2,6 +2,7 @@
 name: playbook-coherence
 description: Read this project's rules as one body, the way a lawyer reads a code of law, and find where they cannot all hold, point nowhere, describe a project that no longer exists, or drift away from what the project is for. Runs every few weeks or after a run of rule changes, never in the session that wrote the rules.
 disable-model-invocation: true
+internal: true
 ---
 
 # Coherence

@@ -26,9 +26,14 @@ for name in agents/root persona/prompts/workflow/interview \
   harness/intent/delegation harness/intent/dev-shell; do
   field prompt 2 | grep -qxF "$name"
 done
-for layer in root playbook; do
-  field skill 3 | grep -qx "$layer"
+for name in experiment research; do
+  field skill 2 | grep -qxF "$name"
 done
+for name in persona-interview playbook-coherence playbook-evaluate \
+  playbook-extract playbook-prune; do
+  ! field skill 2 | grep -qxF "$name"
+done
+field skill 3 | grep -qx root
 python3 - <<'PY'
 import json
 import os

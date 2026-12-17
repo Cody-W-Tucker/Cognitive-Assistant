@@ -2,6 +2,7 @@
 name: playbook-evaluate
 description: Find the tacit lessons in this project's recent agent work, trace each to the cause underneath, and write it as prose into the project's agent instruction files and skills, with a record of where it came from. Runs every few weeks, never in the session that did the work.
 disable-model-invocation: true
+internal: true
 ---
 
 # Evaluate

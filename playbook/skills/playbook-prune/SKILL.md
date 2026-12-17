@@ -2,6 +2,7 @@
 name: playbook-prune
 description: Audit agent instructions, skills and docs, replace prose with checks, and delete what the code or a check already says.
 disable-model-invocation: true
+internal: true
 ---
 
 # Prune
