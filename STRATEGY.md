@@ -45,7 +45,7 @@ This map defines the repository layout, downstream topology, and build boundarie
 Each component lives in its own folder under the single root flake.
 
 - `persona/`: the personal layer, the translation between one person and the model they work with, run as an interview. Its code lives in `persona/core/`, `persona/profiles/`, `persona/worker-prompts/` and `persona/driver/`.
-- `playbook/`: methods and skills for creating and improving a playbook: how to extract engineering lessons, create deterministic checks and verification, evaluate practices and design language templates. The actual playbook, starter rules, checks, language templates, verification pipelines and skills for working in a project live in `dev-templates`.
+- `playbook/`: methods for creating and improving a playbook: how to extract engineering lessons, create deterministic checks and verification, evaluate practices and design language templates. Its `playbook-*` method skills live in `.agents/skills/`. The actual playbook, starter rules, checks, language templates, verification pipelines and skills for working in a project live in `dev-templates`.
 - `langfuse/`: the native Langfuse client and evaluation tooling. It pushes prompts and skills as new prompt versions labelled with the commit, runs deterministic detectors and domain-specific scorers over traces as scores, and holds the datasets and experiments that compare versions. It holds evaluation methods, never prompt text.
 - `harness/`: minimal reusable integration glue for existing harnesses, such as context composition, schemas, and evaluation hooks. A person's harness configuration, provider and model choices, skills and wiring live in their system configuration.
 
