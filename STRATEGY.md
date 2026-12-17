@@ -1,5 +1,39 @@
 # Cognitive-Assistant Strategy
 
+## Vision
+
+<!-- vision: author-approved 2026-12-17 -->
+
+`Cognitive-Assistant` exists so that anyone working with agents gets better results over time without having to become an applied researcher or repeat tedious trial and error.
+It gives capable models the toolkit to introspect, evaluate, and self-improve against live work, turning evidence into compounding capability.
+It owns exactly one thing: the applied research toolkit and integration layer that lets downstream projects test, measure, and adopt improvements in real time.
+
+### Rigor runs alongside productivity
+
+Work starts whenever someone points at a new capability to implement, a promising idea, or live friction that needs fixing.
+Instead of pausing productivity for research, the downstream project implements the candidate intervention in real time while `Cognitive-Assistant` builds what will validate or invalidate it.
+The system runs on demand as a support mechanism, never as a gatekeeper: when asked whether a change has settled, it reports honestly and leaves the shipping decision to the person.
+The underlying question is what actually improves how a person and agents work together over time, and which interventions earn their keep versus add noise as models and tasks change.
+Anyone using this library can arrive at different rules, tools, and setups than its author because the method follows their evidence rather than baking in one person's preferences.
+
+### Evidence shapes the lightest mechanism
+
+When imported into a new or already established system, this library extracts what matters, measures it against real outcomes or validated detectors, and routes each finding to the lightest mechanism that holds it.
+A prose preference that belongs in automation becomes a deterministic check or lint rule so the agent does not have to remember it, while other findings become targeted prompts, personas, reusable skills, language templates, verification pipelines, or dedicated specialist agents with their own tools and approval boundaries.
+Removing a capability that fails to beat a simpler baseline is a first-class result, and an inconclusive study is reported as inconclusive rather than forced into a win.
+The agent that does the work never grades or approves it, evaluation runs in a separate session against evidence the worker did not write, unknown outcomes stay unscored, and semantic scoring requires calibration before it counts.
+
+### Scope
+
+`Cognitive-Assistant` is a public, stateless library holding the methods, CLI tools, minimal skills, schemas, domain-specific scorers, and harness-agnostic evaluation glue for running applied research from any downstream project.
+Each study ends in concrete placement: project-specific fixes stay in the downstream project, reusable products and templates live in their own downstream repositories, and general method or tooling gaps signal back here as issues rather than automated pull requests.
+Langfuse is the native system of record for operational data, traces, prompt versions, and scores, while downstream projects remain free to bring other trace or evaluation sources when needed.
+Anonymized case studies and settled lessons remain visible and inspectable alongside the library, separate from personal or client state.
+The repo holds itself to its own standard by testing its methods against live work, distilling useful strategy prose into real mechanisms, and retiring unused machinery cleanly.
+
+A change aligns when it sharpens how an idea or intervention is built, measured, or independently reviewed, when it adds reusable scorers, schemas, or harness-agnostic tooling for downstream projects, or when it removes unmeasured complexity or duplicate machinery.
+A change should be resisted when it commits personal or client state, ships a generated product or reusable domain template here, lets the worker evaluate its own work, forces unsolicited runs or automated pull requests, or adds an uncalibrated score.
+
 ## System map
 
 <!-- system map: author-approved 2026-12-16 -->
