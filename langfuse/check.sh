@@ -31,7 +31,7 @@ for name in experiment research; do
 done
 for name in persona-interview playbook-coherence playbook-evaluate \
   playbook-extract playbook-prune; do
-  ! field skill 2 | grep -qxF "$name"
+  field skill 2 | grep -qxF "$name" && exit 1
 done
 python3 - <<'PY'
 import runpy
