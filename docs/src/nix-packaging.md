@@ -63,9 +63,6 @@ The root flake exposes Cognitive-Assistant's own outputs:
 - `lib.mkArtifacts`: takes the root of a prompts repository and returns its SOUL
   and skills.
 - `lib.mkContext`: takes the root of a prompts repository and returns the text each coding agent client receives.
-- `lib.playbookSkills`: directory of skills for creating and improving a playbook.
-  The development shell links the working copies into `.agents/skills/` and
-  `.claude/skills/` so edits are visible immediately.
 - `checks`: repository checks, including `langfuse`, which verifies artifact discovery, the production push guards, prompt-version attribution, Hermes skill attribution, experiment pattern counting with its record lifecycle, and memory observation scoring, plus `docs` and `lint`.
 - `devShells.default`: development tools, with the playbook tools from the locked `playbook` input.
 

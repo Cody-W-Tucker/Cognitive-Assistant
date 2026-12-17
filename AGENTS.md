@@ -24,17 +24,20 @@ renders the alignment spec, reviews shipped skills, and reports stage health.
 ```
 persona/core/         CLI, evidence/situation ledgers, compile prep, alignment rendering,
                       skill review, stage-gated doctor
-.agents/skills/       repository skills: persona-interview, research and experiment
+.agents/skills/       repository skills: persona-interview, research, experiment, and
+                      playbook-* method skills
 persona/profiles/     each profile's prompts, questionnaire and intent
 persona/worker-prompts/  instructions the CLI fills into worker cards
 persona/artifacts.nix  turns a prompts repository into flake outputs
 persona/driver/       workflow driver
-langfuse/             Langfuse client: pushes prompt and skill versions after a merge
+langfuse/             Langfuse client and tooling: pushes prompt/skill versions after a
+                      merge, runs `experiment.py` and `memory.py`, and builds harness
+                      attribution plugins
 docs/                 the manual: persona, reference and decision pages
 harness/              reusable harness integration glue and evaluation hooks
 checks/               checks for this repository
-playbook/             methods and skills for creating and improving a playbook;
-                      read its AGENTS.md before changing it
+playbook/             guidance for creating and improving a playbook (its skills live in
+                      .agents/skills/); read its AGENTS.md before changing it
 ```
 
 The root flake exposes Cognitive-Assistant's outputs and the narrow integration

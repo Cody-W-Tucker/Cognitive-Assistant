@@ -6,7 +6,7 @@ This folder holds the methods and skills for creating and improving a playbook: 
 
 ## What belongs here
 
-- Method skills under `skills/<name>/`, with the references and helper scripts they need.
+- Guidance and conventions for creating and improving a playbook; the method skills (`playbook-*`) live in `../.agents/skills/`, with the references and helper scripts they need.
 - Helpers that take the target project from the working directory and its external inputs. They must not hardcode this repository or `dev-templates` paths.
 
 Do not add product assets here: starter rules or tests, language templates, starter instructions or docs, lesson records, integration records, release notes, product packages, or skills for working in a project. A change to the product belongs in `dev-templates`.

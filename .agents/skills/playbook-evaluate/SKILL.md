@@ -22,11 +22,8 @@ Run `nix run --inputs-from . playbook#playbook-lessons -- window --dir lessons`:
 
 Look for each of these yourself, and keep to this project.
 
-- **Backpass:** if `backpass` is on the path, it is the engine for this whole skill: it reads this project's sessions from every harness, finds what helped, what was ignored and what was missing, and proposes edits to the agent instruction files and skills.
-  Point it at every agent instruction file and skills directory in the project, nested ones included, and run it over the window; `backpass --help` shows how this version takes them.
-- **Tools in this session:** list the MCP servers and tools you have, and use any that search past sessions, memory or traces for this project.
-- **Tracing:** look for a tracing service in the environment, such as `LANGFUSE_HOST` with its keys, or an OpenTelemetry endpoint, and query this project's traces in the window.
-- **Harness history:** where Backpass is missing, read the session stores directly, such as `~/.claude/projects`, OpenCode's storage directory and `~/.codex/sessions`, keeping to sessions in this project's directory.
+- **Langfuse:** use the `langfuse` CLI (`langfuse api traces list`, `langfuse api observations list`, `langfuse api scores list`, `langfuse api help`), a Langfuse MCP server, or the `langfuse` skill to query this project's traces, observations, and scores in the window. Check `LANGFUSE_BASE_URL` (or `LANGFUSE_HOST`) and its keys in the environment.
+- **Tools in this session:** list the MCP servers and tools you have, and use any that search memory or traces for this project.
 - **Git:** read this project's commits, review comments and reverted changes in the window.
 
 Report which sources you found and which you looked for and did not, so a missing source becomes a gap someone can fill.
@@ -42,8 +39,9 @@ Look for:
 - A check that agents keep working around instead of fixing the cause.
 - A diff a person rewrote by hand after the agent finished.
 - A comment or instruction added to stop a mistake from happening again.
+- Low or failing Langfuse scores in the window, and the traces or observations they point to.
 
-Keep a pointer to the trace for each signal while you work; pointers stay in this session and never go into a lesson.
+Keep a pointer to the Langfuse trace ID for each signal while you work; pointers stay in this session and never go into a lesson.
 
 Evaluate is for tacit lessons: what people correct without saying why.
 A one-off incident, such as a leaked secret, is not one; it calls for a deterministic guard, and goes to the playbook through the playbook product's `playbook-report-issue` skill.
@@ -76,8 +74,8 @@ Each lesson goes where the agent will meet it: the agent instruction file neares
 When an integration this project has set up `holds` that kind of judgment, as `nix run --inputs-from . playbook#playbook-integrations -- json` shows, the lesson goes there through the integration's skill instead.
 Carry `when`, `notice` and `do`, in the fewest words that hold them; the origin stays in the record.
 
-With Backpass, shape its proposals by the causes you found, then review them through `backpass apply`, so the person accepts or rejects each edit with its evidence beside it.
-Without it, make the edits yourself and open the change for review by someone other than this session.
+Present each proposed edit beside the Langfuse trace IDs, scores, and commits that support it so the person accepts or rejects each edit with its evidence beside it.
+Make the accepted edits and open the change for review by someone other than this session.
 
 For each lesson the person accepts, write `lessons/<id>.json` with these fields:
 
