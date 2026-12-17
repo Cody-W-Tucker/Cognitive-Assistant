@@ -1,8 +1,9 @@
 # Workspaces and Generated Artifacts
 
 This repository holds the process. The work happens in `$CA_HOME`, and only
-finished artifacts reach a person's private prompts repository, which takes
-this one as a flake input.
+finished artifacts reach a person's public prompts repository (public by
+choice, so it must not hold names or private details), which takes this one
+as a flake input.
 
 | Place | Holds |
 | --- | --- |

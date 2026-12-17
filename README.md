@@ -6,7 +6,7 @@ and improving how agents work. See [STRATEGY.md](STRATEGY.md).
 The generated products live downstream: the playbook product in
 [dev-templates](https://github.com/Cody-W-Tucker/dev-templates), personal
 harness configuration in each person's system configuration, and finished
-persona artifacts in their private prompts repository. This repository
+persona artifacts in their public-by-choice prompts repository. This repository
 consumes `dev-templates` as its `playbook` flake input for its own development,
 forwarding only the narrow integration packages `langfuse` and `project` and
 providing `turn-check` for its own use; the rest of the playbook product stays
@@ -20,7 +20,7 @@ guidance survives the next model; see [persona/STRATEGY.md](persona/STRATEGY.md)
 Ask the agent to start, resume, or replay your persona interview. The
 `persona-interview` skill runs the workflow through completion or a blocker.
 
-Operators: load `persona-interview` from `.agents/skills/` and run it from a private
+Operators: load `persona-interview` from `.agents/skills/` and run it from a public
 prompts repository, which receives everything the interview produces (see
 [Workspaces](docs/src/persona/workspaces.md)). `persona-interview` runs the workflow driver,
 delegates bounded work to subagents, and gates each stage with the CLI doctor.
@@ -37,7 +37,7 @@ spec, reviews shipped skills, and gates process stages. Run
 | --- | --- |
 | The skill that runs the persona interview | `.agents/skills/persona-interview/` |
 | Instructions a persona worker receives | `persona/worker-prompts/` |
-| Compiled persona, persona skills, and personal agent context | the private prompts repository |
+| Compiled persona, persona skills, and personal agent context | the public prompts repository |
 | Methods and skills for creating and improving a playbook | `playbook/` |
 | The playbook product (templates, rules, checks, skills for working in a project) | the [dev-templates](https://github.com/Cody-W-Tucker/dev-templates) repository, consumed here as the `playbook` input |
 | Reusable harness integration glue | `harness/` |

@@ -5,7 +5,7 @@ Persona skills live in two places with different jobs:
 - `.agents/skills/persona-interview/SKILL.md` runs this repository's persona
   loop. It is the only loop skill: workers get their instructions from a card
   (see [Worker cards](#worker-cards)).
-- `skills/<slug>/SKILL.md`, in the private prompts
+- `skills/<slug>/SKILL.md`, in the public prompts
   repository, contains skills delivered for downstream agent use.
 
 The `research` and `experiment` skills live alongside `persona-interview`

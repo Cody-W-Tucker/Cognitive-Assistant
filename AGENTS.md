@@ -6,7 +6,7 @@ Read `docs/AGENTS.md` before editing a page.
 This repository holds the methods and operations for creating, evaluating and
 improving how agents work. It does not hold generated products: the playbook
 product lives in `dev-templates`, personal harness configuration in the system
-configuration, and persona artifacts in a private prompts repository. It
+configuration, and persona artifacts in a public-by-choice prompts repository. It
 consumes `dev-templates` as its `playbook` flake input for its own development,
 forwarding only the narrow integration packages `langfuse` and `project` and
 providing `turn-check` for its own use; the rest of the playbook product stays
@@ -49,7 +49,7 @@ Two profiles are registered: `existential` and `operational`.
 
 Runtime state (the situation ledger) lives under CA home (`$CA_HOME`, default
 `$XDG_DATA_HOME/cognitive-assistant`), never in the repo. `$CA_REPO` points
-the CLI at the person's private prompts repository, where finished artifacts are
+the CLI at the person's public prompts repository, where finished artifacts are
 published, and defaults to the current directory. Nothing compiled for a person is committed here. See `docs/src/persona/workspaces.md`.
 
 ## Verification

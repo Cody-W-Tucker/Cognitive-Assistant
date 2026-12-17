@@ -8,8 +8,8 @@ library=$PWD
 test ! -e "$library/.git"
 git -C ../prompts init -q
 git -C ../prompts add -A
-private=$(cd ../prompts && langfuse-push --list --source prompts --library "$library" | cut -f 1-3 | sort)
-test "$private" = "$(printf '%s\t%s\t%s\n' prompt agents/prompts root \
+prompts_listing=$(cd ../prompts && langfuse-push --list --source prompts --library "$library" | cut -f 1-3 | sort)
+test "$prompts_listing" = "$(printf '%s\t%s\t%s\n' prompt agents/prompts root \
   prompt bots/scout/SOUL bot \
   prompt harness/context/opencode harness prompt harness/intent/machine harness \
   prompt persona/alignment/SOUL persona skill trial-lookup bot skill trial-run persona)"

@@ -11,7 +11,7 @@ repository, which declares its own intents and client prompt lists, and it
 composes each prompt from the repository's intents and these universal ones.
 Langfuse versions every intent, so change one at a time and compare traces by
 its version. The universal intents stay here; a person's intents live in their
-private prompts repository.
+public prompts repository.
 
 `experiment.nix` and `langfuse.nix` are Home Manager modules for evaluation,
 exported as `lib.harness.experiment` and `lib.harness.langfuse`;
