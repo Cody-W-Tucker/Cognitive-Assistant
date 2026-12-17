@@ -15,7 +15,7 @@ downstream.
 ## Persona
 
 Its persona layer preserves the reason behind persona changes so a person's
-guidance survives the next model; see [persona/STRATEGY.md](persona/STRATEGY.md).
+guidance survives the next model; see [STRATEGY.md](STRATEGY.md).
 
 Ask the agent to start, resume, or replay your persona interview. The
 `persona-interview` skill runs the workflow through completion or a blocker.

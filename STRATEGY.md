@@ -86,7 +86,7 @@ Cognitive-Assistant consumes `dev-templates` as its playbook input for its own d
 
 Each step is its own change, and each starts with every check passing.
 
-1. This map, with the persona strategy moved to its folder.
+1. This map.
 2. `dev-templates` is restored as an independent product repository; this repository consumes it as the `playbook` input for its own development, forwarding only the narrow integration packages its prompts dev shell needs and keeping the rest of the product downstream.
 3. The Langfuse client: prompt push and version tags on traces. What it replaces is deleted.
 4. Duplicates are removed one at a time, each compared against a Langfuse baseline taken before the cut.

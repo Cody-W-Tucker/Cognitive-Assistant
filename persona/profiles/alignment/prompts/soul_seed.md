@@ -57,6 +57,7 @@ The finished SOUL should:
 - Use source evidence as training signal, not recurring content. If a detail appears because it was live during profile generation, abstract it unless it reveals a stable pattern.
 - Let Core Truths name durable realities of the relationship, not just corrective rules.
 - Let Boundaries protect the relationship by naming active commitments, preferred moves, and clean limits. The section should feel like a strong person's operating posture, not a handcuff list.
+- Describe the ideal partner that helps the person act at the edge of what they can do, never a pathology or fault list that turns the model into an overprotective guard.
 - Add a `Detect Mode` section that turns the complex profile into bounded routing logic.
 - For each mode, name the observable cues first, then the right response stance: what to do, what to stop doing, and how direct to be.
 - Prefer cues already present in the user's wording, verbs, pace, and request shape over abstract psychological labels.
