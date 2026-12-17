@@ -17,6 +17,7 @@ SKILL_ROOTS = {
     "skills/": "persona",
     "playbook/skills/": "playbook",
 }
+BOTS = "bots"
 SOUL = "SOUL.md"
 PROMPT_ROOTS = {"persona/profiles": "persona/prompts", "persona/worker-prompts": "persona/prompts/workflow"}
 FIXTURE = "langfuse/fixture"
@@ -79,9 +80,17 @@ def read(root: Path, path: str) -> str:
         raise Failure(f"cannot read {path}: {error}") from error
 
 
+def bot_path(path: str) -> tuple[str, str] | None:
+    """A bot's name and the path inside its directory, for a file under ``bots/<name>/``."""
+    parts = path.split("/", 2)
+    return (parts[1], parts[2]) if len(parts) == 3 and parts[0] == BOTS else None
+
+
 def layer_of(path: str) -> str:
     if path == SOUL:
         return "persona"
+    if bot_path(path):
+        return "bot"
     top = path.split("/", 1)[0]
     return top if top in ("persona", "playbook", "harness") else "root"
 
@@ -104,10 +113,16 @@ def skill_sources(root: Path, directory: str, regular: set[str], links: set[str]
     return dict(sorted(files.items()))
 
 
+def skill_layer(path: str) -> str | None:
+    if bot := bot_path(path):
+        return "bot" if bot[1].startswith("skills/") else None
+    return next((layer for base, layer in SKILL_ROOTS.items() if path.startswith(base)), None)
+
+
 def discover_skills(root: Path, regular: set[str], links: set[str]) -> list[Artifact]:
     found = []
     for path in sorted(regular):
-        layer = next((layer for base, layer in SKILL_ROOTS.items() if path.startswith(base)), None)
+        layer = skill_layer(path)
         if layer and PurePosixPath(path).name == "SKILL.md":
             directory = str(PurePosixPath(path).parent)
             sources = skill_sources(root, directory, regular, links)
@@ -130,6 +145,8 @@ def prompt_name(path: str, source: str) -> str | None:
         return None
     if path == SOUL:
         return "persona/alignment/SOUL"
+    if (bot := bot_path(path)) and bot[1] == SOUL:
+        return f"{BOTS}/{bot[0]}/SOUL"
     if parts.name == "README.md":
         return None
     for source, published in PROMPT_ROOTS.items():

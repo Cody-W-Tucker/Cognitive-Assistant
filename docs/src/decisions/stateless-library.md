@@ -47,3 +47,8 @@ The library keeps only universal intents, and each prompts repository keeps
 its own `context.json` and `context/` and composes each client's prompt
 from both. See [Workspaces](../persona/workspaces.md) and [Harness
 configuration](../../../harness/STRATEGY.md).
+
+The prompts repository is now public by choice, so it holds no names or
+private details; the word "private" above is the wording at the time of
+the decision. Specialist bot profiles under `bots/<name>/` also live
+there. See [Workspaces](../persona/workspaces.md).

@@ -6,7 +6,7 @@
 
 `Cognitive-Assistant` holds the methods and operations for creating, evaluating and improving how agents work.
 It teaches an agent how to produce and improve personas, playbooks and agent behavior; it does not own the generated products or a particular harness.
-Those live downstream: the playbook product in `dev-templates`, a person's harness configuration in their system configuration, and finished persona artifacts in their private prompts repository.
+Those live downstream: the playbook product in `dev-templates`, a person's harness configuration in their system configuration, and finished persona artifacts in their public-by-choice prompts repository.
 The methodology must be able to produce results substantially different from its author's preferences.
 
 ### Components
@@ -24,7 +24,7 @@ Where a component strategy and this map disagree, this map wins.
 
 - `dev-templates`: the playbook product anyone can adopt without knowing Cognitive-Assistant exists. Cognitive-Assistant consumes it as its own `playbook` flake input for development: it forwards only `packages.langfuse` and `packages.project`, the narrow integration packages its prompts dev shell needs, and provides `packages.turn-check` for its own use. The rest of the product stays downstream, and projects take the playbook directly from `dev-templates`.
 - The system configuration (NixOS): the person's enabled harnesses, settings, hooks, installed skills and service wiring.
-- The private prompts repository: a person's finished `SOUL.md`, skills and experiment records.
+- The public prompts repository (public by choice, so it holds no names or private details): a person's finished `SOUL.md`, specialist bot profiles under `bots/<name>/`, skills and experiment records.
 
 ### One system of record
 
@@ -42,7 +42,7 @@ A duplicate found in a component is removed, not reconciled.
 ### The library holds no state
 
 This repository is a public, stateless library: it holds the functionality and nothing about the person using it.
-What it produces for a person lives in their own private prompts repository, which takes this one as a flake input: finished SOUL, skills and experiment records.
+What it produces for a person lives in their own public prompts repository, which takes this one as a flake input: finished SOUL, skills and experiment records.
 Interview notes, ledgers and everything built on the way to a finished artifact are runtime state in `$CA_HOME`, outside every repository.
 Traces, memory and session history live in their services.
 

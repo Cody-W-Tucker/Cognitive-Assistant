@@ -9,7 +9,7 @@ runs the workflow through completion or a blocker.
 ## Operator setup
 
 Enter the development shell with `nix develop`. Load `persona-interview` from
-`.agents/skills/`. Run the workflow from a private prompts repository, which
+`.agents/skills/`. Run the workflow from a public prompts repository, which
 receives the finished SOUL and skills; see [Workspaces](workspaces.md). Keep `$CA_HOME` writable; the default
 ledger location is under `$XDG_DATA_HOME/cognitive-assistant`.
 

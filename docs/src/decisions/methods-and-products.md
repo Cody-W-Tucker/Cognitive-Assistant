@@ -37,3 +37,7 @@ from becoming assumptions embedded in the methodology.
 This supersedes the consolidation boundary in the 2026-12-14
 [system map](../../../STRATEGY.md) where `dev-templates` moved into the
 playbook and harness configuration lived here.
+
+The prompts repository is now public by choice, so the "private prompts
+repository" in the table above is the wording at the time of the
+decision. See [Workspaces](../persona/workspaces.md).
