@@ -57,7 +57,8 @@ def main():
         lines = 0
         if not binary:
             with path.open(errors="replace") as stream:
-                for lines, line in enumerate(stream, 1):
+                for line in stream:
+                    lines += 1
                     for ref in re.findall(r"""\]\(([^)]+)\)|`([^`]+)`|(?<![.\w/-])([.\w/-]+\.[\w-]+)""", line):
                         target = unquote(next(filter(bool, ref)).split("#")[0]).strip("<>")
                         for candidate in (target.lstrip("/"), os.path.join(os.path.dirname(name), target)):
