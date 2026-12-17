@@ -4,7 +4,7 @@ These prompts provide repeatable instructions for workflow cards. Every `evidenc
 
 | File | Use | Placeholders |
 |---|---|---|
-| interview.md | Main agent: digest of open situations and suggested next moves; propose a question and roots to the driver | `{notes}`, `{progress}`, `{suggest}`, `{open}`, `{recent}`, `{suggestions}`, `{unseeded}`, `{gaps}` |
+| interview.md | Main agent: digest of open situations and suggested next moves; propose a question and roots to the driver | `{notes}`, `{progress}`, `{suggest}`, `{open}`, `{recent}`, `{suggestions}`, `{unseeded}`, `{gaps}`, `{followups}` |
 | seed.md | Producer: raise situations from unseeded questionnaire categories | `{profile}`, `{seeds}`, `{situations}` |
 | evidence.md | Producer: split an answer into evidence, extend it from other sources, place it in every profile's situations, raise new ones | `{source}`, `{start}`, `{end}`, `{situations}`, `{categories}` |
 | predict.md | Predictor: predict the person's answer for one situation a posed question tests, before seeing it | `{profile}`, `{root}`, `{hypothetical}`, `{question}`, `{situation}`, `{history}` |

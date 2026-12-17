@@ -291,6 +291,7 @@ def interview_question() -> dict[str, Any]:
         suggestions=_suggestion_listing(rows),
         unseeded="\n".join(f"- {name}: {', '.join(_unseeded(name)) or '(none)'}" for name in list_profiles()),
         gaps="\n".join(gaps) or "(none)",
+        followups=str(paths.WORKER_PROMPTS_DIR / "followups.md"),
     )
     return {"kind": "interview", "context": prompt}
 
