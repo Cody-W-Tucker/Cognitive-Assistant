@@ -119,6 +119,22 @@ def skill_layer(path: str) -> str | None:
     return next((layer for base, layer in SKILL_ROOTS.items() if path.startswith(base)), None)
 
 
+def internal_skill(content: str) -> bool:
+    lines = content.splitlines()
+    if not lines or lines[0].removeprefix("\ufeff").strip() != "---":
+        return False
+    for line in lines[1:]:
+        if line.strip() == "---":
+            break
+        if not line or line[0] in " \t":
+            continue
+        key, separator, value = line.partition(":")
+        value = value.split(" #", 1)[0].split("\t#", 1)[0]
+        if separator and key.strip() == "internal" and value.strip().lower() == "true":
+            return True
+    return False
+
+
 def discover_skills(root: Path, regular: set[str], links: set[str]) -> list[Artifact]:
     found = []
     for path in sorted(regular):
@@ -127,6 +143,8 @@ def discover_skills(root: Path, regular: set[str], links: set[str]) -> list[Arti
             directory = str(PurePosixPath(path).parent)
             sources = skill_sources(root, directory, regular, links)
             files = {name: read(root, source) for name, source in sources.items()}
+            if internal_skill(files["SKILL.md"]):
+                continue
             name = PurePosixPath(directory).name
             found.append(Artifact("skill", name, layer, files, tuple(sources.values())))
     return found

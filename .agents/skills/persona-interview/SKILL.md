@@ -1,6 +1,7 @@
 ---
 name: persona-interview
 description: Use when the person asks to start or continue their persona interview, build or resume their persona, or replay or rebuild it on another model.
+internal: true
 ---
 
 ## Conduct one interview

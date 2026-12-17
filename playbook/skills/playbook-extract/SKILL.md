@@ -2,6 +2,7 @@
 name: playbook-extract
 description: Turn the rules this project's agent instruction files and skills state in prose into deterministic checks, so the agent no longer has to read and follow them, then offer what would help other projects back to the playbook. Never in the session that wrote the prose.
 disable-model-invocation: true
+internal: true
 ---
 
 # Extract

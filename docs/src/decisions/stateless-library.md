@@ -48,6 +48,18 @@ its own `context.json` and `context/` and composes each client's prompt
 from both. See [Workspaces](../persona/workspaces.md) and [Harness
 configuration](../../../harness/STRATEGY.md).
 
+2026-12-17 follow-up: the Langfuse catalog holds shared skills. The publisher
+skips a skill whose frontmatter sets `internal: true`, which marks this
+repository's own workflow skills: `persona-interview`, `playbook-coherence`,
+`playbook-evaluate`, `playbook-extract` and `playbook-prune`. `research` and
+`experiment` and the prompts repository's persona skills still publish, so
+their loads link to versions in traces. The playbook product skills now live
+in `dev-templates` and are not published from here; giving them a publisher
+there is a separate decision. The five internal skills still have catalog
+entries from before this boundary; retiring them is a separate step, after
+review, and not done by the publisher. Entries with no active publisher that
+predate this boundary are inventoried separately.
+
 The prompts repository is now public by choice, so it holds no names or
 private details; the word "private" above is the wording at the time of
 the decision. Specialist bot profiles under `bots/<name>/` also live
