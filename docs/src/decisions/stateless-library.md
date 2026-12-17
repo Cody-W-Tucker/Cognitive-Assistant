@@ -55,9 +55,10 @@ repository's own workflow skills: `persona-interview`, `playbook-coherence`,
 `experiment` and the prompts repository's persona skills still publish, so
 their loads link to versions in traces. The playbook product skills now live
 in `dev-templates` and are not published from here; giving them a publisher
-there is a separate decision. The catalog entries left over from before this
-boundary are exactly the five internal skills above; they are retired
-separately, after review, not by the publisher.
+there is a separate decision. The five internal skills still have catalog
+entries from before this boundary; retiring them is a separate step, after
+review, and not done by the publisher. Entries with no active publisher that
+predate this boundary are inventoried separately.
 
 The prompts repository is now public by choice, so it holds no names or
 private details; the word "private" above is the wording at the time of
