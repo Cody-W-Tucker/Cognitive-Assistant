@@ -199,7 +199,6 @@
 
       lib = {
         harness = import ./harness;
-        playbookSkills = ./playbook/skills;
         mkArtifacts = import ./persona/artifacts.nix { inherit (nixpkgs) lib; };
         mkContext = import ./harness/context.nix;
       };
@@ -226,15 +225,6 @@
             shellHook = nixpkgs.lib.optionalString (tools != { }) ''
               export PYTHONPATH="$PWD/persona''${PYTHONPATH:+:$PYTHONPATH}"
               ${tools.playbook-skills}/bin/playbook-skills
-              for skill in playbook/skills/*; do
-                [[ -f "$skill/SKILL.md" ]] || continue
-                for client in .agents .claude; do
-                  link="$client/skills/''${skill##*/}"
-                  if [[ ! -e "$link" || -L "$link" ]]; then
-                    ln -sfnT "../../$skill" "$link"
-                  fi
-                done
-              done
               ${tools.playbook-rules}/bin/playbook-rules init bash javascript nix python
               ${tools.playbook-agents}/bin/playbook-agents init
             '';

@@ -15,7 +15,6 @@ from pathlib import Path, PurePosixPath
 SKILL_ROOTS = {
     ".agents/skills/": "root",
     "skills/": "persona",
-    "playbook/skills/": "playbook",
 }
 BOTS = "bots"
 SOUL = "SOUL.md"

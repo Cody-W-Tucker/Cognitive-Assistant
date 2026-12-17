@@ -1,5 +1,7 @@
 # One interview for every profile
 
+> Superseded in part: the `next` and `next --predict ROOT` commands have been removed; use `ca-workflow plan` instead. See the [CLI reference](../persona/cli-reference.md#next-step).
+
 Decided 2026-12-11. Extends the [interview and situation discovery loop](interview-situation-loop.md).
 
 ## Decision
