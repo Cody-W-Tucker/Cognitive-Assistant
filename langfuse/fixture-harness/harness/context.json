@@ -1,0 +1,9 @@
+{
+  "intents": {
+    "delegation": { "scope": "universal", "goal": "Show a universal intent in the prompts repository." },
+    "machine": { "scope": "personal", "goal": "Show a personal intent beside a universal one." }
+  },
+  "prompts": {
+    "opencode": ["machine", "delegation"]
+  }
+}

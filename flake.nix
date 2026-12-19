@@ -149,6 +149,10 @@
             pkgs.runCommandLocal "langfuse-discovery-check"
               {
                 HARNESS_PROMPTS = builtins.toJSON (import ./harness/context.nix ./langfuse/fixture);
+                HARNESS_PROMPTS_HARNESS = builtins.toJSON (import ./harness/context.nix ./langfuse/fixture-harness);
+                HARNESS_PROMPTS_DIRECT = builtins.toJSON (
+                  import ./harness/context.nix ./langfuse/fixture-harness/harness
+                );
                 nativeBuildInputs = [
                   pkgs.git
                   pkgs.nodejs_24

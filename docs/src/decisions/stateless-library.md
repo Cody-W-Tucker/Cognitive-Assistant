@@ -66,3 +66,8 @@ The prompts repository is now public by choice, so it holds no names or
 private details; the word "private" above is the wording at the time of
 the decision. Specialist bot profiles under `bots/<name>/` also live
 there. See [Workspaces](../persona/workspaces.md).
+
+Context intents have since moved under `harness/` in the prompts
+repository (`harness/context.json` and `harness/context/`), with the
+legacy root layout still supported during the transition. See
+[Workspaces](../persona/workspaces.md).

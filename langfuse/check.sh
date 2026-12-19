@@ -66,6 +66,31 @@ published = {
 }
 assert published == json.loads(os.environ["HARNESS_PROMPTS"]), "Published prompts differ from Home Manager context"
 PY
+cp -r langfuse/fixture-harness ../prompts-harness
+git -C ../prompts-harness init -q
+git -C ../prompts-harness add -A
+prompts_harness_listing=$(cd ../prompts-harness && langfuse-push --list --source prompts | cut -f 1-3 | sort)
+test "$prompts_harness_listing" = "$(printf '%s\t%s\t%s\n' \
+  prompt harness/context/opencode harness \
+  prompt harness/intent/delegation harness \
+  prompt harness/intent/machine harness \
+  prompt hermes/suffix/support-personal-and-business-work hermes)"
+python3 - <<'PY'
+import json
+import os
+import runpy
+from pathlib import Path
+
+module = runpy.run_path("langfuse/push.py")
+published = {
+    a.name.removeprefix("harness/context/"): next(iter(a.files.values()))
+    for a in module["discover"](Path.cwd().parent / "prompts-harness", "prompts")
+    if a.kind == "prompt" and a.layer == "harness" and a.name.startswith("harness/context/")
+}
+expected = json.loads(os.environ["HARNESS_PROMPTS_HARNESS"])
+assert published == expected, "Published harness prompts differ from Home Manager context"
+assert json.loads(os.environ["HARNESS_PROMPTS_DIRECT"]) == expected, "Direct harness context differs from prompts repository root"
+PY
 python3 - <<'PY'
 import json
 import os

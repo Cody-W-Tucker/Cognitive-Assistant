@@ -24,10 +24,11 @@ PROMPT_ROOTS = {
     "persona/profiles": "persona/prompts",
     "persona/worker-prompts": "persona/prompts/workflow",
     "hermes/prefix": "hermes/prefix",
+    "hermes/suffix": "hermes/suffix",
 }
 FIXTURE = "langfuse/fixture"
 HARNESS_CONTEXT = "harness/context"
-CONTEXT = "context.json"
+CONTEXTS = ("harness/context.json", "context.json")
 HARNESS_INTENT = "harness/intent"
 LIBRARY = "library"
 SCOPES = ("universal", "personal", "project")
@@ -210,36 +211,37 @@ def intent_prompts(context: dict, files: dict[str, str], texts: dict[str, str]) 
     ]
 
 
-def composed_prompts(root: Path, regular: set[str]) -> list[Artifact]:
+def composed_prompts(root: Path, regular: set[str], declared: str) -> list[Artifact]:
     """A prompts repository's intents, and each client's prompt composed from them."""
-    context, files, texts = context_intents(root, CONTEXT, regular)
+    context, files, texts = context_intents(root, declared, regular)
     if not isinstance(context.get("prompts"), dict):
-        raise Failure(f"{CONTEXT}: missing or invalid 'prompts': expected an object")
+        raise Failure(f"{declared}: missing or invalid 'prompts': expected an object")
     artifacts = intent_prompts(context, files, texts)
     used: set[str] = set()
     for name, intents in context["prompts"].items():
         if not isinstance(intents, list) or any(not isinstance(item, str) for item in intents):
-            raise Failure(f"{CONTEXT}: {name} has invalid intents: expected a list of intent names")
+            raise Failure(f"{declared}: {name} has invalid intents: expected a list of intent names")
         unknown = sorted(set(intents) - set(texts))
         if unknown:
-            raise Failure(f"{CONTEXT}: {name} uses undeclared intents: {', '.join(unknown)}")
+            raise Failure(f"{declared}: {name} uses undeclared intents: {', '.join(unknown)}")
         used.update(intents)
         text = "".join(f"{texts[intent]}\n" for intent in intents)
-        sources = (CONTEXT, *(files[intent] for intent in intents))
+        sources = (declared, *(files[intent] for intent in intents))
         artifacts.append(
-            Artifact("prompt", f"{HARNESS_CONTEXT}/{name}", "harness", {CONTEXT: text}, sources,
+            Artifact("prompt", f"{HARNESS_CONTEXT}/{name}", "harness", {declared: text}, sources,
                      intents=tuple(f"{HARNESS_INTENT}/{intent}" for intent in intents))
         )
     if unused := sorted(set(texts) - used):
-        raise Failure(f"{CONTEXT}: no prompt uses {', '.join(unused)}")
+        raise Failure(f"{declared}: no prompt uses {', '.join(unused)}")
     return artifacts
 
 
 def discover(root: Path, source: str = LIBRARY) -> list[Artifact]:
     regular, links = tracked_files(root)
     artifacts = discover_skills(root, regular, links)
-    if CONTEXT in regular:
-        artifacts.extend(composed_prompts(root, regular))
+    declared = next((path for path in CONTEXTS if path in regular), None)
+    if declared:
+        artifacts.extend(composed_prompts(root, regular, declared))
     for path in sorted(regular):
         name = prompt_name(path, source)
         if name:
