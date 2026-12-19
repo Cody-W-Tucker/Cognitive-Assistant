@@ -37,7 +37,7 @@ spec, reviews shipped skills, and gates process stages. Run
 | --- | --- |
 | The skill that runs the persona interview | `.agents/skills/persona-interview/` |
 | Instructions a persona worker receives | `persona/worker-prompts/` |
-| Compiled persona, persona skills, specialist bot profiles, and personal agent context | the public-by-choice prompts repository |
+| Compiled persona, persona skills, specialist bot profiles, and agent context intents (universal and personal) | the public-by-choice prompts repository |
 | Methods and skills for creating and improving a playbook | `playbook/` guidance; `playbook-*` skills in `.agents/skills/` |
 | The playbook product (templates, rules, checks, skills for working in a project) | the [dev-templates](https://github.com/Cody-W-Tucker/dev-templates) repository, consumed here as the `playbook` input |
 | Reusable harness integration glue | `harness/` |
