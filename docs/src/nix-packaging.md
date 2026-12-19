@@ -26,7 +26,8 @@ The root flake exposes Cognitive-Assistant's own outputs:
   is the exact, authoritative alias list shared with the one-off NAS backfill,
   so the backfill normalizes stored traces with the same mappings the
   collector applies. Distinct providers and tools stay distinct entries; only
-  a listed alias collapses to its canonical name. A `shell`, `bash` or
+  a listed alias collapses to its canonical name. `bash` and `terminal`
+  spans therefore take the canonical name `shell`. A `shell`, `bash` or
   `terminal` tool span whose command matches a pattern in
   [`harness/pipeline-commands.json`](../../harness/pipeline-commands.json)
   (project `ship`, `status` and `finish`, and No Mistakes pipeline commands)

@@ -1,4 +1,5 @@
 {
+  "shell": ["bash", "terminal"],
   "read": ["readfile", "read_file"],
   "write": ["writefile", "write_file"],
   "skill": ["skill_view", "loadskill", "skill_read"],
