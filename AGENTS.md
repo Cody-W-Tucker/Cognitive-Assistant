@@ -88,9 +88,11 @@ paths. Shared locations (skill store, alignment artifacts, CA home) are in
 process material under `persona/profiles/`, and update the card prompts in
 `persona/worker-prompts/`. See `docs/src/persona/layer-profiles.md`.
 
-## Making changes
+## Playbook
 
-Pick the route before writing any repository file. No explicit direct-to-main authorization means the pull request route, and its worktree is created before the first write.
+Before your first edit in a session, run `nix run --inputs-from . playbook#playbook-agents -- show` and follow its output as part of this file.
+It says how a change is delivered, what the checks expect, where decisions go and how work is reported.
+Do not copy its text here: it comes from the playbook version this project runs, so an update brings the new text with it.
+Where this file says something different about this project, this file wins.
 
-- **Pull request (default):** `project start <branch>` creates a worktree from the latest default branch. Do every edit and commit there, never in the primary checkout, because `project ship` refuses to run in it. Submit the committed branch with `project ship "<what the person asked for>"`, or `project ship --intent-file <path>` when the intent needs a paragraph: the request in the person's words plus the decisions made along the way. No Mistakes owns the review, the checks and the PR; an expired wait is not a failure, so reattach with `project ship` and no arguments. Bring every `ask-user` finding back to the person and share the PR link at `checks-passed`. `project status` prints the PR's head, the commits the pipeline added, and the finish command for that head. Merge it yourself at `checks-passed`, without asking: the person has authorized that for this repository. First read every commit the pipeline added, and wait while an `ask-user` finding is open or the person asked to review. `project finish <PR-number> <full reviewed head SHA>` squash-merges that exact head and fast-forwards the primary checkout; then remove the PR's worktree and branch as it says, once they hold nothing the PR lacks, and ask the person if they do.
-- **Direct to the default branch:** only when the person says so. Run the project's lint before committing, and do not push; the person runs whatever update or deploy comes next.
+For this repository, merge pull requests yourself at `checks-passed` without asking, after reading every commit the pipeline added, unless an `ask-user` finding is open or the person asked to review.
