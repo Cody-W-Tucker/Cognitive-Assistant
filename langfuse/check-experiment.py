@@ -77,6 +77,12 @@ GENERATIONS += [
 GENERATIONS.append(generation("trunc-0", CHANGED + timedelta(hours=3),
                               metadata={"promptVersions": '{"agents/root":2,"harness/intent/harne'}))
 GENERATIONS += [
+    generation("order-meta", CHANGED + timedelta(hours=4, minutes=1), 2),
+    generation("order-meta", CHANGED + timedelta(hours=4), 1),
+    generation("order-prompt", CHANGED + timedelta(hours=4, minutes=1), prompt=("agents/root", 2)),
+    generation("order-prompt", CHANGED + timedelta(hours=4), prompt=("agents/root", 1)),
+]
+GENERATIONS += [
     generation("rec-empty-0", START + timedelta(hours=61, minutes=1), output=tool_only),
     generation("rec-empty-0", START + timedelta(hours=61, minutes=2),
                output=json.dumps([{"role": "assistant", "content": [{"type": "text", "text": "Recovered from empty turn."}]}])),
@@ -115,6 +121,9 @@ assert parse({"promptVersions": '{"agents/root": 2}'}) == {"agents/root": 2}
 assert parse({"promptVersions": '{"agents/root":2,"harness/intent/harne'}) == {}
 assert parse({"promptVersions": '{"agents/root":2'}) == {}
 assert parse({"promptVersions": "not json"}) == {}
+by_trace = module["versions_by_trace"](START)
+assert by_trace["order-meta"] == {"agents/root": 2}, by_trace["order-meta"]
+assert by_trace["order-prompt"] == {"agents/root": 2}, by_trace["order-prompt"]
 
 
 def run(*args, stdin="", session="maker"):

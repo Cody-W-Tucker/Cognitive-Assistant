@@ -142,7 +142,8 @@ def prompt_versions(metadata: Any) -> dict[str, int]:
 
 def versions_by_trace(since: datetime) -> dict[str, dict[str, int]]:
     found: dict[str, dict[str, int]] = {}
-    for row in observations(since, "core,basic,metadata,prompt,trace_context", ("name", "=", GENERATION)):
+    rows = observations(since, "core,basic,metadata,prompt,trace_context", ("name", "=", GENERATION))
+    for row in sorted(rows, key=lambda item: item.get("startTime") or ""):
         versions = prompt_versions(row.get("metadata"))
         name, version = row.get("promptName"), version_number(row.get("promptVersion"))
         if isinstance(name, str) and name and version is not None:
