@@ -68,6 +68,8 @@
             };
             build-system = [ pkgs.python314Packages.hatchling ];
             dependencies = with pkgs.python314Packages; [
+              anthropic
+              openai
               pydantic
               pyyaml
             ];
