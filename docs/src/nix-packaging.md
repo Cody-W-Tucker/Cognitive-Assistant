@@ -22,7 +22,7 @@ The root flake exposes Cognitive-Assistant's own outputs:
   (`langfuse.observation.type == "tool"`), it preserves the original name in
   `langfuse.observation.metadata.raw_tool` when unset, lowercases the name,
   strips a leading `tool:` prefix, and maps each alias in
-  `harness/tool-aliases.json` to the canonical name keying it there. That file
+  [`harness/tool-aliases.json`](../../harness/tool-aliases.json) to the canonical name keying it there. That file
   is the exact, authoritative alias list shared with the one-off NAS backfill,
   so the backfill normalizes stored traces with the same mappings the
   collector applies. Distinct providers and tools stay distinct entries; only
