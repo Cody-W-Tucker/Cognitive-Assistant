@@ -528,6 +528,7 @@ def require_merged(root: Path) -> None:
 
 def require_committed(root: Path, artifacts: list[Artifact]) -> None:
     changed = set(git(root, "diff", "--name-only", "-z", "HEAD").split("\0"))
+    changed |= set(git(root, "ls-files", "--others", "--exclude-standard", "-z").split("\0"))
     dirty = sorted(changed & {path for artifact in artifacts for path in artifact.sources})
     if dirty:
         raise Failure(f"commit these before pushing as production, or use --label dev: {', '.join(dirty)}")

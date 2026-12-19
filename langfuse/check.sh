@@ -94,6 +94,7 @@ PY
 cp -r langfuse/fixture-manifest ../prompts-manifest
 git -C ../prompts-manifest init -q
 git -C ../prompts-manifest add -A
+git -C ../prompts-manifest -c user.name=Test -c user.email=test@example.org commit -qm fixture
 cat > ../harness-manifest.json <<'JSON'
 {
   "intents": {
@@ -127,7 +128,15 @@ Path(inside_path).write_text(Path(manifest_path).read_text())
 inside = module["discover"](Path.cwd().parent / "prompts-manifest", "prompts", inside_path)
 inside_composed = next(artifact for artifact in inside if artifact.name == "harness/context/opencode")
 assert inside_composed.sources == ("harness-manifest.json", "harness/context/machine.md", "harness/context/delegation.md"), inside_composed.sources
+try:
+    module["require_committed"](Path.cwd().parent / "prompts-manifest", inside)
+except module["Failure"] as error:
+    assert "harness-manifest.json" in str(error), error
+else:
+    raise AssertionError("untracked in-repo manifest passed the production gate")
+module["require_committed"](Path.cwd().parent / "prompts-manifest", artifacts)
 Path(inside_path).unlink()
+module["require_committed"](Path.cwd().parent / "prompts-manifest", inside)
 assert all("context.json" not in source for artifact in artifacts for source in artifact.sources)
 assert prompts["harness/intent/delegation"].scope == "universal"
 assert prompts["harness/intent/machine"].scope == "personal"
