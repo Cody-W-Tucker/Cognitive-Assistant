@@ -137,6 +137,19 @@ else:
 module["require_committed"](Path.cwd().parent / "prompts-manifest", artifacts)
 Path(inside_path).unlink()
 module["require_committed"](Path.cwd().parent / "prompts-manifest", inside)
+repo = Path.cwd().parent / "prompts-manifest"
+(repo / ".gitignore").write_text("harness-manifest.json\n")
+Path(inside_path).write_text(Path(manifest_path).read_text())
+try:
+    module["require_committed"](repo, inside)
+except module["Failure"] as error:
+    assert "harness-manifest.json" in str(error), error
+else:
+    raise AssertionError("ignored in-repo manifest passed the production gate")
+module["require_committed"](repo, artifacts)
+Path(inside_path).unlink()
+(repo / ".gitignore").unlink()
+module["require_committed"](repo, inside)
 assert all("context.json" not in source for artifact in artifacts for source in artifact.sources)
 assert prompts["harness/intent/delegation"].scope == "universal"
 assert prompts["harness/intent/machine"].scope == "personal"
