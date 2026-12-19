@@ -1,6 +1,6 @@
 # Playbook methods
 
-Paths here are relative to `playbook/`. The delivery route and verification rules are in the [repository root's AGENTS.md](../AGENTS.md).
+Paths here are relative to `playbook/`. Follow the Playbook section of the [repository root's AGENTS.md](../AGENTS.md) for the delivery route; its Verification section holds the verification rules.
 
 This folder holds the methods for creating and improving a playbook: reading its rules together, evaluating practices, extracting lessons into deterministic checks, pruning prose and docs, designing language templates and building verification. The playbook product itself lives in `dev-templates`: its starter rules, checks, language templates, starter instructions, lessons, integrations, release notes, project tools and skills for working in a project. A project receives that product through its locked `playbook` flake input.
 
