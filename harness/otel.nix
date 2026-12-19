@@ -4,6 +4,10 @@
   authEnvVar ? "LANGFUSE_OTEL_AUTH",
 }:
 { pkgs, ... }:
+let
+  pipeline = builtins.fromJSON (builtins.readFile ./pipeline-commands.json);
+  operation = ''cache["pipeline"]["operation"]'';
+in
 {
   services.opentelemetry-collector = {
     enable = true;
@@ -35,6 +39,32 @@
                 in
                 "set(name, ${builtins.toJSON canonical}) where ${builtins.concatStringsSep " or " matches}"
               ) (builtins.fromJSON (builtins.readFile ./tool-aliases.json));
+            }
+            {
+              context = "span";
+              conditions = [
+                (
+                  ''attributes["langfuse.observation.type"] == "tool" and (''
+                  + builtins.concatStringsSep " or " (map (s: "name == ${builtins.toJSON s}") pipeline.shells)
+                  + ")"
+                )
+              ];
+              statements = [
+                ''set(cache["input"], attributes["langfuse.observation.input"])''
+                ''set(cache["input"], attributes["gen_ai.tool.call.arguments"]) where cache["input"] == nil''
+                ''set(cache["args"], ParseJSON(cache["input"])) where IsString(cache["input"])''
+              ]
+              ++ map (
+                pattern:
+                ''set(cache["pipeline"], ExtractPatterns(cache["args"]["command"], ${
+                  builtins.toJSON (pipeline.prefix + pattern)
+                })) where IsString(cache["args"]["command"]) and ${operation} == nil''
+              ) pipeline.commands
+              ++ [
+                ''set(attributes["langfuse.observation.metadata.operation"], ${operation}) where ${operation} != nil''
+                ''set(attributes["langfuse.observation.metadata.category"], "pipeline") where ${operation} != nil''
+                ''set(name, "no_mistakes") where ${operation} != nil''
+              ];
             }
           ];
         };

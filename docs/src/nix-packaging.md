@@ -26,7 +26,17 @@ The root flake exposes Cognitive-Assistant's own outputs:
   is the exact, authoritative alias list shared with the one-off NAS backfill,
   so the backfill normalizes stored traces with the same mappings the
   collector applies. Distinct providers and tools stay distinct entries; only
-  a listed alias collapses to its canonical name.
+  a listed alias collapses to its canonical name. A `shell`, `bash` or
+  `terminal` tool span whose command matches a pattern in
+  [`harness/pipeline-commands.json`](../../harness/pipeline-commands.json)
+  (project `ship`, `status` and `finish`, and No Mistakes pipeline commands)
+  instead takes the name `no_mistakes`. Its
+  `langfuse.observation.metadata.operation` holds the matched operation, and
+  its `langfuse.observation.metadata.category` is `pipeline`. The original
+  shell name stays in `raw_tool`, and the span duration is unchanged, so a
+  pipeline wait no longer reads as ordinary shell latency. That file is the
+  exact, authoritative command list shared with the one-off NAS backfill, so
+  stored traces gain the same name and metadata.
 
 - `packages.ca` and `packages.default`: the `ca` CLI.
 - `packages.ca-workflow`: the PsychoScript workflow driver, with Node and a
