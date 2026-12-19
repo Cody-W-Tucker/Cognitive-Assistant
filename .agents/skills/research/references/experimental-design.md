@@ -33,7 +33,11 @@ use a frozen Langfuse replay dataset with four anti-noise guardrails:
    for a missing arm, and apply this same reduction and pairing rule to every
    comparison below. The noise floor is the mean absolute per-task paired
    difference `base-repeat` minus `base` over the tasks paired in that
-   comparison.
+   comparison. Call a comparison paired-complete when every task in its
+   split is scored in both arms. If `base` and `base-repeat` pair on no
+   task, no noise floor is established and the search stops. A gain from a
+   comparison that is not paired-complete never promotes or confirms a
+   candidate, however large it is on the paired subset.
 3. **Search with hard gates and deterministic trajectory facts.** Propose
    candidate edits from `search` failure traces only. Enforce, before
    aggregate scores, only hard gates that are deterministic trajectory facts
@@ -42,11 +46,12 @@ use a frozen Langfuse replay dataset with four anti-noise guardrails:
    [validate it](evaluator-validation.md)); reject any candidate that fails
    one, set an explicit iteration and spend cap, and promote a candidate only
    if it passes every hard gate and its mean per-task paired gain over `base`
-   on `search` exceeds the noise floor.
+   on `search`, from a paired-complete comparison, exceeds the noise floor.
 4. **Confirm once on `held_out` and release by human review.** Score `base`
    against the final winner once on `held_out`. Confirm the winner only if it
    passes every hard gate on `held_out` and its mean per-task paired gain over
-   `base` there clears the same noise floor. If it does not, discard the
+   `base` there, from a paired-complete comparison, exceeds the same noise
+   floor. If it does not, discard the
    winner and stop: do not tune further on `held_out` or rerun it to seek
    confirmation. Hand a confirmed patch and its `held_out` result to a human
    for release through the `prompts` repository workflow so Langfuse tracks
