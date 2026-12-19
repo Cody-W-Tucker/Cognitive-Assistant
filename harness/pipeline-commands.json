@@ -1,0 +1,8 @@
+{
+  "shells": ["shell", "bash", "terminal"],
+  "prefix": "^\\s*(?:cd\\s+(?:\"[^\"\\n]+\"|'[^'\\n]+'|[^\\s;&|]+)\\s*&&\\s*)?(?:rtk\\s+)?",
+  "commands": [
+    "(?:project|nix\\s+run\\s+(?:--inputs-from\\s+\\S+\\s+)?(?:playbook|\\.)#project\\s+--)\\s+(?P<operation>ship|status|finish)\\b(?:\\s|$|[|;&])",
+    "(?:no-mistakes|nix\\s+run\\s+(?:--inputs-from\\s+\\S+\\s+)?(?:playbook|\\.)#no-mistakes\\s+--)\\s+(?:axi\\s+)?(?P<operation>abort|answer|attach|handoff|logs|rerun|respond|retry|rounds|run|runs|stats|status|sync)\\b(?:\\s|$|[|;&])"
+  ]
+}
