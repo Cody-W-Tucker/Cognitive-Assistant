@@ -1,92 +1,58 @@
 # Agent Guidelines for Cognitive-Assistant
 
-The documentation is one book in `docs/src/`, with its pages listed in `docs/src/SUMMARY.md`.
-Read `docs/AGENTS.md` before editing a page.
-
 This repository holds the methods and operations for creating, evaluating and
-improving how agents work. It does not hold generated products: the playbook
-product lives in `dev-templates`, personal harness configuration in the system
-configuration, and persona artifacts in a public-by-choice prompts repository. It
-consumes `dev-templates` as its `playbook` flake input for its own development,
-forwarding only the narrow integration packages `langfuse` and `project` and
-providing `turn-check` for its own use; the rest of the playbook product stays
-downstream.
+improving how agents work; generated products live downstream (see
+[README](README.md) and [STRATEGY.md](STRATEGY.md)). The documentation is one
+book in `docs/src/` ([SUMMARY](docs/src/SUMMARY.md)); read `docs/AGENTS.md`
+before editing a page. `playbook/AGENTS.md` covers changes under `playbook/`.
 
-## Layout
+## Commands
 
-The repo runs inside an agent harness and never becomes one (see `STRATEGY.md`).
-The `persona-interview` skill runs the PsychoScript workflow driver and delegates
-bounded work to subagents, whose instructions come from `python -m core card <id>`;
-`doctor` gates each stage. The Python CLI makes no model calls. It keeps
-evidence and situation ledgers, prepares and synthesizes ensemble compile runs,
-renders the alignment spec, reviews shipped skills, and reports stage health.
+- Enter the development shell with `nix develop`; run Cognitive-Assistant tools
+  with `nix run .#<tool>` and playbook tools with
+  `nix run --inputs-from . playbook#<tool>`.
+- In the shell, record evidence with `python -m core evidence add`, link it from
+  situations with `python -m core situation add`, and print a worker prompt with
+  `python -m core card <id>`.
+- Run the persona workflow from the prompts repository, or set `CA_REPO` to it.
 
-```
-persona/core/         CLI, evidence/situation ledgers, compile prep, alignment rendering,
-                      skill review, stage-gated doctor
-.agents/skills/       repository skills: persona-interview, research, experiment, and
-                      playbook-* method skills
-persona/profiles/     each profile's prompts, questionnaire and intent
-persona/worker-prompts/  instructions the CLI fills into worker cards
-persona/artifacts.nix  turns a prompts repository into flake outputs
-persona/driver/       workflow driver
-langfuse/             Langfuse client and tooling: pushes prompt/skill versions after a
-                      merge, runs `experiment.py` and `memory.py`, and builds harness
-                      attribution plugins
-docs/                 the manual: persona, reference and decision pages
-harness/              reusable harness integration glue and evaluation hooks
-checks/               checks for this repository
-playbook/             guidance for creating and improving a playbook (its skills live in
-                      .agents/skills/); read its AGENTS.md before changing it
-```
+## Invariants
 
-The root flake exposes Cognitive-Assistant's outputs and the narrow integration
-packages it needs from `dev-templates`. The `playbook` input supplies the
-playbook tools used for this repository's own development; run them as
-`nix run --inputs-from . playbook#<tool>`, and run Cognitive-Assistant's own
-tools as `nix run .#<tool>`. Keep the three integration points explicit (`langfuse`
-and `project` forwarded from `dev-templates`, and `turn-check` provided for this
-repository's own use) and do not add other product re-exports.
+- The repository runs inside an agent harness and never becomes one. The Python
+  CLI is stdlib-only and makes no model calls. It reads no harness sessions;
+  skills tell agents to search sessions and notes through whatever their
+  harness provides, name capabilities rather than harness tools, and get no
+  harness special treatment.
+- The playbook product lives in `dev-templates`. This flake forwards only
+  `packages.langfuse` and `packages.project` from its `playbook` input and
+  provides `packages.turn-check` for its own use; do not add other product
+  re-exports.
+- Runtime state (the situation ledger) lives under `$CA_HOME` (default
+  `$XDG_DATA_HOME/cognitive-assistant`), never in this repository. Nothing
+  compiled for a person is committed here. `$CA_REPO` points the CLI at the
+  person's public prompts repository, where finished artifacts are published,
+  and defaults to the current directory. See
+  [Workspaces](docs/src/persona/workspaces.md).
+- Registered profiles are `existential` and `operational`. Each is declared in
+  `persona/core/config.py` by name and paths, with shared locations in
+  `persona/core/paths.py`; see
+  [Profiles](docs/src/persona/layer-profiles.md).
 
-Two profiles are registered: `existential` and `operational`.
+## Code Style
 
-Runtime state (the situation ledger) lives under CA home (`$CA_HOME`, default
-`$XDG_DATA_HOME/cognitive-assistant`), never in the repo. `$CA_REPO` points
-the CLI at the person's public prompts repository, where finished artifacts are
-published, and defaults to the current directory. Nothing compiled for a person is committed here. See `docs/src/persona/workspaces.md`.
+Use absolute imports ordered standard library, third-party, then local; type
+hints for function parameters and return values; snake_case for
+functions/variables, PascalCase for classes, UPPER_CASE for constants.
 
 ## Verification
 
 The turn check evaluates the flake when a turn ends, and the No Mistakes lint
-runs `nix flake check` (`playbook-lint`, the ASCII check, Ruff and
-ShellCheck); do not run them yourself to check your work. Drive the affected
+runs `nix flake check` (`playbook-lint`, the ASCII check, Ruff and ShellCheck);
+do not run them yourself to check your work. Drive the affected
 [workflow scenarios](docs/src/persona/getting-started.md#verification) independently.
 Report what was driven and what could not be verified. Do not load or approve `.envrc`.
 Keep project decisions in `docs/src/decisions/` and operator contracts in the
 corresponding `docs/src/` page.
-
-## Code Style
-
-**Imports:** Standard library -> third-party -> local. Use absolute imports.
-
-**Type hints:** Required for function parameters and return values.
-
-**Naming:** snake_case for functions/variables, PascalCase for classes,
-UPPER_CASE for constants.
-
-**Dependencies:** the CLI is stdlib-only Python; keep it that way.
-
-**Sessions and context:** the repo reads no harness sessions. Skills tell the
-harness agent to search sessions and notes with whatever its harness provides;
-In the root development shell, evidence is recorded with `python -m core evidence add` and linked from
-situations with `python -m core situation add`. No harness gets special
-treatment: skills name capabilities, never one harness's tools.
-
-**Profiles:** each profile is declared once in `persona/core/config.py` by name and
-paths. Shared locations (skill store, alignment artifacts, CA home) are in
-`persona/core/paths.py`. To add a profile, declare and register it there, add its
-process material under `persona/profiles/`, and update the card prompts in
-`persona/worker-prompts/`. See `docs/src/persona/layer-profiles.md`.
 
 ## Playbook
 
