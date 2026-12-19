@@ -31,10 +31,12 @@ def conversation(session, at, reply):
     return [turn(session, 0, at, "Fix it."), turn(session, 1, at + timedelta(minutes=5), reply)]
 
 
-def generation(trace, at, version=None, output=None):
-    row = {"traceId": trace, "startTime": at.isoformat(), "metadata": {}}
+def generation(trace, at, version=None, output=None, metadata=None, prompt=None):
+    row = {"traceId": trace, "startTime": at.isoformat(), "metadata": dict(metadata or {})}
     if version is not None:
         row["metadata"]["promptVersions.agents/root"] = version
+    if prompt is not None:
+        row["promptName"], row["promptVersion"] = prompt
     if output is not None:
         row["output"] = output
     return row
@@ -58,9 +60,22 @@ pi_turns = [
     pi_turn("pi-nm", 0, START + timedelta(hours=65), "Auto review.", "Automated finding.", "/home/codyt/.no-mistakes/worktrees/abc/01"),
     pi_turn("pi-nm", 1, START + timedelta(hours=65, minutes=5), "Pi follow-up.", "Done.", "/home/codyt/.no-mistakes/worktrees/abc/01"),
 ]
-TURNS = [row for group in (*before, *late, *after) for row in group] + recovered_turns
+truncated = [conversation("trunc", CHANGED + timedelta(hours=3), "Next, the docs.")]
+TURNS = [row for group in (*before, *late, *after, *truncated) for row in group] + recovered_turns
 GENERATIONS = [generation(group[0]["traceId"], CHANGED + timedelta(hours=1), 1) for group in late]
-GENERATIONS += [generation(group[0]["traceId"], CHANGED + timedelta(hours=2), 2) for group in after]
+GENERATIONS += [
+    generation(
+        group[0]["traceId"],
+        CHANGED + timedelta(hours=2, minutes=index),
+        version=2 if index % 4 == 0 else None,
+        metadata={"promptVersions": {"agents/root": 2}} if index % 4 == 1 else
+                  {"promptVersions": json.dumps({"agents/root": 2})} if index % 4 == 2 else None,
+        prompt=("agents/root", 2) if index % 4 == 3 else None,
+    )
+    for index, group in enumerate(after)
+]
+GENERATIONS.append(generation("trunc-0", CHANGED + timedelta(hours=3),
+                              metadata={"promptVersions": '{"agents/root":2,"harness/intent/harne'}))
 GENERATIONS += [
     generation("rec-empty-0", START + timedelta(hours=61, minutes=1), output=tool_only),
     generation("rec-empty-0", START + timedelta(hours=61, minutes=2),
@@ -73,7 +88,11 @@ GENERATIONS += [
 ]
 
 
+QUERIES = []
+
+
 def fetch(query):
+    QUERIES.append(dict(query))
     filters = json.loads(query["filter"])
     name = filters[0]["value"]
     rows = {"opencode.turn": TURNS, "opencode.generation": GENERATIONS, "Conversational Turn": pi_turns}.get(name, [])
@@ -89,6 +108,13 @@ def fetch(query):
 
 module = runpy.run_path(sys.argv[1])
 module["main"].__globals__["fetch"] = fetch
+parse = module["prompt_versions"]
+assert parse({"promptVersions.agents/root": "3", "promptVersions.other": 0}) == {"agents/root": 3, "other": 0}
+assert parse({"promptVersions": {"agents/root": 2}}) == {"agents/root": 2}
+assert parse({"promptVersions": '{"agents/root": 2}'}) == {"agents/root": 2}
+assert parse({"promptVersions": '{"agents/root":2,"harness/intent/harne'}) == {}
+assert parse({"promptVersions": '{"agents/root":2'}) == {}
+assert parse({"promptVersions": "not json"}) == {}
 
 
 def run(*args, stdin="", session="maker"):
@@ -107,13 +133,15 @@ record = {"id": "merge-approvals", "noticed": "n", "cause": "c", "change": "c", 
 with tempfile.TemporaryDirectory() as repository:
     os.environ["CA_REPO"] = repository
     status, text = run("look", "--reply", r"^merge it\.$", "--days", "11", "--sample", "1")
-    assert status == 0 and "35 of 129 exchanges" in text and "Ready to merge?" in text and "hidden" not in text, text
+    assert status == 0 and "35 of 130 exchanges" in text and "Ready to merge?" in text and "hidden" not in text, text
+    assert all(query.get("expandMetadata") == "promptVersions" for query in QUERIES
+               if "metadata" in query.get("fields", "").split(",")), QUERIES
     status, text = run("look", "--answer", r"Recovered from (empty|tool-call) turn\.", "--days", "11", "--sample", "5")
-    assert status == 0 and "2 of 129 exchanges" in text and "Recovered from empty turn." in text and "Recovered from tool-call turn." in text, text
+    assert status == 0 and "2 of 130 exchanges" in text and "Recovered from empty turn." in text and "Recovered from tool-call turn." in text, text
     status, text = run("look", "--reply", r"^Still there\?$", "--days", "11", "--sample", "5")
-    assert status == 0 and "1 of 129 exchanges" in text, text
+    assert status == 0 and "1 of 130 exchanges" in text, text
     status, text = run("look", "--reply", r"^Pi follow-up\.$", "--days", "11", "--sample", "5")
-    assert status == 0 and "1 of 129 exchanges" in text and "Pi merged list." in text and "Automated finding." not in text, text
+    assert status == 0 and "1 of 130 exchanges" in text and "Pi merged list." in text and "Automated finding." not in text, text
     status, text = run("look", "--reply", r"^Pi follow-up\.$", "--project", "/tmp/demo-project", "--days", "11", "--sample", "5")
     assert status == 0 and "1 of 1 exchanges" in text and "Pi merged list." in text, text
     status, text = run("start", "-", stdin=json.dumps(record))
