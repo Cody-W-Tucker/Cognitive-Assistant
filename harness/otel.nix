@@ -27,12 +27,13 @@
                 ''set(attributes["langfuse.observation.metadata.raw_tool"], name) where attributes["langfuse.observation.metadata.raw_tool"] == nil''
                 ''set(name, ConvertCase(name, "lower"))''
                 ''replace_pattern(name, "^tool:\\s*", "")''
-              ] ++ pkgs.lib.mapAttrsToList (
+              ]
+              ++ pkgs.lib.mapAttrsToList (
                 canonical: aliases:
                 let
                   matches = map (alias: "name == ${builtins.toJSON alias}") aliases;
                 in
-                ''set(name, ${builtins.toJSON canonical}) where ${builtins.concatStringsSep " or " matches}''
+                "set(name, ${builtins.toJSON canonical}) where ${builtins.concatStringsSep " or " matches}"
               ) (builtins.fromJSON (builtins.readFile ./tool-aliases.json));
             }
           ];
