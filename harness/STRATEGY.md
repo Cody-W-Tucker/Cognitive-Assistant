@@ -15,7 +15,8 @@ public prompts repository.
 
 `experiment.nix` and `langfuse.nix` are Home Manager modules for evaluation,
 exported as `lib.harness.experiment` and `lib.harness.langfuse`;
-`lib.mkContext` exposes `context.nix`.
+`otel.nix` is the NixOS `lib.harness.otel` module (see Nix Packaging in the
+manual); `lib.mkContext` exposes `context.nix`.
 `experiment` takes the prompts repository path for experiment records and
 installs the `experiment` command. It counts patterns in Langfuse and records
 before-and-after changes. The [experiment](../.agents/skills/experiment/SKILL.md)
