@@ -6,10 +6,11 @@ secrets, service addresses, or personal client preferences; those stay in the
 host's system configuration.
 
 `context.nix` is `lib.mkContext`: pass it the root of a prompts repository,
-which declares its intents in `context.json` (each with one file in
-`context/`) and its client prompt lists, and it composes each prompt from
-those intents. Langfuse versions every intent, so change one at a time and
-compare traces by its version. All context intents (both universal and personal) live in the downstream prompts repository, keeping this library stateless.
+which declares its intents in `harness/context.json` (each with one file in
+`harness/context/`), or the legacy root `context.json` and `context/`, and its
+client prompt lists, and it composes each prompt from those intents. Langfuse
+versions every intent, so change one at a time and compare traces by its
+version. All context intents (both universal and personal) live in the downstream prompts repository, keeping this library stateless.
 
 `experiment.nix` and `langfuse.nix` are Home Manager modules for evaluation,
 exported as `lib.harness.experiment` and `lib.harness.langfuse`;
