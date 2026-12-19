@@ -16,7 +16,9 @@ The root flake exposes Cognitive-Assistant's own outputs:
   `opentelemetry-collector-contrib`. It receives OTLP HTTP traces at
   `/api/public/otel/v1/traces` and forwards them to
   `<endpoint>/api/public/otel/v1/traces` with a `Basic` authorization header
-  read from that environment variable. For tool spans
+  read from that environment variable. It disables the collector's internal
+  metrics (`service.telemetry.metrics.level = "none"`), so it binds no
+  internal telemetry port. For tool spans
   (`langfuse.observation.type == "tool"`), it preserves the original name in
   `langfuse.observation.metadata.raw_tool` when unset, lowercases the name,
   strips a leading `tool:` prefix, and maps `skill_view`, `loadskill` and
