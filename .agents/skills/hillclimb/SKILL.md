@@ -1,28 +1,24 @@
 ---
 name: hillclimb
-description: Use when optimizing a prompt, skill, or harness instruction offline against a frozen replay benchmark with held-out validation, hard trajectory gates, and a spend cap before releasing a winning patch.
+description: Use when optimizing a prompt, skill, or harness instruction offline against a frozen Langfuse replay dataset with held-out validation, a noise-floor check, hard trajectory gates, and human patch release before shipping.
 ---
 
 # Hillclimb
 
-Run offline counterfactual optimization with `auto-hillclimb` when a prompt, skill, or instruction change can be replayed against a frozen benchmark before shipping.
+Run an offline counterfactual proving-ground loop when a prompt, skill, or instruction change can be replayed against a frozen Langfuse dataset before shipping.
 
 ## When to use `hillclimb` vs `experiment`
 
 | Tool | Role | When to use |
 | --- | --- | --- |
-| `hillclimb` (`auto-hillclimb`) | Offline counterfactual proving ground | You have replayable cases and want to search over candidate prompt or skill patches under a frozen split, noise floor, trajectory gates, and spend cap. |
+| `hillclimb` | Offline counterfactual proving ground | You have replayable cases in Langfuse and want to search over candidate prompt or skill patches under a frozen split, noise floor, trajectory gates, and budget cap. |
 | `experiment` | Live observational before/after in Langfuse | The behavior depends on real day-to-day sessions and must be measured after shipping. |
 
-Langfuse remains the single system of record for live traces, prompt versions, and post-release measurement. `auto-hillclimb` is an optional offline runner and does not replace Langfuse.
+Langfuse is the single system of record for traces, datasets, prompt versions, and post-release measurement.
 
-`benchmark: env_spec` is excluded from the Nix package because its `verifiers` dependency is unpackaged there, so it refuses on first use. Prefer harness targets judged by a deterministic `code_check`, or by Langfuse judging, instead.
+## Anti-noise guardrails
 
-## Proving-ground discipline
-
-1. **Confine live targets before searching.** On Linux, and anywhere without `sandbox-exec`, `sandbox: auto` (the default) and `sandbox: none` run a live hermes, pi, or openclaw child unconfined with the user's rights: it can read and write anywhere and reach any network, with nothing printed to say so. Never start a live climb that way. Use a container target where the target provides one (hermes: `runs_in: container`), or declare `sandbox: seatbelt` so each run fails instead of running unconfined. Offline replay and fake benchmarks spawn no live agent and are not affected.
-2. **Freeze the split before searching.** Separate `search` cases from `held_out` cases and do not tune on `held_out`.
-3. **Read the noise floor first.** Compare `base` against `base-repeat` so candidate gains are judged against run-to-run variance, not single-run noise.
-4. **Enforce hard trajectory gates.** Reject candidates that regress required invariants, tool constraints, or safety checks regardless of aggregate score.
-5. **Cap spend.** Set an explicit budget cap before starting a climb and stop when it is reached.
-6. **Release by human review.** Inspect the winning patch and its `held_out` result, then release approved prompt or skill changes through the normal `prompts` repository workflow so Langfuse tracks the new version.
+1. **Freeze the `search`/`held_out` split from Langfuse.** Build the replay dataset from Langfuse traces and freeze the partition between `search` cases and `held_out` cases before editing any prompt or skill. Never tune on `held_out`.
+2. **Read the noise floor first (`base` vs `base-repeat`).** Run the unmodified baseline twice on the `search` split and compare `base` against `base-repeat`. Treat run-to-run variance as the noise floor and reject candidate gains that do not clear it.
+3. **Enforce hard gates and deterministic trajectory facts.** Check deterministic trajectory facts (tool calls, invariants, constraints, safety checks, or code checks) as hard gates first. Reject any candidate that regresses a hard gate regardless of aggregate score.
+4. **Run a single `held_out` check and release by human review.** Cap iterations and spend before searching. Once a candidate wins on `search`, evaluate it once on `held_out`, present the diff and `held_out` result for human review, and release approved changes through the normal `prompts` repository workflow so Langfuse tracks the new version.

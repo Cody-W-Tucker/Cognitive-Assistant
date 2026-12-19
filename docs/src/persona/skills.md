@@ -10,7 +10,7 @@ Persona skills live in two places with different jobs:
   A specialist bot keeps its own skills under
   `bots/<name>/skills/<slug>/SKILL.md`; see [Workspaces](workspaces.md).
 
-The `research`, `experiment` and `hillclimb` skills live alongside `persona-interview`
+The `research` and `experiment` skills live alongside `persona-interview`
 in this repository's `.agents/skills/`. For the command and tracing modules,
 see [Harness integration](../../../harness/STRATEGY.md).
 

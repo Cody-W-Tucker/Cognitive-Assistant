@@ -43,12 +43,6 @@ The root flake exposes Cognitive-Assistant's own outputs:
 - `packages.ca-workflow`: the PsychoScript workflow driver, with Node and a
   Python worker packaged together. Run from the prompts repository, or use
   `CA_REPO` to pick the one receiving artifacts.
-- `packages.auto-hillclimb`: the pinned upstream `auto-hillclimb` offline
-  proving-ground runner, also in `devShells.default`. It ships the `anthropic`
-  and `openai` SDKs, so live judge and live `rlm` targets can start. The
-  `env_spec` benchmark refuses on first use. Its `verifiers` dependency is
-  not packaged here. The `hillclimb` skill in `.agents/skills/hillclimb/`
-  covers offline replay use.
 - `packages.turn-check`: the harness turn check, provided for this repository's own use.
 - `packages.langfuse` and `packages.project`: forwarded from the `playbook` input for integration, including the prompts repository development shell.
 - `packages.langfuse-push`: pushes tracked prompts and skills to Langfuse as new versions (`--list` is offline, `--dry-run` is read-only, `--label dev` is for local experiments). A skill whose frontmatter sets `internal: true` is not published: this repository's own workflow skills carry that marker, and their history lives in git. A prompts repository passes `--source NAME`, which names its root instructions `agents/NAME` and keeps its entries in the version cache separate from the library's. In a prompts repository, each `bots/<name>/SOUL.md` publishes as the prompt `bots/<name>/SOUL` and each `bots/<name>/skills/<slug>/SKILL.md` publishes as a bot-layer skill under its slug, so bot skill loads link to the published versions; a slug that duplicates another published skill name fails the push.
