@@ -236,12 +236,84 @@ def composed_prompts(root: Path, regular: set[str], declared: str) -> list[Artif
     return artifacts
 
 
-def discover(root: Path, source: str = LIBRARY) -> list[Artifact]:
+def read_harness_manifest(path: str) -> dict:
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise Failure(f"cannot read harness manifest {path}: {error}") from error
+    try:
+        manifest = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise Failure(f"{path}: invalid JSON: {error}") from error
+    if not isinstance(manifest, dict):
+        raise Failure(f"{path}: expected an object")
+    return manifest
+
+
+def validate_harness_manifest(manifest: dict, path: str) -> tuple[dict, dict, dict]:
+    intents = manifest.get("intents")
+    if not isinstance(intents, dict):
+        raise Failure(f"{path}: missing or invalid 'intents': expected an object")
+    for name, intent in intents.items():
+        if not isinstance(intent, dict) or intent.get("scope") not in SCOPES:
+            scope = intent.get("scope") if isinstance(intent, dict) else intent
+            raise Failure(f"{path}: {name} has scope {scope}; use {', '.join(SCOPES)}")
+    prompts = manifest.get("prompts")
+    if not isinstance(prompts, dict):
+        raise Failure(f"{path}: missing or invalid 'prompts': expected an object")
+    composed = manifest.get("composed")
+    if not isinstance(composed, dict):
+        raise Failure(f"{path}: missing or invalid 'composed': expected an object")
+    return intents, prompts, composed
+
+
+def manifest_prompts(root: Path, regular: set[str], path: str) -> list[Artifact]:
+    intents, prompts, composed = validate_harness_manifest(read_harness_manifest(path), path)
+    try:
+        manifest_source = Path(path).resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        manifest_source = path
+    files, texts = {}, {}
+    for name in intents:
+        source = f"{HARNESS_CONTEXT}/{name}.md"
+        if source not in regular:
+            raise Failure(f"missing tracked harness context: {source}")
+        files[name] = source
+        texts[name] = read(root, source)
+    artifacts = intent_prompts({"intents": intents}, files, texts)
+    if missing := sorted(set(prompts) - set(composed)):
+        raise Failure(f"{path}: composed is missing prompts: {', '.join(missing)}")
+    if extra := sorted(set(composed) - set(prompts)):
+        raise Failure(f"{path}: composed has unknown prompts: {', '.join(extra)}")
+    used: set[str] = set()
+    for name, names in prompts.items():
+        if not isinstance(names, list) or any(not isinstance(item, str) for item in names):
+            raise Failure(f"{path}: {name} has invalid intents: expected a list of intent names")
+        unknown = sorted(set(names) - set(texts))
+        if unknown:
+            raise Failure(f"{path}: {name} uses undeclared intents: {', '.join(unknown)}")
+        if not isinstance(composed[name], str):
+            raise Failure(f"{path}: composed {name} must be a string")
+        used.update(names)
+        artifacts.append(
+            Artifact("prompt", f"{HARNESS_CONTEXT}/{name}", "harness", {manifest_source: composed[name]},
+                     (manifest_source, *(files[intent] for intent in names)),
+                     intents=tuple(f"{HARNESS_INTENT}/{intent}" for intent in names))
+        )
+    if unused := sorted(set(texts) - used):
+        raise Failure(f"{path}: no prompt uses {', '.join(unused)}")
+    return artifacts
+
+
+def discover(root: Path, source: str = LIBRARY, harness_manifest: str | None = None) -> list[Artifact]:
     regular, links = tracked_files(root)
     artifacts = discover_skills(root, regular, links)
-    declared = next((path for path in CONTEXTS if path in regular), None)
-    if declared:
-        artifacts.extend(composed_prompts(root, regular, declared))
+    if harness_manifest is not None:
+        artifacts.extend(manifest_prompts(root, regular, harness_manifest))
+    else:
+        declared = next((path for path in CONTEXTS if path in regular), None)
+        if declared:
+            artifacts.extend(composed_prompts(root, regular, declared))
     for path in sorted(regular):
         name = prompt_name(path, source)
         if name:
@@ -455,8 +527,19 @@ def require_merged(root: Path) -> None:
 
 
 def require_committed(root: Path, artifacts: list[Artifact]) -> None:
+    sources = {path for artifact in artifacts for path in artifact.sources}
     changed = set(git(root, "diff", "--name-only", "-z", "HEAD").split("\0"))
-    dirty = sorted(changed & {path for artifact in artifacts for path in artifact.sources})
+    changed |= set(git(root, "ls-files", "--others", "--exclude-standard", "-z").split("\0"))
+    candidates = sorted(
+        path for path in sources if not Path(path).is_absolute() and ".." not in Path(path).parts
+    )
+    if candidates:
+        ignored = git(
+            root, "ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--",
+            *(f":(literal){path}" for path in candidates),
+        )
+        changed |= set(ignored.split("\0"))
+    dirty = sorted(changed & sources)
     if dirty:
         raise Failure(f"commit these before pushing as production, or use --label dev: {', '.join(dirty)}")
 
@@ -526,10 +609,13 @@ def main() -> int:
     parser.add_argument(
         "--source", default=LIBRARY, help="name of the repository being pushed, when it is not the library itself"
     )
+    parser.add_argument(
+        "--harness-manifest", metavar="PATH", help="Nix-generated JSON with harness intents, prompts and composed text"
+    )
     args = parser.parse_args()
     try:
         root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel").rstrip("\n"))
-        artifacts = discover(root, args.source)
+        artifacts = discover(root, args.source, args.harness_manifest)
         if args.list:
             for artifact in artifacts:
                 print(artifact.kind, artifact.name, artifact.layer, ",".join(artifact.sources), sep="\t")
