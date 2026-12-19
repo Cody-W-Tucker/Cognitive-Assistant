@@ -19,10 +19,10 @@ def _digest(content: bytes) -> str:
 
 def finished() -> dict[str, bytes]:
     """The finished files, keyed by their path in the prompts repository."""
-    files = {"SOUL.md": paths.BOOTSTRAP_SOUL_PATH.read_bytes()}
+    files = {"hermes/SOUL.md": paths.BOOTSTRAP_SOUL_PATH.read_bytes()}
     for skill in skill_engine.iter_skills():
         for source in sorted(path for path in skill.parent.rglob("*") if path.is_file()):
-            target = f"skills/{skill.parent.name}/{source.relative_to(skill.parent).as_posix()}"
+            target = f"hermes/skills/{skill.parent.name}/{source.relative_to(skill.parent).as_posix()}"
             if target in files:
                 raise ValueError(f"two skill groups build {target}")
             files[target] = source.read_bytes()
@@ -54,7 +54,8 @@ def publish() -> list[str]:
             parent = target.parent
             while (
                 parent != paths.REPO_ROOT
-                and parent != paths.REPO_ROOT / "skills"
+                and parent != paths.REPO_ROOT / "hermes"
+                and parent != paths.REPO_ROOT / "hermes" / "skills"
                 and parent.is_relative_to(paths.REPO_ROOT)
                 and parent.is_dir()
                 and not any(parent.iterdir())

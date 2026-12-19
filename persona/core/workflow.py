@@ -151,7 +151,7 @@ def _finish(path: Path, session: dict[str, Any], args: dict[str, Any]) -> dict[s
     terminal = {"kind": kind, "messages": session["used"] + 1, "reason": _text(args["reason"], "reason"), "health": health}
     if kind == "complete":
         terminal["published"] = publish()
-        terminal["soul"] = str(paths.REPO_ROOT / "SOUL.md")
+        terminal["soul"] = str(paths.REPO_ROOT / "hermes" / "SOUL.md")
     session["terminal"] = terminal
     _save(path, session)
     return terminal

@@ -25,7 +25,7 @@ class WorkflowTest(unittest.TestCase):
         self.repo = Path(workspace.name) / "repo"
         self.home = Path(workspace.name) / "home"
         self.env = {**os.environ, "CA_REPO": str(self.repo), "CA_HOME": str(self.home), "PYTHONPATH": str(ROOT / "persona"), "PYTHONDONTWRITEBYTECODE": "1"}
-        self.write(self.repo / "skills/by-hand/SKILL.md", "By hand.\n")
+        self.write(self.repo / "hermes/skills/by-hand/SKILL.md", "By hand.\n")
         self.seeds: dict[str, dict[str, Any]] = {}
         self.roots: dict[str, str] = {}
         self.source = ""
@@ -191,15 +191,15 @@ class WorkflowTest(unittest.TestCase):
                 self.assertEqual(self.exchanges * 2 + 1, event["messages"])
                 self.assertLessEqual(event["messages"], 15)
                 self.assertEqual(json.loads(self.tool("doctor", "--json"))["current_stage"], "complete")
-                self.assertEqual(Path(event["soul"]), (self.repo / "SOUL.md").resolve())
+                self.assertEqual(Path(event["soul"]), (self.repo / "hermes/SOUL.md").resolve())
                 published = {str(path.relative_to(self.repo)) for path in self.repo.rglob("*") if path.is_file()}
-                self.assertEqual(published, {"SOUL.md", *(f"skills/{name}/SKILL.md" for name in
+                self.assertEqual(published, {"hermes/SOUL.md", *(f"hermes/skills/{name}/SKILL.md" for name in
                                  ("by-hand", "existential-trial", "operational-trial"))})
-                self.write(self.repo / "SOUL.md", "Edited by hand.\n")
+                self.write(self.repo / "hermes/SOUL.md", "Edited by hand.\n")
                 self.write(self.home / "workspaces/alignment/artifacts/SOUL.md", "Rebuilt.\n")
                 refused = self.command(["python3", "-c", "from core.publish import publish; publish()"], check=False)
                 self.assertIn("edited outside the build", refused.stderr)
-                self.assertEqual((self.repo / "SOUL.md").read_text(), "Edited by hand.\n")
+                self.assertEqual((self.repo / "hermes/SOUL.md").read_text(), "Edited by hand.\n")
                 return
             else:
                 self.fail(event)

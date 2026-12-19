@@ -14,11 +14,17 @@ from pathlib import Path, PurePosixPath
 
 SKILL_ROOTS = {
     ".agents/skills/": "root",
-    "skills/": "persona",
+    "hermes/skills/": "persona",
 }
 BOTS = "bots"
 SOUL = "SOUL.md"
-PROMPT_ROOTS = {"persona/profiles": "persona/prompts", "persona/worker-prompts": "persona/prompts/workflow"}
+PERSONA_SOUL = "hermes/SOUL.md"
+HERMES_SUFFIX = "hermes/soul-suffix.md"
+PROMPT_ROOTS = {
+    "persona/profiles": "persona/prompts",
+    "persona/worker-prompts": "persona/prompts/workflow",
+    "hermes/prefix": "hermes/prefix",
+}
 FIXTURE = "langfuse/fixture"
 HARNESS_CONTEXT = "harness/context"
 CONTEXT = "context.json"
@@ -86,12 +92,12 @@ def bot_path(path: str) -> tuple[str, str] | None:
 
 
 def layer_of(path: str) -> str:
-    if path == SOUL:
+    if path == PERSONA_SOUL:
         return "persona"
     if bot_path(path):
         return "bot"
     top = path.split("/", 1)[0]
-    return top if top in ("persona", "playbook", "harness") else "root"
+    return top if top in ("persona", "playbook", "harness", "hermes") else "root"
 
 
 def skill_sources(root: Path, directory: str, regular: set[str], links: set[str]) -> dict[str, str]:
@@ -160,8 +166,10 @@ def prompt_name(path: str, source: str) -> str | None:
         return f"agents/{'root' if parent == '.' else parent}"
     if parts.suffix != ".md":
         return None
-    if path == SOUL:
+    if path == PERSONA_SOUL:
         return "persona/alignment/SOUL"
+    if path == HERMES_SUFFIX:
+        return "hermes/soul-suffix"
     if (bot := bot_path(path)) and bot[1] == SOUL:
         return f"{BOTS}/{bot[0]}/SOUL"
     if parts.name == "README.md":

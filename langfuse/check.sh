@@ -12,6 +12,7 @@ prompts_listing=$(cd ../prompts && langfuse-push --list --source prompts | cut -
 test "$prompts_listing" = "$(printf '%s\t%s\t%s\n' prompt agents/prompts root \
   prompt bots/scout/SOUL bot \
   prompt harness/context/opencode harness prompt harness/intent/delegation harness prompt harness/intent/machine harness \
+  prompt hermes/prefix/no-filler hermes prompt hermes/soul-suffix hermes \
   prompt persona/alignment/SOUL persona skill trial-lookup bot skill trial-run persona)"
 git init -q
 git add -A -f
