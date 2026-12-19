@@ -43,9 +43,11 @@ in
             {
               context = "span";
               conditions = [
-                (''attributes["langfuse.observation.type"] == "tool" and (''
+                (
+                  ''attributes["langfuse.observation.type"] == "tool" and (''
                   + builtins.concatStringsSep " or " (map (s: "name == ${builtins.toJSON s}") pipeline.shells)
-                  + ")")
+                  + ")"
+                )
               ];
               statements = [
                 ''set(cache["input"], attributes["langfuse.observation.input"])''
@@ -54,7 +56,9 @@ in
               ]
               ++ map (
                 pattern:
-                ''set(cache["pipeline"], ExtractPatterns(cache["args"]["command"], ${builtins.toJSON (pipeline.prefix + pattern)})) where IsString(cache["args"]["command"]) and ${operation} == nil''
+                ''set(cache["pipeline"], ExtractPatterns(cache["args"]["command"], ${
+                  builtins.toJSON (pipeline.prefix + pattern)
+                })) where IsString(cache["args"]["command"]) and ${operation} == nil''
               ) pipeline.commands
               ++ [
                 ''set(attributes["langfuse.observation.metadata.operation"], ${operation}) where ${operation} != nil''
