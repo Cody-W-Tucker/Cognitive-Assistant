@@ -56,6 +56,23 @@
       packages = forEachSupportedSystem (
         { pkgs }:
         {
+          auto-hillclimb = pkgs.python314Packages.buildPythonApplication {
+            pname = "auto-hillclimb";
+            version = "0.1.0";
+            pyproject = true;
+            src = pkgs.fetchFromGitHub {
+              owner = "interstellarninja";
+              repo = "auto-hillclimb";
+              rev = "d982ed03b7d0e0e47369e8f4ae18055592883944";
+              hash = "sha256-S3PiNLlLPjIsdLW1YgSbr89Jo01txV5x5HZJnC3TvPg=";
+            };
+            build-system = [ pkgs.python314Packages.hatchling ];
+            dependencies = with pkgs.python314Packages; [
+              pydantic
+              pyyaml
+            ];
+            doCheck = false;
+          };
           ca = pkgs.writeShellApplication {
             name = "ca";
             runtimeInputs = [
@@ -229,6 +246,7 @@
           default = pkgs.mkShell {
             packages = [
               pkgs.python314
+              self.packages.${pkgs.stdenv.hostPlatform.system}.auto-hillclimb
             ]
             ++ nixpkgs.lib.optionals (tools != { }) [
               tools.langfuse
