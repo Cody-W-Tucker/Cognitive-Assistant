@@ -269,6 +269,10 @@ def validate_harness_manifest(manifest: dict, path: str) -> tuple[dict, dict, di
 
 def manifest_prompts(root: Path, regular: set[str], path: str) -> list[Artifact]:
     intents, prompts, composed = validate_harness_manifest(read_harness_manifest(path), path)
+    try:
+        manifest_source = Path(path).resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        manifest_source = path
     files, texts = {}, {}
     for name in intents:
         source = f"{HARNESS_CONTEXT}/{name}.md"
@@ -292,8 +296,8 @@ def manifest_prompts(root: Path, regular: set[str], path: str) -> list[Artifact]
             raise Failure(f"{path}: composed {name} must be a string")
         used.update(names)
         artifacts.append(
-            Artifact("prompt", f"{HARNESS_CONTEXT}/{name}", "harness", {path: composed[name]},
-                     tuple(files[intent] for intent in names),
+            Artifact("prompt", f"{HARNESS_CONTEXT}/{name}", "harness", {manifest_source: composed[name]},
+                     (manifest_source, *(files[intent] for intent in names)),
                      intents=tuple(f"{HARNESS_INTENT}/{intent}" for intent in names))
         )
     if unused := sorted(set(texts) - used):

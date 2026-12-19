@@ -119,9 +119,15 @@ artifacts = module["discover"](Path.cwd().parent / "prompts-manifest", "prompts"
 prompts = {artifact.name: artifact for artifact in artifacts if artifact.kind == "prompt"}
 composed = prompts["harness/context/opencode"]
 assert next(iter(composed.files.values())) == "Nix composed opencode text.\n", composed.files
-assert composed.sources == ("harness/context/machine.md", "harness/context/delegation.md"), composed.sources
+assert composed.sources == (manifest_path, "harness/context/machine.md", "harness/context/delegation.md"), composed.sources
 assert composed.intents == ("harness/intent/machine", "harness/intent/delegation"), composed.intents
-assert all(manifest_path not in artifact.sources for artifact in artifacts)
+assert [artifact.name for artifact in artifacts if manifest_path in artifact.sources] == ["harness/context/opencode"]
+inside_path = str(Path.cwd().parent / "prompts-manifest" / "harness-manifest.json")
+Path(inside_path).write_text(Path(manifest_path).read_text())
+inside = module["discover"](Path.cwd().parent / "prompts-manifest", "prompts", inside_path)
+inside_composed = next(artifact for artifact in inside if artifact.name == "harness/context/opencode")
+assert inside_composed.sources == ("harness-manifest.json", "harness/context/machine.md", "harness/context/delegation.md"), inside_composed.sources
+Path(inside_path).unlink()
 assert all("context.json" not in source for artifact in artifacts for source in artifact.sources)
 assert prompts["harness/intent/delegation"].scope == "universal"
 assert prompts["harness/intent/machine"].scope == "personal"
