@@ -42,10 +42,12 @@ dropped the version history Langfuse publishing depends on.
 
 ## Follow-up
 
-Personal agent context moved to the prompts repository after this decision.
-The library keeps only universal intents, and each prompts repository keeps
-its own `context.json` and `context/` and composes each client's prompt
-from both. See [Workspaces](../persona/workspaces.md) and [Harness
+Personal agent context moved to the prompts repository after this decision;
+at that time the library kept only universal intents. Universal intents
+have since moved downstream as well: the library now holds no context
+intents, and each prompts repository keeps all of its intents (universal
+and personal) in its own `context.json` and `context/` and composes each
+client's prompt from those alone. See [Workspaces](../persona/workspaces.md) and [Harness
 configuration](../../../harness/STRATEGY.md).
 
 2026-12-17 follow-up: the Langfuse catalog holds shared skills. The publisher

@@ -202,26 +202,22 @@ def intent_prompts(context: dict, files: dict[str, str], texts: dict[str, str]) 
     ]
 
 
-def composed_prompts(root: Path, regular: set[str], library: Path | None) -> list[Artifact]:
-    """A prompts repository's intents, and each client's prompt composed from them and the library's."""
+def composed_prompts(root: Path, regular: set[str]) -> list[Artifact]:
+    """A prompts repository's intents, and each client's prompt composed from them."""
     context, files, texts = context_intents(root, CONTEXT, regular)
     if not isinstance(context.get("prompts"), dict):
         raise Failure(f"{CONTEXT}: missing or invalid 'prompts': expected an object")
-    if library is None:
-        raise Failure(f"{CONTEXT} composes the library's intents: pass --library")
-    shared = context_intents(library, f"{HARNESS_CONTEXT}.json")[2]
-    available = {**shared, **texts}
     artifacts = intent_prompts(context, files, texts)
     used: set[str] = set()
     for name, intents in context["prompts"].items():
         if not isinstance(intents, list) or any(not isinstance(item, str) for item in intents):
             raise Failure(f"{CONTEXT}: {name} has invalid intents: expected a list of intent names")
-        unknown = sorted(set(intents) - set(available))
+        unknown = sorted(set(intents) - set(texts))
         if unknown:
             raise Failure(f"{CONTEXT}: {name} uses undeclared intents: {', '.join(unknown)}")
         used.update(intents)
-        text = "".join(f"{available[intent]}\n" for intent in intents)
-        sources = (CONTEXT, *(files[intent] for intent in intents if intent in files))
+        text = "".join(f"{texts[intent]}\n" for intent in intents)
+        sources = (CONTEXT, *(files[intent] for intent in intents))
         artifacts.append(
             Artifact("prompt", f"{HARNESS_CONTEXT}/{name}", "harness", {CONTEXT: text}, sources,
                      intents=tuple(f"{HARNESS_INTENT}/{intent}" for intent in intents))
@@ -231,13 +227,11 @@ def composed_prompts(root: Path, regular: set[str], library: Path | None) -> lis
     return artifacts
 
 
-def discover(root: Path, source: str = LIBRARY, library: Path | None = None) -> list[Artifact]:
+def discover(root: Path, source: str = LIBRARY) -> list[Artifact]:
     regular, links = tracked_files(root)
     artifacts = discover_skills(root, regular, links)
-    if f"{HARNESS_CONTEXT}.json" in regular:
-        artifacts.extend(intent_prompts(*context_intents(root, f"{HARNESS_CONTEXT}.json", regular)))
     if CONTEXT in regular:
-        artifacts.extend(composed_prompts(root, regular, library))
+        artifacts.extend(composed_prompts(root, regular))
     for path in sorted(regular):
         name = prompt_name(path, source)
         if name:
@@ -522,11 +516,10 @@ def main() -> int:
     parser.add_argument(
         "--source", default=LIBRARY, help="name of the repository being pushed, when it is not the library itself"
     )
-    parser.add_argument("--library", type=Path, help="library source whose intents this repository composes: the locked flake input, which is not a git checkout")
     args = parser.parse_args()
     try:
         root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel").rstrip("\n"))
-        artifacts = discover(root, args.source, args.library)
+        artifacts = discover(root, args.source)
         if args.list:
             for artifact in artifacts:
                 print(artifact.kind, artifact.name, artifact.layer, ",".join(artifact.sources), sep="\t")

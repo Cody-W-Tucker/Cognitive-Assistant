@@ -8,10 +8,10 @@ library=$PWD
 test ! -e "$library/.git"
 git -C ../prompts init -q
 git -C ../prompts add -A
-prompts_listing=$(cd ../prompts && langfuse-push --list --source prompts --library "$library" | cut -f 1-3 | sort)
+prompts_listing=$(cd ../prompts && langfuse-push --list --source prompts | cut -f 1-3 | sort)
 test "$prompts_listing" = "$(printf '%s\t%s\t%s\n' prompt agents/prompts root \
   prompt bots/scout/SOUL bot \
-  prompt harness/context/opencode harness prompt harness/intent/machine harness \
+  prompt harness/context/opencode harness prompt harness/intent/delegation harness prompt harness/intent/machine harness \
   prompt persona/alignment/SOUL persona skill trial-lookup bot skill trial-run persona)"
 git init -q
 git add -A -f
@@ -22,8 +22,7 @@ for kind in prompt skill; do
   test -n "$(field "$kind" 2)"
   test -z "$(field "$kind" 2 | sort | uniq -d)"
 done
-for name in agents/root persona/prompts/workflow/interview \
-  harness/intent/delegation harness/intent/dev-shell; do
+for name in agents/root persona/prompts/workflow/interview; do
   field prompt 2 | grep -qxF "$name"
 done
 for name in experiment research; do
@@ -61,7 +60,7 @@ from pathlib import Path
 module = runpy.run_path("langfuse/push.py")
 published = {
     a.name.removeprefix("harness/context/"): next(iter(a.files.values()))
-    for a in module["discover"](Path.cwd().parent / "prompts", "prompts", Path.cwd())
+    for a in module["discover"](Path.cwd().parent / "prompts", "prompts")
     if a.kind == "prompt" and a.layer == "harness" and a.name.startswith("harness/context/")
 }
 assert published == json.loads(os.environ["HARNESS_PROMPTS"]), "Published prompts differ from Home Manager context"

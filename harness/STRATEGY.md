@@ -5,13 +5,11 @@ coding agents shared context and evaluation. It holds no machine roles, paths,
 secrets, service addresses, or personal client preferences; those stay in the
 host's system configuration.
 
-`context.json` declares the shared universal intents, each with one file in
-`context/`. `context.nix` is `lib.mkContext`: pass it the root of a prompts
-repository, which declares its own intents and client prompt lists, and it
-composes each prompt from the repository's intents and these universal ones.
-Langfuse versions every intent, so change one at a time and compare traces by
-its version. The universal intents stay here; a person's intents live in their
-public prompts repository.
+`context.nix` is `lib.mkContext`: pass it the root of a prompts repository,
+which declares its intents in `context.json` (each with one file in
+`context/`) and its client prompt lists, and it composes each prompt from
+those intents. Langfuse versions every intent, so change one at a time and
+compare traces by its version. All context intents (both universal and personal) live in the downstream prompts repository, keeping this library stateless.
 
 `experiment.nix` and `langfuse.nix` are Home Manager modules for evaluation,
 exported as `lib.harness.experiment` and `lib.harness.langfuse`;
