@@ -10,6 +10,17 @@ The root flake exposes Cognitive-Assistant's own outputs:
   hands live before/after changes to `experiment`. `lib.harness.langfuse` takes
   the Claude plugin package and wires observation into Claude Code, OpenCode
   and Pi. Import only the integrations your configuration supports.
+- `lib.harness.otel` takes a Langfuse `endpoint`, an optional `listenAddress`
+  (default `127.0.0.1:4318`) and an optional `authEnvVar` (default
+  `LANGFUSE_OTEL_AUTH`), and returns a NixOS module enabling
+  `opentelemetry-collector-contrib`. It receives OTLP HTTP traces at
+  `/api/public/otel/v1/traces` and forwards them to
+  `<endpoint>/api/public/otel/v1/traces` with a `Basic` authorization header
+  read from that environment variable. For tool spans
+  (`langfuse.observation.type == "tool"`), it preserves the original name in
+  `langfuse.observation.metadata.raw_tool` when unset, lowercases the name,
+  strips a leading `tool:` prefix, and maps `skill_view`, `loadskill` and
+  `skill_read` to `skill` and `readfile` to `read`.
 
 - `packages.ca` and `packages.default`: the `ca` CLI.
 - `packages.ca-workflow`: the PsychoScript workflow driver, with Node and a
@@ -63,7 +74,7 @@ The root flake exposes Cognitive-Assistant's own outputs:
 - `lib.mkArtifacts`: takes the root of a prompts repository and returns its SOUL
   and skills.
 - `lib.mkContext`: takes the root of a prompts repository and returns the text each coding agent client receives.
-- `checks`: repository checks, including `langfuse`, which verifies artifact discovery, the production push guards, prompt-version attribution, Hermes skill attribution, experiment pattern counting with its record lifecycle, and memory observation scoring, plus `docs` and `lint`.
+- `checks`: repository checks, including `langfuse`, which verifies artifact discovery, the production push guards, prompt-version attribution, Hermes skill attribution, experiment pattern counting with its record lifecycle, and memory observation scoring, `otel`, which validates the generated collector configuration with `otelcol-contrib validate`, plus `docs` and `lint`.
 - `devShells.default`: development tools, with the playbook tools from the locked `playbook` input.
 
 The `playbook` input is `github:Cody-W-Tucker/dev-templates`. It supplies the
