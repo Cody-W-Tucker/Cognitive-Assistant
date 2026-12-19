@@ -23,6 +23,13 @@ methods as you reach them.
   measures and [assess the intervention](references/intervention-assessment.md).
   For a noticed habit and a live before/after change, use the `experiment`
   skill directly. Follow its agreement, recording and delayed judgment rules.
+- **Graduate:** When trace analysis surfaces a recurring failure, route it to
+  the tightest enforcement tier instead of piling prose into `AGENTS.md` (see
+  [assess the intervention](references/intervention-assessment.md)): `ratchet`
+  `PreToolUse` rules for deterministic terminal or tool-call mistakes,
+  `ast-grep` rules (`checks/rules`) for deterministic code-structure mistakes,
+  and `prompts` or `AGENTS.md` (validated via `experiment` or `hillclimb`) for
+  judgment or behavior patterns.
 
 Use the `langfuse` skill for trace access, datasets, annotation, scores and
 replays. Keep evidence there. Cite IDs instead of copying private transcripts
