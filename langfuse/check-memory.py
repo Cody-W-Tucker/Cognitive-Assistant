@@ -39,9 +39,27 @@ def hindsight_row(mode, output, **extra):
 
 deja_hit = deja_row("recall", "<deja-recall>\n1. [2026-01-01] fixed the walrus\n</deja-recall>")
 deja_context_hit = deja_row("context", "<deja-recall>\n# deja context: walrus\n$ deja blame abc\n</deja-recall>")
+deja_nearest_miss = deja_row(
+    "recall",
+    "<deja-recall>\nNo session is about this. Nothing matched the query.\n"
+    "nearest by wording to \"walrus\" (2 of 10 ranked, none about it)\n1. [claude] proj - 2026-12-17\n</deja-recall>",
+)
+deja_tmp_blame = deja_row(
+    "blame",
+    "No session on this machine mentions /tmp/opencode/scratch.py",
+    input=json.dumps({"mode": "blame", "q": "/tmp/opencode/scratch.py"}),
+)
+deja_repo_blame = deja_row(
+    "blame",
+    "No session on this machine mentions langfuse/memory.py",
+    input=json.dumps({"mode": "blame", "q": "langfuse/memory.py"}),
+)
 deja_empty = deja_row("search", "No results found for walrus")
 deja_unknown = deja_row("recall", "<deja-recall>\nno confident match\n</deja-recall>")
 hindsight_recall_hit = hindsight_row("recall", [{"type": "text", "text": "1. the walrus was fixed"}])
+hindsight_hermes_hit = hindsight_row("recall", {"result": "1. User keeps notes in /data/knowledge"}, name="Tool: hindsight_recall")
+hindsight_hermes_miss = hindsight_row("recall", {"result": "No relevant memories found."}, name="Tool: hindsight_recall")
+hindsight_hermes_pages_miss = hindsight_row("search_pages", {"result": "No pages match."}, name="Tool: hindsight_search_pages")
 hindsight_items_hit = hindsight_row("search_pages", {"items": [{"id": "p1"}]})
 hindsight_items_empty = hindsight_row("search_pages", {"untrusted_external_context": {"items": []}})
 hindsight_reflect_unknown = hindsight_row("reflect", "A prose reflection without a numbered hit.")
@@ -51,6 +69,9 @@ hindsight_page_empty = hindsight_row("read_page", {"body": "   "})
 measure_cases = [
     (deja_hit, "deja", {"memory_source": "deja", "memory_overhead": 0.25, "memory_retrieved": 1}),
     (deja_context_hit, "deja", {"memory_source": "deja", "memory_overhead": 0.25, "memory_retrieved": 1}),
+    (deja_nearest_miss, "deja", {"memory_source": "deja", "memory_overhead": 0.25, "memory_retrieved": 0}),
+    (deja_tmp_blame, "deja", {"memory_source": "deja", "memory_overhead": 0.25}),
+    (deja_repo_blame, "deja", {"memory_source": "deja", "memory_overhead": 0.25, "memory_retrieved": 0}),
     (deja_empty, "deja", {"memory_source": "deja", "memory_overhead": 0.25, "memory_retrieved": 0}),
     (deja_unknown, "deja", {"memory_source": "deja", "memory_overhead": 0.25}),
     (deja_row("recall", "<deja-recall>\n1. [x] hit\n</deja-recall>", level="ERROR"),
@@ -61,6 +82,9 @@ measure_cases = [
     (deja_hit | {"type": "SPAN"}, "deja", {}),
     (deja_row("no_such_mode", "anything"), "deja", {}),
     (hindsight_recall_hit, "hindsight", {"memory_source": "hindsight", "memory_overhead": 0.5, "memory_retrieved": 1}),
+    (hindsight_hermes_hit, "hindsight", {"memory_source": "hindsight", "memory_overhead": 0.5, "memory_retrieved": 1}),
+    (hindsight_hermes_miss, "hindsight", {"memory_source": "hindsight", "memory_overhead": 0.5, "memory_retrieved": 0}),
+    (hindsight_hermes_pages_miss, "hindsight", {"memory_source": "hindsight", "memory_overhead": 0.5, "memory_retrieved": 0}),
     (hindsight_items_hit, "hindsight", {"memory_source": "hindsight", "memory_overhead": 0.5, "memory_retrieved": 1}),
     (hindsight_items_empty, "hindsight", {"memory_source": "hindsight", "memory_overhead": 0.5, "memory_retrieved": 0}),
     (hindsight_reflect_unknown, "hindsight", {"memory_source": "hindsight", "memory_overhead": 0.5}),
