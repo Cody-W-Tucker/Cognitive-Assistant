@@ -25,8 +25,8 @@
               ];
               statements = [
                 ''set(attributes["langfuse.observation.metadata.raw_tool"], name) where attributes["langfuse.observation.metadata.raw_tool"] == nil''
-                ''replace_pattern(name, "^Tool:\\s+", "")''
                 ''set(name, ConvertCase(name, "lower"))''
+                ''replace_pattern(name, "^tool:\\s*", "")''
                 ''set(name, "skill") where name == "skill_view" or name == "loadskill" or name == "skill_read"''
                 ''set(name, "read") where name == "readfile"''
               ];
@@ -35,7 +35,7 @@
         };
       };
       exporters."otlphttp/langfuse" = {
-        traces_endpoint = "${endpoint}/api/public/otel/v1/traces";
+        traces_endpoint = "${pkgs.lib.removeSuffix "/" endpoint}/api/public/otel/v1/traces";
         headers.Authorization = "Basic \${env:${authEnvVar}}";
       };
       service.pipelines.traces = {
