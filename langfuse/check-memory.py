@@ -44,6 +44,11 @@ deja_nearest_miss = deja_row(
     "<deja-recall>\nNo session is about this. Nothing matched the query.\n"
     "nearest by wording to \"walrus\" (2 of 10 ranked, none about it)\n1. [claude] proj - 2026-12-17\n</deja-recall>",
 )
+deja_miss_without_wording = deja_row(
+    "recall",
+    "<deja-recall>\nNo session is about this. Nothing matched the query.\n"
+    "1. [claude] proj - 2026-12-17\n</deja-recall>",
+)
 deja_tmp_blame = deja_row(
     "blame",
     "No session on this machine mentions /tmp/opencode/scratch.py",
@@ -70,6 +75,7 @@ measure_cases = [
     (deja_hit, "deja", {"memory_source": "deja", "memory_overhead": 0.25, "memory_retrieved": 1}),
     (deja_context_hit, "deja", {"memory_source": "deja", "memory_overhead": 0.25, "memory_retrieved": 1}),
     (deja_nearest_miss, "deja", {"memory_source": "deja", "memory_overhead": 0.25, "memory_retrieved": 0}),
+    (deja_miss_without_wording, "deja", {"memory_source": "deja", "memory_overhead": 0.25, "memory_retrieved": 0}),
     (deja_tmp_blame, "deja", {"memory_source": "deja", "memory_overhead": 0.25}),
     (deja_repo_blame, "deja", {"memory_source": "deja", "memory_overhead": 0.25, "memory_retrieved": 0}),
     (deja_empty, "deja", {"memory_source": "deja", "memory_overhead": 0.25, "memory_retrieved": 0}),

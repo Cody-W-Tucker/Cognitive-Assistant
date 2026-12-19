@@ -73,7 +73,7 @@ def outcome(source: str, mode: str, value: Any) -> bool | None:
                 return bool(value["body"].strip())
     if isinstance(value, str):
         if source == "deja" and "<deja-recall>" in value:
-            if re.search(r"(?m)^(?:No session is about this\.|nearest by wording to .*, none about it\))$", value):
+            if re.search(r"(?m)^(?:No session is about this\.|nearest by wording to .*, none about it\))", value):
                 return False
             if re.search(r"(?m)^(?:\d+\. \[|\$ |# deja context:)", value):
                 return True
