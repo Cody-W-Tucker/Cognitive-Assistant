@@ -26,14 +26,24 @@ use a frozen Langfuse replay dataset with four anti-noise guardrails:
    `held_out` split before editing. Never tune on `held_out`.
 2. **Measure the baseline noise floor.** Score the unmodified baseline twice on
    `search` (`base` vs `base-repeat`) to measure run-to-run variance before
-   promoting any edit.
+   promoting any edit. Compare per task, not in aggregate: for each task the
+   paired difference `base-repeat` minus `base` is that task's run-to-run
+   noise, counting retries as the same task, and the noise floor is the
+   largest absolute per-task paired difference.
 3. **Search with hard gates and deterministic trajectory facts.** Propose
-   candidate edits from `search` failure traces only. Enforce hard gates and
-   deterministic trajectory facts (such as `claimed_done_after_error` or
-   `announced_then_stopped`) before aggregate scores, set an explicit iteration
-   and spend cap, and promote a candidate only if it passes every hard gate and
-   its gain clears the `base` vs `base-repeat` noise floor.
+   candidate edits from `search` failure traces only. Enforce, before
+   aggregate scores, only hard gates that are deterministic trajectory facts
+   defined and validated for this dataset before the search begins (see
+   [Define a detector](detector-design.md) and
+   [validate it](evaluator-validation.md)); reject any candidate that fails
+   one, set an explicit iteration and spend cap, and promote a candidate only
+   if it passes every hard gate and its mean per-task paired gain over `base`
+   on `search` exceeds the noise floor.
 4. **Confirm once on `held_out` and release by human review.** Score `base`
-   against the final winner once on `held_out`, then hand the winning patch and
-   `held_out` result to a human for release through the `prompts` repository
-   workflow so Langfuse tracks the new version.
+   against the final winner once on `held_out`. Confirm the winner only if it
+   passes every hard gate on `held_out` and its mean per-task paired gain over
+   `base` there clears the same noise floor. If it does not, discard the
+   winner and stop: do not tune further on `held_out` or rerun it to seek
+   confirmation. Hand a confirmed patch and its `held_out` result to a human
+   for release through the `prompts` repository workflow so Langfuse tracks
+   the new version.
