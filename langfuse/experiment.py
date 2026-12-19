@@ -23,8 +23,11 @@ PAGE = 100
 ATTEMPTS = 4
 WINDOW = timedelta(days=1)
 OBSERVATIONS = "/api/public/v2/observations"
-TURNS = ("opencode.turn", "Hermes turn")
+OPENCODE_TURN = "opencode.turn"
+PI_TURN = "Conversational Turn"
+TURNS = (OPENCODE_TURN, "Hermes turn", PI_TURN)
 GENERATION = "opencode.generation"
+AUTOMATED_PI_MARKER = "/.no-mistakes/"
 TEXT_FIELDS = ("noticed", "cause", "change", "expect")
 VERDICTS = ("worked", "did not work", "inconclusive")
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -111,20 +114,64 @@ def versions_by_trace(since: datetime) -> dict[str, dict[str, int]]:
     return found
 
 
+def generation_answer(trace_id: str, start_time: str) -> str:
+    """Recover the final visible assistant text for an OpenCode trace whose root turn span lacked one."""
+    start = moment(start_time)
+    query: dict[str, str] = {
+        "limit": str(PAGE),
+        "fields": "core,basic,io",
+        "traceId": trace_id,
+        "fromStartTime": start.isoformat(),
+        "toStartTime": (start + WINDOW).isoformat(),
+        "filter": json.dumps([{"type": "string", "column": "name", "operator": "=", "value": GENERATION}]),
+    }
+    rows: list[dict[str, Any]] = []
+    while True:
+        page = fetch(query)
+        rows.extend(row for row in page["data"] if row.get("traceId") == trace_id)
+        cursor = (page.get("meta") or {}).get("cursor")
+        if not cursor or not page["data"]:
+            break
+        query["cursor"] = cursor
+    for row in sorted(rows, key=lambda item: item.get("startTime") or "", reverse=True):
+        text = plain(row.get("output"))
+        if text:
+            return text
+    return ""
+
+
+def automated_pi_turn(name: str, row: dict[str, Any]) -> bool:
+    if name != PI_TURN:
+        return False
+    cwd = str((row.get("metadata") or {}).get("cwd") or "")
+    return AUTOMATED_PI_MARKER in cwd or cwd.endswith("/.no-mistakes")
+
+
+def in_project(row: dict[str, Any], project_root: str, inside: set[str]) -> bool:
+    if row["turn_name"] == PI_TURN:
+        cwd = str((row.get("metadata") or {}).get("cwd") or "").rstrip("/")
+        return cwd == project_root or cwd.startswith(f"{project_root}/")
+    return row["traceId"] in inside
+
+
 def exchanges(since: datetime, project: str | None, versions_since: datetime | None = None) -> list[dict[str, Any]]:
     """Each reply a person gave, with the answer it followed and the prompt versions behind that answer."""
     turns: dict[tuple[str, str, str, str], dict[str, Any]] = {}
     for name in TURNS:
-        for row in observations(since, "core,basic,io,trace_context", ("name", "=", name)):
+        for row in observations(since, "core,basic,io,metadata,trace_context", ("name", "=", name)):
+            if automated_pi_turn(name, row):
+                continue
             text = plain(row.get("input"))
             session = row.get("sessionId") or row["traceId"]
-            turns[(session, row["traceId"], row["startTime"], text)] = {**row, "text": text}
+            turns[(session, row["traceId"], row["startTime"], text)] = {**row, "text": text, "turn_name": name}
+    project_root = project.rstrip("/") if project else None
     inside = None
-    if project:
+    if project_root is not None:
         loaded = observations(since, "core,basic,trace_context", ("name", "=", GENERATION),
-                              ("input", "matches", f"Instructions from: {project.rstrip('/')}/AGENTS.md"))
+                              ("input", "matches", f"Instructions from: {project_root}/AGENTS.md"))
         inside = {row["traceId"] for row in loaded}
     versions = versions_by_trace(versions_since) if versions_since else {}
+    answer_cache: dict[str, str] = {}
     sessions: dict[str, list[dict[str, Any]]] = {}
     for (session, _, _, _), row in turns.items():
         sessions.setdefault(session, []).append(row)
@@ -132,11 +179,17 @@ def exchanges(since: datetime, project: str | None, versions_since: datetime | N
     for session, rows in sessions.items():
         rows.sort(key=lambda row: row["startTime"])
         for before, after in zip(rows, rows[1:], strict=False):
-            if inside is not None and before["traceId"] not in inside:
+            if inside is not None and project_root is not None and not in_project(before, project_root, inside):
                 continue
+            answer = plain(before.get("output"))
+            if not answer and before["turn_name"] == OPENCODE_TURN:
+                trace_id = before["traceId"]
+                if trace_id not in answer_cache:
+                    answer_cache[trace_id] = generation_answer(trace_id, before["startTime"])
+                answer = answer_cache[trace_id]
             pairs.append({
                 "session": session, "trace": after["traceId"], "at": after["startTime"], "opening": rows[0]["text"],
-                "answer": plain(before.get("output")), "reply": after["text"], "versions": versions.get(before["traceId"], {}),
+                "answer": answer, "reply": after["text"], "versions": versions.get(before["traceId"], {}),
             })
     return sorted(pairs, key=lambda pair: pair["at"])
 
@@ -341,7 +394,7 @@ def main() -> int:
     command = commands.add_parser("look", help="count a pattern and print examples to read")
     for name, text in (("reply", "pattern in the person's reply"), ("answer", "pattern in the answer before it"),
                        ("exclude", "leave out sessions opened by, or replies matching, this pattern"),
-                       ("project", "only OpenCode work under this project's AGENTS.md")):
+                       ("project", "only OpenCode (AGENTS.md) or Pi (cwd) work under this project")):
         command.add_argument(f"--{name}", help=text)
     command.add_argument("--days", type=int, default=30)
     command.add_argument("--sample", type=int, default=15)
