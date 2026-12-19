@@ -31,11 +31,13 @@ use a frozen Langfuse replay dataset with four anti-noise guardrails:
    retries count as the same task. A paired difference uses only tasks scored
    in both arms being compared; report how many tasks each pairing excludes
    for a missing arm, and apply this same reduction and pairing rule to every
-   comparison below. The noise floor is the mean absolute per-task paired
-   difference `base-repeat` minus `base` over the tasks paired in that
-   comparison. Call a comparison paired-complete when every task in its
-   split is scored in both arms. If `base` and `base-repeat` pair on no
-   task, no noise floor is established and the search stops. A gain from a
+   comparison below. Call a comparison paired-complete when every task in
+   its split is scored in both arms. Establish the noise floor, the mean
+   absolute per-task paired difference `base-repeat` minus `base` over every
+   task in `search`, only from a paired-complete `base`/`base-repeat`
+   comparison; if that comparison is not paired-complete, including when it
+   pairs on no task, no floor is established — rerun it to completion or stop
+   the search. A gain from a
    comparison that is not paired-complete never promotes or confirms a
    candidate, however large it is on the paired subset.
 3. **Search with hard gates and deterministic trajectory facts.** Propose

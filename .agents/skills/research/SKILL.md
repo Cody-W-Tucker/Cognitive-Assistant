@@ -1,6 +1,6 @@
 ---
 name: research
-description: Investigate how agents work. Use to discover recurring friction, test a claim about agent behavior, or decide whether to keep, change or remove a capability such as memory, delegation, a skill, a prompt or a model.
+description: Investigate how agents work. Use to discover recurring friction, test a claim about agent behavior, decide whether to keep, change or remove a capability such as memory, delegation, a skill, a prompt or a model, or iteratively optimize a prompt or skill over many candidates on a replay dataset.
 ---
 
 # Research
