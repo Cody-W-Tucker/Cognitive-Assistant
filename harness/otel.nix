@@ -38,6 +38,7 @@
         traces_endpoint = "${pkgs.lib.removeSuffix "/" endpoint}/api/public/otel/v1/traces";
         headers.Authorization = "Basic \${env:${authEnvVar}}";
       };
+      service.telemetry.metrics.level = "none";
       service.pipelines.traces = {
         receivers = [ "otlp" ];
         processors = [
