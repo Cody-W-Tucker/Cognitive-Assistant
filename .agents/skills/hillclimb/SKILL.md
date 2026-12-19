@@ -18,8 +18,9 @@ Langfuse remains the single system of record for live traces, prompt versions, a
 
 ## Proving-ground discipline
 
-1. **Freeze the split before searching.** Separate `search` cases from `held_out` cases and do not tune on `held_out`.
-2. **Read the noise floor first.** Compare `base` against `base-repeat` so candidate gains are judged against run-to-run variance, not single-run noise.
-3. **Enforce hard trajectory gates.** Reject candidates that regress required invariants, tool constraints, or safety checks regardless of aggregate score.
-4. **Cap spend.** Set an explicit budget cap before starting a climb and stop when it is reached.
-5. **Release by human review.** Inspect the winning patch and its `held_out` result, then release approved prompt or skill changes through the normal `prompts` repository workflow so Langfuse tracks the new version.
+1. **Confine live targets before searching.** On Linux, and anywhere without `sandbox-exec`, `sandbox: auto` (the default) and `sandbox: none` run a live hermes, pi, or openclaw child unconfined with the user's rights: it can read and write anywhere and reach any network, with nothing printed to say so. Never start a live climb that way. Use a container target where the target provides one (hermes: `runs_in: container`), or declare `sandbox: seatbelt` so each run fails instead of running unconfined. Offline replay and fake benchmarks spawn no live agent and are not affected.
+2. **Freeze the split before searching.** Separate `search` cases from `held_out` cases and do not tune on `held_out`.
+3. **Read the noise floor first.** Compare `base` against `base-repeat` so candidate gains are judged against run-to-run variance, not single-run noise.
+4. **Enforce hard trajectory gates.** Reject candidates that regress required invariants, tool constraints, or safety checks regardless of aggregate score.
+5. **Cap spend.** Set an explicit budget cap before starting a climb and stop when it is reached.
+6. **Release by human review.** Inspect the winning patch and its `held_out` result, then release approved prompt or skill changes through the normal `prompts` repository workflow so Langfuse tracks the new version.
