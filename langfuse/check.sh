@@ -91,6 +91,60 @@ expected = json.loads(os.environ["HARNESS_PROMPTS_HARNESS"])
 assert published == expected, "Published harness prompts differ from Home Manager context"
 assert json.loads(os.environ["HARNESS_PROMPTS_DIRECT"]) == expected, "Direct harness context differs from prompts repository root"
 PY
+cp -r langfuse/fixture-manifest ../prompts-manifest
+git -C ../prompts-manifest init -q
+git -C ../prompts-manifest add -A
+cat > ../harness-manifest.json <<'JSON'
+{
+  "intents": {
+    "delegation": { "scope": "universal" },
+    "machine": { "scope": "personal" }
+  },
+  "prompts": { "opencode": ["machine", "delegation"] },
+  "composed": { "opencode": "Nix composed opencode text.\n" }
+}
+JSON
+prompts_manifest_listing=$(cd ../prompts-manifest && langfuse-push --list --source prompts --harness-manifest ../harness-manifest.json | cut -f 1-3 | sort)
+test "$prompts_manifest_listing" = "$(printf '%s\t%s\t%s\n' \
+  prompt harness/context/opencode harness \
+  prompt harness/intent/delegation harness \
+  prompt harness/intent/machine harness)"
+python3 - <<'PY'
+import runpy
+from pathlib import Path
+
+module = runpy.run_path("langfuse/push.py")
+manifest_path = str(Path.cwd().parent / "harness-manifest.json")
+artifacts = module["discover"](Path.cwd().parent / "prompts-manifest", "prompts", manifest_path)
+prompts = {artifact.name: artifact for artifact in artifacts if artifact.kind == "prompt"}
+composed = prompts["harness/context/opencode"]
+assert next(iter(composed.files.values())) == "Nix composed opencode text.\n", composed.files
+assert composed.sources == ("harness/context/machine.md", "harness/context/delegation.md"), composed.sources
+assert composed.intents == ("harness/intent/machine", "harness/intent/delegation"), composed.intents
+assert all(manifest_path not in artifact.sources for artifact in artifacts)
+assert all("context.json" not in source for artifact in artifacts for source in artifact.sources)
+assert prompts["harness/intent/delegation"].scope == "universal"
+assert prompts["harness/intent/machine"].scope == "personal"
+assert next(iter(prompts["harness/intent/delegation"].files.values())) == "Fixture delegation.\n"
+assert next(iter(prompts["harness/intent/machine"].files.values())) == "Fixture machine.\n"
+PY
+printf 'Fixture ghost.\n' > ../prompts-manifest/harness/context/ghost.md
+cat > ../harness-manifest-ghost.json <<'JSON'
+{
+  "intents": {
+    "delegation": { "scope": "universal" },
+    "ghost": { "scope": "personal" }
+  },
+  "prompts": { "opencode": ["delegation", "ghost"] },
+  "composed": { "opencode": "Ignored.\n" }
+}
+JSON
+if output=$(cd ../prompts-manifest && langfuse-push --list --source prompts --harness-manifest ../harness-manifest-ghost.json 2>&1); then
+  printf 'Expected missing tracked harness context failure, got: %s\n' "$output" >&2
+  exit 1
+fi
+grep -qF -- 'missing tracked harness context: harness/context/ghost.md' <<<"$output"
+rm ../prompts-manifest/harness/context/ghost.md
 python3 - <<'PY'
 import json
 import os
