@@ -21,8 +21,12 @@ methods as you reach them.
 - **Compare:** "Would we do as well without retrieval?"
   [Design a comparison](references/experimental-design.md) using validated
   measures and [assess the intervention](references/intervention-assessment.md).
-  For a noticed habit and a live before/after change, use the `experiment`
-  skill directly. Follow its agreement, recording and delayed judgment rules.
+  For multi-candidate iterative search over prompt or skill edits on a replayable
+  Langfuse dataset, follow
+  [iterative search](references/experimental-design.md#iterative-search-on-a-replay-dataset).
+  For a noticed habit, a single-change replay test or a live before/after change,
+  use the `experiment` skill directly. Follow its agreement, recording and
+  delayed judgment rules.
 - **Graduate:** When trace analysis surfaces a recurring failure, route it to
   the tightest enforcement tier instead of piling prose into `AGENTS.md` (see
   [assess the intervention](references/intervention-assessment.md)): `ratchet`
