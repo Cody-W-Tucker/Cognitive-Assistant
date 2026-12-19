@@ -39,12 +39,18 @@ Keep it as prose only when choosing what to run takes judgment.
 
 Go through the prose rule by rule.
 A rule is a candidate when a program could tell, from the files or tool calls alone, whether it was followed: a tool, command, flag, name, pattern or structure that is right or wrong wherever it appears.
-A rule earns a place in `checks/rules` only when all of these hold:
+An `ast-grep` rule earns a place in `checks/rules` only when all of these hold:
 
 1. It is a habit, not an accident: name the pattern a model writes by default and why it does.
 2. It is wrong here for a reason this project has.
 3. The build accepts it; otherwise the build already reports it.
 4. A program decides it with almost no false alarms.
+
+A `ratchet` rule earns a place only when all of these hold:
+
+1. It is deterministic from the tool call alone: a program can tell from the command or tool arguments, without judgment, that the call is the mistake. Criterion 3 above does not apply; a failing command is exactly what `ratchet` targets.
+2. It is recurring: the same failure was observed at least twice, in separate sessions or tasks, not once.
+3. It has almost no false alarms: it does not match near-miss legitimate calls, including the pattern inside a quoted string or documentation text that is not itself the call being made.
 
 Start with lessons marked `proven`, and with prose agents follow by doing the same mechanical thing every time.
 A rule that needs judgment, such as a way of speaking or behavior pattern, stays prose in `prompts` or `AGENTS.md` and is validated via `experiment` or `hillclimb`.
@@ -61,17 +67,20 @@ Graduate recurring failures to the tightest enforcement tier instead of piling p
 
 Write the mechanism without tool, product or project names where the lesson allows, so it applies to work that looks nothing like where it was learned.
 Match the cause, not the surface: a rule that bans one phrase is a symptom check; a rule that catches the construction behind the phrase is the lesson.
-The message is what the agent reads in the moment, so it says why the usual pattern is wrong here and what to do instead.
+For an `ast-grep` rule, the message is what the agent reads in the moment, so it says why the usual pattern is wrong here and what to do instead.
 The language server shows only `message`, never `note`, so the message carries all of it in two or three sentences.
 Find the node kinds with `ast-grep run --lang <language> --debug-query=ast -p '<snippet>' /dev/null` before writing the pattern.
-Fix every existing case in the same change; a rule that cannot start clean is not ready.
+Fix every existing case of an `ast-grep` rule in the same change; a rule that cannot start clean is not ready.
 
 ## Test it
 
-Add `valid` and `invalid` cases in the project's `checks/tests`, taken from the shape of the real work, including near misses that look like the mistake but are not.
+For an `ast-grep` rule, add `valid` and `invalid` cases in the project's `checks/tests`, taken from the shape of the real work, including near misses that look like the mistake but are not.
 Write the `invalid` case in the form a model would naturally write it, and the `valid` case in the project's form.
 Rule tests ignore `files:` and `ignores:`, so check a rule limited to some paths with a probe file in a matching path and a scan, then delete the probe.
 Then `nix flake check` passes, the rule fires on the mistake and nowhere else, its fix produces the right form, and no existing rule's message now contradicts it.
+
+For a `ratchet` rule, `checks/tests` and `nix flake check` never exercise it, so they prove nothing about it. Run the rule itself against sample tool calls before merging: the blocked calls from the traces that justified it, and near-miss legitimate calls that must pass, including the pattern inside a quoted string or documentation text. Record the samples with the change so the check can be rerun. A rule that fires on a legitimate sample is not ready.
+
 When the change replaces or retires a check, run the old and new over the same code and report what each catches that the other misses; lock it in only when every difference is intended.
 
 ## Retire what no longer steers
