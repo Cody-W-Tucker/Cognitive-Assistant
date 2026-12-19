@@ -16,6 +16,8 @@ Run offline counterfactual optimization with `auto-hillclimb` when a prompt, ski
 
 Langfuse remains the single system of record for live traces, prompt versions, and post-release measurement. `auto-hillclimb` is an optional offline runner and does not replace Langfuse.
 
+`benchmark: env_spec` is excluded from the Nix package because its `verifiers` dependency is unpackaged there, so it refuses on first use. Prefer harness targets judged by a deterministic `code_check`, or by Langfuse judging, instead.
+
 ## Proving-ground discipline
 
 1. **Confine live targets before searching.** On Linux, and anywhere without `sandbox-exec`, `sandbox: auto` (the default) and `sandbox: none` run a live hermes, pi, or openclaw child unconfined with the user's rights: it can read and write anywhere and reach any network, with nothing printed to say so. Never start a live climb that way. Use a container target where the target provides one (hermes: `runs_in: container`), or declare `sandbox: seatbelt` so each run fails instead of running unconfined. Offline replay and fake benchmarks spawn no live agent and are not affected.
