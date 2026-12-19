@@ -24,8 +24,8 @@ Sort every piece of prose before building anything:
 
 | What it is | Where it goes |
 | --- | --- |
-| How the project thinks, and judgment or behavior patterns | `prompts` or the nearest `AGENTS.md` (validated via `experiment` or `hillclimb`), or a set-up integration whose record `holds` that kind of judgment, written through its skill |
-| A deterministic terminal or tool-call mistake (forbidden commands, wrong flags, editing outside a worktree) | A `ratchet` `PreToolUse` rule (`.ratchet/checks.yaml` or global `~/.config/ratchet/`) |
+| How the project thinks, and judgment or behavior patterns | `prompts` or the nearest `AGENTS.md` (validated via `experiment`), or a set-up integration whose record `holds` that kind of judgment, written through its skill |
+| A deterministic terminal or tool-call mistake (forbidden commands, wrong flags, editing outside a worktree) | A `ratchet` `PreToolUse` rule (`.ratchet/checks.yaml`) |
 | A deterministic code-structure mistake: a habit a capable model brings from its training that is wrong here, in code that still builds | An `ast-grep` rule in `checks/rules` |
 | Anything that breaks the build or evaluation, or adds a warning | Nothing new: the end-of-turn check, `nix flake check` and the pipeline's lint already report the whole class |
 | A fact about one file or service | Where the project records decisions, not a check |
@@ -53,17 +53,17 @@ A `ratchet` rule earns a place only when all of these hold:
 3. It has almost no false alarms: it does not match near-miss legitimate calls, including the pattern inside a quoted string or documentation text that is not itself the call being made.
 
 Start with lessons marked `proven`, and with prose agents follow by doing the same mechanical thing every time.
-A rule that needs judgment, such as a way of speaking or behavior pattern, stays prose in `prompts` or `AGENTS.md` and is validated via `experiment` or `hillclimb`.
+A rule that needs judgment, such as a way of speaking or behavior pattern, stays prose in `prompts` or `AGENTS.md` and is validated via `experiment`.
 
 ## Build the check
 
 Graduate recurring failures to the tightest enforcement tier instead of piling prose into `AGENTS.md`, in this order:
 
 1. A structure that makes the mistake impossible, such as a type, a schema or a build step.
-2. A `ratchet` `PreToolUse` rule (`.ratchet/checks.yaml` or global `~/.config/ratchet/`) for deterministic terminal or tool-call mistakes (forbidden commands, wrong flags, editing outside a worktree).
+2. A `ratchet` `PreToolUse` rule (`.ratchet/checks.yaml`) for deterministic terminal or tool-call mistakes (forbidden commands, wrong flags, editing outside a worktree).
 3. An `ast-grep` rule in the project's `checks/rules` for deterministic code-structure mistakes: with a `fix` when the right form is certain (`playbook-lint --fix`, the language server, and the pipeline's lint), or reporting it when the fix needs judgment.
 4. A step in a verification pipeline, when the rule is about whether the change works, not how it is written.
-5. `prompts` or `AGENTS.md` (validated via `experiment` or `hillclimb`) only for judgment or behavior patterns that cannot be decided deterministically.
+5. `prompts` or `AGENTS.md` (validated via `experiment`) only for judgment or behavior patterns that cannot be decided deterministically.
 
 Write the mechanism without tool, product or project names where the lesson allows, so it applies to work that looks nothing like where it was learned.
 Match the cause, not the surface: a rule that bans one phrase is a symptom check; a rule that catches the construction behind the phrase is the lesson.

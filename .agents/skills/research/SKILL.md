@@ -28,7 +28,7 @@ methods as you reach them.
   [assess the intervention](references/intervention-assessment.md)): `ratchet`
   `PreToolUse` rules for deterministic terminal or tool-call mistakes,
   `ast-grep` rules (`checks/rules`) for deterministic code-structure mistakes,
-  and `prompts` or `AGENTS.md` (validated via `experiment` or `hillclimb`) for
+  and `prompts` or `AGENTS.md` (validated via `experiment`) for
   judgment or behavior patterns.
 
 Use the `langfuse` skill for trace access, datasets, annotation, scores and

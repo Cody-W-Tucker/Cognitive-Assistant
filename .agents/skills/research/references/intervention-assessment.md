@@ -25,8 +25,7 @@ the pattern would block. A single occurrence stays prose or a note until it
 recurs:
 
 - Deterministic terminal or tool-call mistakes (forbidden commands, wrong flags,
-  editing outside a worktree): `ratchet` `PreToolUse` rule (`.ratchet/checks.yaml`
-  or global `~/.config/ratchet/`).
+  editing outside a worktree): `ratchet` `PreToolUse` rule (`.ratchet/checks.yaml`).
 - Deterministic code-structure mistakes: `ast-grep` rule (`checks/rules`).
 - Judgment or behavior patterns: `prompts` or `AGENTS.md`, validated via
-  `experiment` or `hillclimb`.
+  `experiment`.
