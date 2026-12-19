@@ -215,18 +215,13 @@
             ]
             ++ nixpkgs.lib.optionals (tools != { }) [
               tools.langfuse
-              tools.playbook-lint
-              tools.playbook-lsp
-              tools.playbook-roots
-              tools.project
+              tools.playbook-tools
               pkgs.python314Packages.vulture
             ]
             ++ nixpkgs.lib.optionals (tools != { }) (nativeLinters pkgs);
             shellHook = nixpkgs.lib.optionalString (tools != { }) ''
               export PYTHONPATH="$PWD/persona''${PYTHONPATH:+:$PYTHONPATH}"
-              ${tools.playbook-skills}/bin/playbook-skills
-              ${tools.playbook-rules}/bin/playbook-rules init bash javascript nix python
-              ${tools.playbook-agents}/bin/playbook-agents init
+              ${tools.playbook-open}/bin/playbook-open bash javascript nix python
             '';
           };
         }

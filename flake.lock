@@ -176,11 +176,11 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1797434987,
-        "narHash": "sha256-4gC/SjYo2ZDWIxXvgYYUVx9S5Ee/DE+15BVHxKqAIjE=",
+        "lastModified": 1797620733,
+        "narHash": "sha256-fOKGLstSpL1i2YMJPWpMClJYc+EynvLdpuzDRaBGKCE=",
         "owner": "Cody-W-Tucker",
         "repo": "dev-templates",
-        "rev": "4403b661c2c75384d7f40d09a4d4e9b29930e646",
+        "rev": "92fe53fa7db4c8f0bfb9a37f5ec027d44474f69e",
         "type": "github"
       },
       "original": {
