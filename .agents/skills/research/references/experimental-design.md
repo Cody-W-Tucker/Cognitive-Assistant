@@ -26,10 +26,14 @@ use a frozen Langfuse replay dataset with four anti-noise guardrails:
    `held_out` split before editing. Never tune on `held_out`.
 2. **Measure the baseline noise floor.** Score the unmodified baseline twice on
    `search` (`base` vs `base-repeat`) to measure run-to-run variance before
-   promoting any edit. Compare per task, not in aggregate: for each task the
-   paired difference `base-repeat` minus `base` is that task's run-to-run
-   noise, counting retries as the same task, and the noise floor is the
-   largest absolute per-task paired difference.
+   promoting any edit. Compare per task, not in aggregate. First reduce each
+   task in each arm to one score, the mean of its scores in that arm, so
+   retries count as the same task. A paired difference uses only tasks scored
+   in both arms being compared; report how many tasks each pairing excludes
+   for a missing arm, and apply this same reduction and pairing rule to every
+   comparison below. The noise floor is the mean absolute per-task paired
+   difference `base-repeat` minus `base` over the tasks paired in that
+   comparison.
 3. **Search with hard gates and deterministic trajectory facts.** Propose
    candidate edits from `search` failure traces only. Enforce, before
    aggregate scores, only hard gates that are deterministic trajectory facts
