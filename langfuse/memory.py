@@ -53,8 +53,8 @@ def decode(value: Any) -> Any:
                 break
         elif isinstance(value, dict) and (value.get("isError") or value.get("error")):
             return None
-        elif isinstance(value, dict) and "content" in value:
-            value = value["content"]
+        elif isinstance(value, dict) and ("content" in value or "result" in value):
+            value = value["content"] if "content" in value else value["result"]
         elif isinstance(value, list) and len(value) == 1 and isinstance(value[0], dict):
             value = value[0].get("text")
         else:
@@ -73,20 +73,29 @@ def outcome(source: str, mode: str, value: Any) -> bool | None:
                 return bool(value["body"].strip())
     if isinstance(value, str):
         if source == "deja" and "<deja-recall>" in value:
+            if re.search(r"(?m)^(?:No session is about this\.|nearest by wording to .*, none about it\))", value):
+                return False
             if re.search(r"(?m)^(?:\d+\. \[|\$ |# deja context:)", value):
                 return True
         if source == "hindsight" and mode == "recall" and re.search(r"(?m)^1\. ", value):
             return True
-        if re.match(r"(?i)^no (?:session|command|results?|matches?|memories)\b", value.strip()):
+        if re.match(r"(?i)^no (?:relevant )?(?:session|command|results?|matches?|memories|pages)\b", value.strip()):
             return False
     return None
+
+
+def ephemeral_blame(source: str, mode: str | None, params: Any) -> bool:
+    if source != "deja" or mode != "blame" or not isinstance(params, dict):
+        return False
+    target = str(params.get("q") or params.get("query") or "").strip()
+    return target.startswith("/tmp/")
 
 
 def measure(row: dict, source: str) -> dict:
     tool = row["name"].removeprefix("Tool: ").removeprefix(f"mcp__{source}__")
     mode = tool.removeprefix(f"{source}_")
+    params = decode(row.get("input"))
     if mode == "deja":
-        params = decode(row.get("input"))
         mode = params.get("mode") if isinstance(params, dict) else None
     if row["type"] != "TOOL" or mode not in MODES[source]:
         return {}
@@ -94,7 +103,7 @@ def measure(row: dict, source: str) -> dict:
     seconds = row.get("latency")
     if isinstance(seconds, (int, float)) and math.isfinite(seconds) and seconds >= 0:
         values["memory_overhead"] = seconds
-    if row.get("level") != "ERROR" and not row.get("statusMessage"):
+    if row.get("level") != "ERROR" and not row.get("statusMessage") and not ephemeral_blame(source, mode, params):
         retrieved = outcome(source, mode, decode(row.get("output")))
         if retrieved is not None:
             values["memory_retrieved"] = int(retrieved)
