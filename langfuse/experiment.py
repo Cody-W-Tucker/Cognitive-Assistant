@@ -27,6 +27,7 @@ OPENCODE_TURN = "opencode.turn"
 PI_TURN = "Conversational Turn"
 TURNS = (OPENCODE_TURN, "Hermes turn", PI_TURN)
 GENERATION = "opencode.generation"
+PROMPT_VERSIONS = "promptVersions"
 AUTOMATED_PI_MARKER = "/.no-mistakes/"
 TEXT_FIELDS = ("noticed", "cause", "change", "expect")
 VERDICTS = ("worked", "did not work", "inconclusive")
@@ -79,6 +80,8 @@ def observations(since: datetime, fields: str, *conditions: tuple[str, str, str]
         until = min(since + WINDOW, end)
         query = {"limit": str(PAGE), "fields": fields, "fromStartTime": since.isoformat(),
                  "toStartTime": until.isoformat(), "filter": json.dumps(filters)}
+        if "metadata" in fields.split(","):
+            query["expandMetadata"] = PROMPT_VERSIONS
         while True:
             page = fetch(query)
             rows.extend(page["data"])
@@ -105,12 +108,48 @@ def plain(value: Any) -> str:
     return ""
 
 
+def version_number(value: Any) -> int | None:
+    if type(value) is int and value >= 0:
+        return value
+    if isinstance(value, str) and value.isdecimal():
+        return int(value)
+    return None
+
+
+def prompt_versions(metadata: Any) -> dict[str, int]:
+    found: dict[str, int] = {}
+    if not isinstance(metadata, dict):
+        return found
+    for key, value in metadata.items():
+        if isinstance(key, str) and key.startswith(f"{PROMPT_VERSIONS}."):
+            name = key.removeprefix(f"{PROMPT_VERSIONS}.")
+            version = version_number(value)
+            if name and version is not None:
+                found[name] = version
+    entries = metadata.get(PROMPT_VERSIONS)
+    if isinstance(entries, str):
+        try:
+            entries = json.loads(entries)
+        except ValueError:
+            entries = None
+    if isinstance(entries, dict):
+        for name, value in entries.items():
+            version = version_number(value)
+            if isinstance(name, str) and name and version is not None:
+                found[name] = version
+    return found
+
+
 def versions_by_trace(since: datetime) -> dict[str, dict[str, int]]:
     found: dict[str, dict[str, int]] = {}
-    for row in observations(since, "core,basic,metadata,trace_context", ("name", "=", GENERATION)):
-        for key, value in (row.get("metadata") or {}).items():
-            if key.startswith("promptVersions.") and str(value).isdecimal():
-                found.setdefault(row["traceId"], {})[key.removeprefix("promptVersions.")] = int(value)
+    rows = observations(since, "core,basic,metadata,prompt,trace_context", ("name", "=", GENERATION))
+    for row in sorted(rows, key=lambda item: item.get("startTime") or ""):
+        versions = prompt_versions(row.get("metadata"))
+        name, version = row.get("promptName"), version_number(row.get("promptVersion"))
+        if isinstance(name, str) and name and version is not None:
+            versions.setdefault(name, version)
+        if versions:
+            found.setdefault(row["traceId"], {}).update(versions)
     return found
 
 
