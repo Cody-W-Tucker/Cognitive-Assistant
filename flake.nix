@@ -80,6 +80,34 @@
               "--prefix PATH : ${pkgs.python314}/bin"
             ];
           };
+          interview = pkgs.writeShellApplication {
+            name = "interview";
+            runtimeInputs =
+              [ pkgs.python314 ]
+              ++ pkgs.lib.optional (playbookPackages pkgs != { }) (playbookPackages pkgs).langfuse;
+            text = ''
+              export PYTHONPATH=${self}/interview
+              exec python -P ${self}/interview/cli.py "$@"
+            '';
+          };
+          interview-opencode =
+            let
+              packages = self.packages.${pkgs.stdenv.hostPlatform.system};
+            in
+            packages.ca-workflow.overrideAttrs (_: {
+              pname = "interview-opencode";
+              installPhase = ''
+                runHook preInstall
+                dir="$out/lib/interview-opencode"
+                mkdir -p "$dir" "$out/bin" "$out/share/skills"
+                cp -r node_modules *.mjs "$dir/"
+                ln -s ${packages.interview}/bin/interview "$out/bin/interview"
+                for skill in interview persona-interview alignment-interview; do
+                  cp -r "${self}/.agents/skills/$skill" "$out/share/skills/"
+                done
+                runHook postInstall
+              '';
+            });
           default = self.packages.${pkgs.stdenv.hostPlatform.system}.ca;
           langfuse-opencode = pkgs.buildNpmPackage {
             pname = "langfuse-opencode";
@@ -158,6 +186,28 @@
           tools = playbookPackages pkgs;
         in
         {
+          interview =
+            let
+              bundle = self.packages.${pkgs.stdenv.hostPlatform.system}.interview-opencode;
+            in
+            pkgs.runCommandLocal "interview-discovery-check"
+              {
+                nativeBuildInputs = [
+                  bundle
+                  pkgs.jq
+                ];
+              }
+              ''
+                export CA_HOME="$TMPDIR/state"
+                interview schema > schema.json
+                for prefix in interview persona alignment; do
+                  jq -e --arg prefix "$prefix" '
+                    any(keys[]; startswith($prefix + "_"))
+                  ' schema.json > /dev/null
+                done
+                test -s ${bundle}/lib/interview-opencode/interview-plugin.mjs
+                touch "$out"
+              '';
           langfuse =
             pkgs.runCommandLocal "langfuse-discovery-check"
               {
