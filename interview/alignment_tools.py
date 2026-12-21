@@ -15,6 +15,8 @@ DEFAULT_QUEUE = "CA routing review"
 TURN_NAMES = ("Hermes turn", "opencode.turn", "Conversational Turn")
 SERVED_SCORE = "ca_served_request"
 CANDIDATE_SCORE = "ca_dataset_candidate"
+CORRECTION_SCORE = "output"
+CORRECTION_DATA_TYPE = "CORRECTION"
 SERVED_VALUES = ("yes", "no", "uncertain")
 CANDIDATE_VALUES = ("keep", "skip", "needs_context")
 SCORE_NAMES = (SERVED_SCORE, CANDIDATE_SCORE)
@@ -28,6 +30,22 @@ SNIPPET = 600
 MAX_COMMENT = 5000
 MAX_ATTRIBUTION = 8000
 MAX_LEARNING = 8000
+MAX_CORRECTED = 100000
+MAX_LESSON = 8000
+MAX_STREAK = 1000000
+METADATA_MATCH_KEYS = (
+    "provenance",
+    "recorded_via",
+    "human_confirmed",
+    "pushback_attribution",
+    "interview_id",
+    "learning",
+    "lesson",
+    "holds",
+    "streak",
+    "case_id",
+    "accepted_without_holding",
+)
 BOOL_ATTRIBUTION_KEYS = (
     "user_pushback",
     "mode_related",
@@ -133,6 +151,68 @@ def _enum_arg(
     if not isinstance(value, str) or value not in allowed:
         raise ValueError(f"{key} must be one of: {', '.join(allowed)}")
     return value
+
+
+def _required_text(args: dict[str, Any], key: str, *, max_len: int) -> str:
+    value = args.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{key} must be a non-empty string")
+    if len(value) > max_len:
+        raise ValueError(f"{key} exceeds {max_len} characters")
+    return value
+
+
+def _required_bool(args: dict[str, Any], key: str) -> bool:
+    value = args.get(key)
+    if type(value) is not bool:
+        raise ValueError(f"{key} must be a boolean")
+    return value
+
+
+def _required_int(args: dict[str, Any], key: str, low: int, high: int) -> int:
+    value = args.get(key)
+    if type(value) is not int or not low <= value <= high:
+        raise ValueError(f"{key} must be an integer between {low} and {high}")
+    return value
+
+
+def _confirmed_reviewer(args: dict[str, Any]) -> str:
+    reviewer = _enum_arg(args, "reviewer", REVIEWER_VALUES, default="person")
+    confirmed = args.get("confirmed")
+    if reviewer == "person":
+        if confirmed is not True:
+            raise ValueError("confirmed must be true after explicit person confirmation")
+    elif confirmed is not None and confirmed is not False:
+        raise ValueError("confirmed must be omitted or false when reviewer is agent")
+    return reviewer
+
+
+def _write_scores(writes: list[dict[str, Any]]) -> None:
+    if writes:
+        _api("scores", "create", "--body-json", json.dumps(writes, ensure_ascii=True))
+
+
+def _complete_queue_item(
+    queue: dict[str, Any], item: dict[str, Any] | None, complete: bool
+) -> tuple[dict[str, Any] | None, bool]:
+    completed_now = False
+    final_item = item
+    if item and complete and item.get("status") != "COMPLETED":
+        item_id = str(item.get("id") or "")
+        _api(
+            "annotation-queues",
+            "update-item",
+            queue["id"],
+            item_id,
+            "--body-json",
+            json.dumps({"status": "COMPLETED"}),
+        )
+        verified = _api("annotation-queues", "get-item", queue["id"], item_id)
+        if not isinstance(verified, dict) or verified.get("status") != "COMPLETED":
+            raise RuntimeError("Langfuse queue item did not complete")
+        final_item = verified
+        completed_now = True
+    return final_item, completed_now
 
 
 def _find_queue(name: str) -> dict[str, Any]:
@@ -542,12 +622,11 @@ def read_context(args: dict[str, Any]) -> dict[str, Any]:
         "truncated": truncated,
     }
     if not blind:
-        result["scores"] = [
-            _score_view(score)
-            for score in _observation_scores(
-                observation_id, trace_id if isinstance(trace_id, str) else None
-            )
-        ]
+        scores = _observation_scores(
+            observation_id, trace_id if isinstance(trace_id, str) else None
+        )
+        result["scores"] = [_score_view(score) for score in scores]
+        result["corrected_output"] = _existing_correction_view(scores)
         queue = _find_queue(queue_name)
         items = _queue_items(queue["id"])
         match = next(
@@ -619,14 +698,7 @@ def _is_agent_triage(score: dict[str, Any]) -> bool:
 def _metadata_matches(existing: Any, desired: dict[str, Any]) -> bool:
     if not isinstance(existing, dict):
         return False
-    for key in (
-        "provenance",
-        "recorded_via",
-        "human_confirmed",
-        "pushback_attribution",
-        "interview_id",
-        "learning",
-    ):
+    for key in METADATA_MATCH_KEYS:
         if existing.get(key) != desired.get(key):
             return False
     return True
@@ -815,6 +887,162 @@ def _plan_annotation_scores(
     return outcomes, writes
 
 
+def _existing_correction_view(scores: list[dict[str, Any]]) -> dict[str, Any] | None:
+    corrections = [
+        score for score in scores if score.get("dataType") == CORRECTION_DATA_TYPE
+    ]
+    if not corrections:
+        return None
+    corrections.sort(
+        key=lambda score: (_time_key(score.get("timestamp")), str(score.get("id") or "")),
+        reverse=True,
+    )
+    return _score_view(corrections[0])
+
+
+def _correction_payload(
+    observation_id: str,
+    observation: dict[str, Any],
+    spec: dict[str, Any],
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "id": spec["id"],
+        "observationId": observation_id,
+        "name": CORRECTION_SCORE,
+        "value": spec["value"],
+        "dataType": CORRECTION_DATA_TYPE,
+        "source": "API",
+        "metadata": spec["metadata"],
+    }
+    trace_id = observation.get("traceId")
+    if isinstance(trace_id, str) and trace_id:
+        payload["traceId"] = trace_id
+    if spec.get("comment"):
+        payload["comment"] = spec["comment"]
+    if spec.get("queue_id"):
+        payload["queueId"] = spec["queue_id"]
+    if spec.get("timestamp"):
+        payload["timestamp"] = spec["timestamp"]
+    return payload
+
+
+def _correction_matches(
+    score: dict[str, Any], value: str, comment: str | None, metadata: dict[str, Any]
+) -> bool:
+    if score.get("value") != value:
+        return False
+    if (score.get("comment") or None) != (comment or None):
+        return False
+    return _metadata_matches(score.get("metadata"), metadata)
+
+
+def _correction_outcome(
+    score_id: str,
+    value: str,
+    status: str,
+    provenance: str,
+) -> dict[str, Any]:
+    return {
+        "name": CORRECTION_SCORE,
+        "value": value,
+        "data_type": CORRECTION_DATA_TYPE,
+        "id": score_id,
+        "status": status,
+        "source": "API",
+        "provenance": provenance,
+        "human_confirmed": provenance in ("human_annotation", "human_confirmed_via_api"),
+    }
+
+
+def _plan_correction_write(
+    observation_id: str,
+    observation: dict[str, Any],
+    current: dict[str, Any] | None,
+    request: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    metadata = request["metadata"]
+    value = request["value"]
+    desired_id = _annotation_score_id(observation_id, CORRECTION_SCORE)
+    provenance = _provenance("API", metadata)
+    if current is None:
+        spec = {
+            "id": desired_id,
+            "value": value,
+            "comment": request["comment"],
+            "metadata": metadata,
+            "queue_id": request["queue_id"],
+            "timestamp": None,
+        }
+        outcome = _correction_outcome(desired_id, value, "created", provenance)
+        return outcome, _correction_payload(observation_id, observation, spec)
+    current_id = current.get("id")
+    if not isinstance(current_id, str) or not current_id:
+        current_id = desired_id
+    if _correction_matches(current, value, request["comment"], metadata):
+        outcome = _correction_outcome(current_id, value, "unchanged", provenance)
+        return outcome, None
+    spec = {
+        "id": current_id,
+        "value": value,
+        "comment": request["comment"],
+        "metadata": metadata,
+        "queue_id": request["queue_id"],
+        "timestamp": current.get("timestamp"),
+    }
+    outcome = _correction_outcome(current_id, value, "updated", provenance)
+    return outcome, _correction_payload(observation_id, observation, spec)
+
+
+def _plan_correction(
+    observation_id: str,
+    observation: dict[str, Any],
+    existing: list[dict[str, Any]],
+    request: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    metadata = request.get("metadata") if isinstance(request.get("metadata"), dict) else {}
+    reviewer = request.get("reviewer")
+    if reviewer not in REVIEWER_VALUES:
+        reviewer = "agent" if metadata.get("provenance") == AGENT_PROVENANCE else "person"
+    rows = [score for score in existing if score.get("dataType") == CORRECTION_DATA_TYPE]
+    person_ours = [
+        score for score in rows if score.get("source") == "API" and _is_ours(score)
+    ]
+    agent_ours = [
+        score for score in rows if score.get("source") == "API" and _is_agent_triage(score)
+    ]
+    ours_ids = {id(score) for score in person_ours + agent_ours}
+    external = [score for score in rows if id(score) not in ours_ids]
+    desired_id = _annotation_score_id(observation_id, CORRECTION_SCORE)
+    if reviewer == "agent":
+        if person_ours:
+            raise ValueError("existing person-confirmed correction; refusing agent overwrite")
+        if external:
+            raise ValueError("existing human/UI correction; refusing agent overwrite")
+        if len(agent_ours) > 1:
+            raise ValueError("conflicting corrections for observation; review before writing")
+        current = agent_ours[0] if agent_ours else None
+        return _plan_correction_write(observation_id, observation, current, request)
+    if external:
+        if len(external) > 1:
+            raise ValueError("conflicting corrections for observation; review before writing")
+        current = external[0]
+        if current.get("value") != request["value"]:
+            raise ValueError("existing human/UI correction differs; refusing to overwrite")
+        current_id = current.get("id")
+        if not isinstance(current_id, str) or not current_id:
+            current_id = desired_id
+        provenance = _provenance(current.get("source"), current.get("metadata"))
+        outcome = _correction_outcome(
+            current_id, request["value"], "existing_human", provenance
+        )
+        return outcome, None
+    ours = person_ours + agent_ours
+    if len(ours) > 1:
+        raise ValueError("conflicting corrections for observation; review before writing")
+    current = ours[0] if ours else None
+    return _plan_correction_write(observation_id, observation, current, request)
+
+
 def _validate_learning(value: Any) -> dict[str, Any] | None:
     if value is None:
         return None
@@ -897,6 +1125,20 @@ def _annotation_metadata(
     return metadata
 
 
+def _correction_metadata(
+    base: dict[str, Any], request: dict[str, Any]
+) -> dict[str, Any]:
+    metadata = dict(base)
+    metadata["lesson"] = request["lesson"]
+    metadata["holds"] = request["holds"]
+    metadata["streak"] = request["streak"]
+    if request.get("case_id"):
+        metadata["case_id"] = request["case_id"]
+    if request.get("accepted_without_holding"):
+        metadata["accepted_without_holding"] = True
+    return metadata
+
+
 def _resolve_item(
     items: list[dict[str, Any]], observation_id: str, queue_item_id: str | None
 ) -> dict[str, Any] | None:
@@ -917,13 +1159,7 @@ def _resolve_item(
 
 
 def record_annotation(args: dict[str, Any]) -> dict[str, Any]:
-    reviewer = _enum_arg(args, "reviewer", REVIEWER_VALUES, default="person")
-    confirmed = args.get("confirmed")
-    if reviewer == "person":
-        if confirmed is not True:
-            raise ValueError("confirmed must be true after explicit person confirmation")
-    elif confirmed is not None and confirmed is not False:
-        raise ValueError("confirmed must be omitted or false when reviewer is agent")
+    reviewer = _confirmed_reviewer(args)
     observation_id = _required_string(args, "observation_id")
     served = _enum_arg(args, "served_request", SERVED_VALUES)
     candidate = _enum_arg(args, "dataset_candidate", CANDIDATE_VALUES)
@@ -957,25 +1193,8 @@ def record_annotation(args: dict[str, Any]) -> dict[str, Any]:
     outcomes, writes = _plan_annotation_scores(
         observation_id, observation, configs, existing, request
     )
-    if writes:
-        _api("scores", "create", "--body-json", json.dumps(writes, ensure_ascii=True))
-    completed_now = False
-    final_item = item
-    if item and complete and item.get("status") != "COMPLETED":
-        item_id = str(item.get("id") or "")
-        _api(
-            "annotation-queues",
-            "update-item",
-            queue["id"],
-            item_id,
-            "--body-json",
-            json.dumps({"status": "COMPLETED"}),
-        )
-        verified = _api("annotation-queues", "get-item", queue["id"], item_id)
-        if not isinstance(verified, dict) or verified.get("status") != "COMPLETED":
-            raise RuntimeError("Langfuse queue item did not complete")
-        final_item = verified
-        completed_now = True
+    _write_scores(writes)
+    final_item, completed_now = _complete_queue_item(queue, item, complete)
     return {
         "observation_id": observation_id,
         "trace_id": observation.get("traceId"),
@@ -983,6 +1202,94 @@ def record_annotation(args: dict[str, Any]) -> dict[str, Any]:
         "queue_item": _item_view(final_item),
         "completed": bool(final_item and final_item.get("status") == "COMPLETED"),
         "completed_now": completed_now,
+        "scores": outcomes,
+        "provenance": {
+            "source": "API",
+            "provenance": metadata["provenance"],
+            "human_confirmed": metadata["human_confirmed"],
+            "recorded_via": "langfuse_api",
+        },
+        "dataset_promoted": False,
+    }
+
+
+def record_correction(args: dict[str, Any]) -> dict[str, Any]:
+    reviewer = _confirmed_reviewer(args)
+    observation_id = _required_string(args, "observation_id")
+    corrected_output = _required_text(args, "corrected_output", max_len=MAX_CORRECTED)
+    lesson = _required_string(args, "lesson")
+    if len(lesson) > MAX_LESSON:
+        raise ValueError(f"lesson exceeds {MAX_LESSON} characters")
+    holds = _required_bool(args, "holds")
+    streak = _required_int(args, "streak", 0, MAX_STREAK)
+    case_id = _string_arg(args, "case_id")
+    served = _enum_arg(args, "served_request", SERVED_VALUES)
+    candidate = _enum_arg(args, "dataset_candidate", CANDIDATE_VALUES)
+    comment = _optional_comment(args)
+    attribution = _validate_attribution(args.get("attribution"))
+    learning = _validate_learning(args.get("learning"))
+    accepted_without_holding = _bool_arg(args, "accepted_without_holding", False)
+    if reviewer == "person" and not holds and not accepted_without_holding:
+        raise ValueError(
+            "reviewer='person' with holds=false requires accepted_without_holding=true"
+        )
+    observation = _fetch_observation(observation_id)
+    if not _is_human_turn(observation, _request_text(observation)):
+        raise ValueError("routing review requires a human turn")
+    queue = _find_queue(DEFAULT_QUEUE)
+    items = _queue_items(queue["id"])
+    item = _resolve_item(items, observation_id, None)
+    configs = _score_configs()
+    base_metadata = _annotation_metadata(attribution, None, reviewer, learning)
+    metadata = _correction_metadata(
+        base_metadata,
+        {
+            "lesson": lesson,
+            "holds": holds,
+            "streak": streak,
+            "case_id": case_id,
+            "accepted_without_holding": accepted_without_holding,
+        },
+    )
+    trace_id = observation.get("traceId")
+    existing = _observation_scores(
+        observation_id, trace_id if isinstance(trace_id, str) else None
+    )
+    queue_id = queue["id"] if item else None
+    request = {
+        "served": served,
+        "candidate": candidate,
+        "comment": comment,
+        "metadata": metadata,
+        "queue_id": queue_id,
+        "reviewer": reviewer,
+    }
+    outcomes, annotation_writes = _plan_annotation_scores(
+        observation_id, observation, configs, existing, request
+    )
+    correction_outcome, correction_write = _plan_correction(
+        observation_id,
+        observation,
+        existing,
+        {
+            "value": corrected_output,
+            "comment": comment,
+            "metadata": metadata,
+            "queue_id": queue_id,
+            "reviewer": reviewer,
+        },
+    )
+    writes = ([correction_write] if correction_write else []) + annotation_writes
+    _write_scores(writes)
+    final_item, completed_now = _complete_queue_item(queue, item, True)
+    return {
+        "observation_id": observation_id,
+        "trace_id": observation.get("traceId"),
+        "queue": {"id": queue["id"], "name": queue["name"]},
+        "queue_item": _item_view(final_item),
+        "completed": bool(final_item and final_item.get("status") == "COMPLETED"),
+        "completed_now": completed_now,
+        "correction": correction_outcome,
         "scores": outcomes,
         "provenance": {
             "source": "API",
@@ -1079,9 +1386,10 @@ TOOLS: dict[str, dict[str, Any]] = {
     },
     "alignment_read_context": {
         "description": (
-            "Read one observation's request, reply, existing scores with provenance, review queue "
-            "item, and same-session human followups including later reversals. Set blind=true to "
-            "omit mode scores and prior judgments for independent pushback attribution."
+            "Read one observation's request, reply, existing scores with provenance, existing "
+            "corrected output with provenance, review queue item, and same-session human followups "
+            "including later reversals. Set blind=true to omit mode scores, corrected output, and "
+            "prior judgments for independent pushback attribution."
         ),
         "inputSchema": {
             "type": "object",
@@ -1153,6 +1461,81 @@ TOOLS: dict[str, dict[str, Any]] = {
             ],
         },
     },
+    "alignment_record_correction": {
+        "description": (
+            "Record a held lesson as a Langfuse Corrected Output on the observation and write "
+            "routing annotation scores (ca_served_request and ca_dataset_candidate), then "
+            "complete the matching CA routing review queue item. The corrected output is a "
+            "CORRECTION score named output, one per observation, upserted under a deterministic "
+            "id; person corrections replace agent corrections, while agent corrections refuse "
+            "to overwrite person or UI corrections. Metadata records lesson, holds, streak, "
+            "case_id and provenance. reviewer='person' requires confirmed=true and, when "
+            "holds=false, accepted_without_holding=true; reviewer='agent' forbids confirmed=true. "
+            "Idempotent; never promotes to a dataset."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "observation_id": {"type": "string", "description": "Langfuse observation id."},
+                "corrected_output": {"type": "string", "description": "The output the observation should have produced."},
+                "lesson": {"type": "string", "description": "The lesson that predicts the person and holds."},
+                "holds": {"type": "boolean", "description": "Whether the lesson independently predicts the person."},
+                "streak": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": MAX_STREAK,
+                    "description": "Number of consecutive predictions the lesson has held.",
+                },
+                "case_id": {"type": "string", "description": "Optional interview case id."},
+                "served_request": {"type": "string", "enum": list(SERVED_VALUES)},
+                "dataset_candidate": {"type": "string", "enum": list(CANDIDATE_VALUES)},
+                "comment": {"type": "string", "description": "Explanation of the expected move, stored as the score comment."},
+                "reviewer": {
+                    "type": "string",
+                    "enum": list(REVIEWER_VALUES),
+                    "default": "person",
+                    "description": "Who judged the correction: person for interview-confirmed answers or agent for triage.",
+                },
+                "confirmed": {
+                    "type": "boolean",
+                    "description": "Required true for reviewer='person'; forbidden true (omit or false) for reviewer='agent'.",
+                },
+                "accepted_without_holding": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": "Required true when reviewer='person' and holds=false; stored in metadata.",
+                },
+                "learning": _LEARNING_SCHEMA,
+                "attribution": _ATTRIBUTION_SCHEMA,
+            },
+            "required": [
+                "observation_id",
+                "corrected_output",
+                "lesson",
+                "holds",
+                "streak",
+                "served_request",
+                "dataset_candidate",
+            ],
+            "additionalProperties": False,
+            "oneOf": [
+                {
+                    "properties": {
+                        "reviewer": {"enum": ["person"]},
+                        "confirmed": {"const": True},
+                    },
+                    "required": ["confirmed"],
+                },
+                {
+                    "properties": {
+                        "reviewer": {"const": "agent"},
+                        "confirmed": {"const": False},
+                    },
+                    "required": ["reviewer"],
+                },
+            ],
+        },
+    },
 }
 
 
@@ -1167,4 +1550,6 @@ def call(name: str, args: dict[str, Any]) -> Any:
         return read_context(args)
     if name == "alignment_record_annotation":
         return record_annotation(args)
+    if name == "alignment_record_correction":
+        return record_correction(args)
     raise ValueError(f"unknown alignment tool: {name}")
