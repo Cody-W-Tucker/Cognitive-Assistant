@@ -26,7 +26,7 @@ done
 for name in agents/root persona/prompts/workflow/interview; do
   field prompt 2 | grep -qxF "$name"
 done
-for name in experiment research; do
+for name in experiment research boundary capability; do
   field skill 2 | grep -qxF "$name"
 done
 for name in persona-interview playbook-coherence playbook-evaluate \

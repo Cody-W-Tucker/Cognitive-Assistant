@@ -1,0 +1,106 @@
+"""Prepare research evidence and check decisions. All documents are JSON."""
+
+import argparse
+import json
+import re
+import sys
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import evidence
+import freeze
+import methods
+import optimize
+
+
+APPLICATIONS = {
+    "boundary": "Compare a stalled and a successful handoff. Design independently selectable crossings.",
+    "capability": "Find demonstrated components one intervention away from a new end-to-end outcome.",
+}
+FIELDS = ("limit", "mechanism", "action", "unlock", "verification", "uncertainty")
+
+
+def validate(document: dict[str, Any], application: str) -> dict[str, Any]:
+    """Structural checks only. Semantic validity requires independent review."""
+    options = document.get("options")
+    if not isinstance(options, list):
+        raise ValueError("expected an options array")
+    if not options and not str(document.get("reason") or "").strip():
+        raise ValueError("explain why no crossing is supported in reason")
+    actions = set()
+    for index, option in enumerate(options, 1):
+        if not isinstance(option, dict):
+            raise ValueError(f"option {index} must be an object")
+        for key in FIELDS:
+            if not isinstance(option.get(key), str) or not option[key].strip():
+                raise ValueError(f"option {index} needs {key}")
+        ids = option.get("evidence")
+        if not isinstance(ids, list) or not ids or not all(isinstance(i, str) and i.strip() for i in ids):
+            raise ValueError(f"option {index} needs evidence IDs")
+        action = option["action"].strip().casefold()
+        if action in actions:
+            raise ValueError(f"duplicate action in option {index}")
+        actions.add(action)
+    return {"application": application, "count": len(options), "structure": "valid", "review": "pending"}
+
+
+def discover(args: argparse.Namespace) -> dict[str, Any]:
+    if not re.fullmatch(r"[1-9][0-9]{0,2}d", args.window):
+        raise ValueError("--window must be a positive number of days, e.g. 30d")
+    if not 1 <= args.sample <= 100:
+        raise ValueError("--sample must be between 1 and 100")
+    end = datetime.fromisoformat(args.until) if args.until else datetime.now(UTC)
+    if not end.tzinfo:
+        raise ValueError("--until needs an explicit timezone")
+    end = end.astimezone(UTC)
+    start = end - timedelta(days=int(args.window[:-1]))
+    packet = methods.discover(evidence.sessions(start, end), args.sample, args.seed, args.clue)
+    packet["window"] = {"start": start.isoformat(), "end": end.isoformat()}
+    if args.application:
+        packet["application"] = args.application
+        packet["task"] = APPLICATIONS[args.application]
+    return packet
+
+
+def run(args: argparse.Namespace) -> dict[str, Any]:
+    if args.command == "discover":
+        return discover(args)
+    limit = 16 * 1024 * 1024
+    data = sys.stdin.buffer.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("document exceeds 16 MiB")
+    document = json.loads(data)
+    if not isinstance(document, dict):
+        raise ValueError("expected a JSON object")
+    if args.command == "contrast":
+        return methods.contrast(document, args.candidate)
+    if args.command == "validate":
+        return validate(document, args.application)
+    if args.command == "freeze":
+        return freeze.freeze(document, publish=args.publish)
+    return optimize.evaluate(document)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="ca-research", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    scan = commands.add_parser("discover", help="sample Langfuse sessions")
+    scan.add_argument("--application", choices=APPLICATIONS)
+    scan.add_argument("--window", default="7d")
+    scan.add_argument("--until", help="exclusive ISO timestamp with offset")
+    scan.add_argument("--sample", type=int, default=10)
+    scan.add_argument("--seed", type=int, default=42)
+    scan.add_argument("--clue", help="separate enrichment term")
+    commands.add_parser("contrast", help="compare a session against packet on stdin").add_argument("--candidate", required=True)
+    commands.add_parser("validate", help="check options on stdin").add_argument("--application", choices=APPLICATIONS, required=True)
+    commands.add_parser("freeze", help="preview replay manifest on stdin").add_argument("--publish", action="store_true")
+    commands.add_parser("evaluate", help="evaluate paired replay scores on stdin")
+    args = parser.parse_args()
+    try:
+        print(json.dumps(run(args), allow_nan=False, ensure_ascii=False))
+    except (ValueError, RuntimeError, OSError, KeyError, TypeError) as error:
+        parser.error(str(error))
+
+
+if __name__ == "__main__":
+    main()
