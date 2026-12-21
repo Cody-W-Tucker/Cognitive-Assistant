@@ -3,8 +3,8 @@ import { Host, Runtime } from "psychoscript";
 
 export const DEFAULT_LIMITS = Object.freeze({
   schemaTimeoutMs: 10_000,
-  callTimeoutMs: 20_000,
-  executionTimeoutMs: 30_000,
+  callTimeoutMs: 90_000,
+  executionTimeoutMs: 180_000,
   maxOutputBytes: 256 * 1024,
   cliOutputBytes: 1024 * 1024,
   cliErrorBytes: 256 * 1024,
