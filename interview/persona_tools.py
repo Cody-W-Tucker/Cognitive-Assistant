@@ -35,9 +35,15 @@ from core import (  # noqa: E402
 )
 from core.config import get_profile, list_profiles  # noqa: E402
 from core.predictions import MAIN_AGENT  # noqa: E402
+from interview import persona_schema  # noqa: E402
 
 PROFILES = list_profiles()
 QUESTION_BUDGET = 3
+_BLIND_STATE_FIELDS = (
+    "run", "cases", "held_out", "replay_passed", "judged",
+    "soul_matched", "control_matched", "passed",
+)
+_BLIND_VALIDATION_FIELDS = (*_BLIND_STATE_FIELDS, "previous_run", "regressions")
 
 
 def _required(args: dict[str, Any], key: str) -> str:
@@ -83,30 +89,12 @@ def _latest_override(profile: str | None = None) -> dict[str, Any] | None:
     return rows[-1] if rows else None
 
 
-def _finish_path() -> Path:
-    return paths.ca_home() / "ledger" / "persona-finishes.jsonl"
-
-
-def _latest_finish() -> dict[str, Any] | None:
-    rows = [
-        row for row in paths.read_jsonl(_finish_path())
-        if isinstance(row, dict) and isinstance(row.get("id"), str) and isinstance(row.get("created_at"), str)
-    ]
-    return rows[-1] if rows else None
-
-
 def _validation_snapshot() -> dict[str, Any]:
     health = doctor.report()
     blind_summary: dict[str, Any] = {}
     for name in PROFILES:
         result = blind.results(name)
-        blind_summary[name] = {
-            key: result[key]
-            for key in (
-                "run", "cases", "held_out", "replay_passed", "judged", "soul_matched",
-                "control_matched", "passed", "previous_run", "regressions",
-            )
-        }
+        blind_summary[name] = {key: result[key] for key in _BLIND_VALIDATION_FIELDS}
     passed = health["current_stage"] == "complete" and not any(health["corrupt_lines"].values())
     return {
         "passed": passed,
@@ -119,6 +107,7 @@ def _validation_snapshot() -> dict[str, Any]:
 def _state(args: dict[str, Any]) -> dict[str, Any]:
     profile = _profile(args)
     health = doctor.report(profile)
+    validation = _validation_snapshot()
     evidence_rows = evidence.current_records()
     known = {row["id"] for row in evidence_rows}
     matched = predictions.matched_roots()
@@ -133,7 +122,7 @@ def _state(args: dict[str, Any]) -> dict[str, Any]:
         mine_predictions = predictions.predictions(name)
         run = compile_runs.active_run(name)
         complete, unfinished = compile_runs.candidates(run) if run is not None else ([], [])
-        result = blind.results(name)
+        result = validation["blind"][name]
         used = {category for row in mine_situations for category in row.get("categories", [])}
         profiles[name] = {
             "evidence": len(mine_evidence),
@@ -159,10 +148,7 @@ def _state(args: dict[str, Any]) -> dict[str, Any]:
                 "candidates": len(complete),
                 "unfinished": [path.name for path in unfinished],
             },
-            "blind": {
-                key: result[key]
-                for key in ("run", "cases", "held_out", "replay_passed", "judged", "soul_matched", "control_matched", "passed")
-            },
+            "blind": {key: result[key] for key in _BLIND_STATE_FIELDS},
             "unseeded": [category for category in interview.seeds(name) if category not in used],
         }
     notes = interview.note_lines()
@@ -180,7 +166,7 @@ def _state(args: dict[str, Any]) -> dict[str, Any]:
         "profiles": profiles,
         "question_budget": QUESTION_BUDGET,
         "override": _latest_override(profile),
-        "finish": _latest_finish(),
+        "finish": _finish_summary({}, validation=validation)["finish"],
     }
 
 
@@ -225,10 +211,7 @@ def _skip(args: dict[str, Any]) -> dict[str, Any]:
 def _evidence(args: dict[str, Any]) -> dict[str, Any]:
     action = _required(args, "action")
     if action == "add":
-        records = args.get("records")
-        if not isinstance(records, (dict, list)):
-            raise ValueError("records must be an evidence object or array of objects")
-        created = evidence.add(records)
+        created = evidence.add(args.get("records"))
         return {"created": created, "ids": [row["id"] for row in created]}
     if action == "list":
         profile = _profile(args)
@@ -272,10 +255,7 @@ def _evidence(args: dict[str, Any]) -> dict[str, Any]:
 def _situation(args: dict[str, Any]) -> dict[str, Any]:
     action = _required(args, "action")
     if action == "add":
-        record = args.get("record")
-        if not isinstance(record, dict):
-            raise ValueError("record must be a JSON object")
-        validated = situations.validate(record)
+        validated = situations.validate(args.get("record"))
         with paths.ledger_lock(evidence.ledger_path()), paths.ledger_lock(situations.ledger_path()):
             evidence_map = {row["id"]: row for row in evidence.current_records()}
             situations._validate_evidence_links(validated["compass"], set(evidence_map))
@@ -336,10 +316,7 @@ def _situation(args: dict[str, Any]) -> dict[str, Any]:
 def _prediction(args: dict[str, Any]) -> dict[str, Any]:
     action = _required(args, "action")
     if action == "add":
-        record = args.get("record")
-        if not isinstance(record, dict):
-            raise ValueError("record must be a JSON object")
-        row = predictions.add(record)
+        row = predictions.add(args.get("record"))
         return {"id": row["id"], "prediction": row}
     if action == "check":
         source = args.get("source")
@@ -361,10 +338,7 @@ def _prediction(args: dict[str, Any]) -> dict[str, Any]:
 def _viability(args: dict[str, Any]) -> dict[str, Any]:
     action = _required(args, "action")
     if action == "add":
-        record = args.get("record")
-        if not isinstance(record, dict):
-            raise ValueError("record must be a JSON object")
-        row = viability.add(record)
+        row = viability.add(args.get("record"))
         return {"id": row["id"], "verdict": row}
     if action == "show":
         profile = _profile(args, required=True)
@@ -594,16 +568,13 @@ def _blind(args: dict[str, Any]) -> dict[str, Any]:
             "improved": result["soul_matched"] > result["control_matched"],
         }
     if action in {"case", "predict", "judge", "diagnose"}:
-        record = args.get("record")
-        if not isinstance(record, dict):
-            raise ValueError("record must be a JSON object")
         handlers = {
             "case": blind.add_case,
             "predict": blind.add_prediction,
             "judge": blind.add_judgment,
             "diagnose": blind.diagnose,
         }
-        row = handlers[action](record)
+        row = handlers[action](args.get("record"))
         response: dict[str, Any] = {"id": row["id"], "record": row}
         if action == "diagnose":
             response["action"] = row["action"]
@@ -625,8 +596,6 @@ def _blind(args: dict[str, Any]) -> dict[str, Any]:
                 "reason": _required(args, "reason"),
                 "author": _required(args, "author"),
             }
-        if not isinstance(record, dict):
-            raise ValueError("record must be a JSON object")
         row = blind.resume(record)
         return {"id": row["id"], "resume": row}
     raise ValueError("action must be start, show, case, predict, judge, diagnose, answer, or resume")
@@ -635,16 +604,10 @@ def _blind(args: dict[str, Any]) -> dict[str, Any]:
 def _adjustment(args: dict[str, Any]) -> dict[str, Any]:
     action = _required(args, "action")
     if action == "add":
-        batch = args.get("batch", args.get("record"))
-        if not isinstance(batch, (dict, list)):
-            raise ValueError("batch must be an adjustment object or array of objects")
-        rows = adjustments.add(batch)
+        rows = adjustments.add(args.get("batch", args.get("record")))
         return {"created": rows, "ids": [row["id"] for row in rows]}
     if action == "review":
-        review = args.get("review", args.get("record"))
-        if not isinstance(review, dict):
-            raise ValueError("review must be a JSON object")
-        return {"result": adjustment_review.record(review)}
+        return {"result": adjustment_review.record(args.get("review", args.get("record")))}
     if action == "list":
         profile = _profile(args, required=True)
         assert profile is not None
@@ -711,14 +674,18 @@ def _override(args: dict[str, Any]) -> dict[str, Any]:
     return {"override": row, "validation": validation}
 
 
-def _finish(args: dict[str, Any]) -> dict[str, Any]:
+def _finish_summary(
+    args: dict[str, Any], validation: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Build a read-only finish summary without writing a separate ledger."""
     reason = args.get("reason")
     if reason is not None and (not isinstance(reason, str) or not reason.strip()):
         raise ValueError("reason must be a non-empty string when provided")
     requested = args.get("outcome")
     if requested is not None and requested not in ("draft", "blocked"):
         raise ValueError("outcome must be draft or blocked when provided")
-    validation = _validation_snapshot()
+    if validation is None:
+        validation = _validation_snapshot()
     override = _accepted(validation)
     if validation["passed"]:
         outcome = "validated"
@@ -745,9 +712,7 @@ def _finish(args: dict[str, Any]) -> dict[str, Any]:
         },
     }
     notes = interview.note_lines()
-    row = {
-        "id": str(uuid.uuid4()),
-        "created_at": paths.utc_now(),
+    summary = {
         "outcome": outcome,
         "reason": reason.strip() if reason is not None else "",
         "validation": validation,
@@ -756,8 +721,18 @@ def _finish(args: dict[str, Any]) -> dict[str, Any]:
         "notes_entries": len(interview.entry_ranges(notes[1])) if notes else 0,
         "question_budget": QUESTION_BUDGET,
     }
-    paths.append_jsonl(_finish_path(), [row])
-    return {"finish": row, "outcome": outcome, "validation": validation, "override": override, "artifacts": artifacts}
+    return {
+        "finish": summary,
+        "outcome": outcome,
+        "validation": validation,
+        "override": override,
+        "artifacts": artifacts,
+        "recorded": False,
+    }
+
+
+def _finish(args: dict[str, Any]) -> dict[str, Any]:
+    return _finish_summary(args)
 
 
 def _publish(args: dict[str, Any]) -> dict[str, Any]:
@@ -810,105 +785,18 @@ def _schema(properties: dict[str, Any], required: list[str] | None = None) -> di
 
 
 _PROFILE_SCHEMA = {"type": "string", "enum": PROFILES}
-_RECORD_SCHEMA = {"type": "object"}
-_RECORD_OR_LIST_SCHEMA = {
-    "oneOf": [
-        {"type": "object"},
-        {"type": "array", "items": {"type": "object"}},
-    ]
-}
+_PERSONA_TOOLS = persona_schema.tools()
 
 TOOLS: dict[str, dict[str, Any]] = {
-    "persona_state": {
-        "description": "Read persona interview state: process gates, per-profile ledgers, open situations, compile and blind status, pending notes, override and finish.",
-        "inputSchema": _schema({"profile": _PROFILE_SCHEMA}),
-    },
-    "persona_seeds": {
-        "description": "List questionnaire seed categories and prompts for a profile as background material, not a script.",
-        "inputSchema": _schema({"profile": _PROFILE_SCHEMA}, ["profile"]),
-    },
-    "persona_answer": {
-        "description": "Append the person's verbatim interview answer with a tentative reading to shared notes; optionally name situation roots it tests. Refuses when a linked root has an unchecked issued predictor unless without_prediction is true.",
-        "inputSchema": _schema(
-            {
-                "question": {"type": "string"},
-                "answer": {"type": "string"},
-                "reading": {"type": "string"},
-                "title": {"type": "string"},
-                "roots": {"type": "array", "items": {"type": "string"}},
-                "without_prediction": {"type": "boolean"},
-            },
-            ["question", "answer", "reading"],
-        ),
-    },
-    "persona_followup": {
-        "description": "Append a follow-up question and verbatim answer to the last unfiled and uncompared interview notes entry.",
-        "inputSchema": _schema(
-            {"question": {"type": "string"}, "answer": {"type": "string"}, "reading": {"type": "string"}},
-            ["question", "answer", "reading"],
-        ),
-    },
-    "persona_skip": {
-        "description": "Mark an interview notes entry as holding no evidence, with a reason.",
-        "inputSchema": _schema(
-            {"source": {"type": "string"}, "reason": {"type": "string"}},
-            ["source", "reason"],
-        ),
-    },
-    "persona_evidence": {
-        "description": "Add quote-checked evidence records, list current evidence, or re-check quotes against their sources.",
-        "inputSchema": _schema(
-            {
-                "action": {"type": "string", "enum": ["add", "list", "check"]},
-                "records": _RECORD_OR_LIST_SCHEMA,
-                "profile": _PROFILE_SCHEMA,
-                "unlinked": {"type": "boolean"},
-                "ids": {"type": "array", "items": {"type": "string"}},
-            },
-            ["action"],
-        ),
-    },
-    "persona_situation": {
-        "description": "Add a compass-graded situation record, list current situations with state, or show one current situation with expanded evidence.",
-        "inputSchema": _schema(
-            {
-                "action": {"type": "string", "enum": ["add", "list", "show"]},
-                "record": _RECORD_SCHEMA,
-                "profile": _PROFILE_SCHEMA,
-                "state": {"type": "string", "enum": list(situations.STATES)},
-                "min_grade": {"type": "integer", "minimum": 0, "maximum": 3},
-                "id": {"type": "string"},
-            },
-            ["action"],
-        ),
-    },
-    "persona_prediction": {
-        "description": "Record an independent prediction of the person's answer, check it against an answer entry, or list predictions.",
-        "inputSchema": _schema(
-            {
-                "action": {"type": "string", "enum": ["add", "check", "list"]},
-                "record": _RECORD_SCHEMA,
-                "id": {"type": "string"},
-                "source": {"type": ["string", "null"]},
-                "verdict": {"type": "string", "enum": list(predictions.VERDICTS)},
-                "learning": {"type": "string"},
-                "author": {"type": "string"},
-                "profile": _PROFILE_SCHEMA,
-            },
-            ["action"],
-        ),
-    },
-    "persona_viability": {
-        "description": "Record an independent viability verdict or show the current viability status for a profile.",
-        "inputSchema": _schema(
-            {
-                "action": {"type": "string", "enum": ["add", "show"]},
-                "record": _RECORD_SCHEMA,
-                "profile": _PROFILE_SCHEMA,
-            },
-            ["action"],
-        ),
-    },
+    "persona_state": _PERSONA_TOOLS["persona_state"],
+    "persona_seeds": _PERSONA_TOOLS["persona_seeds"],
+    "persona_answer": _PERSONA_TOOLS["persona_answer"],
+    "persona_followup": _PERSONA_TOOLS["persona_followup"],
+    "persona_skip": _PERSONA_TOOLS["persona_skip"],
+    "persona_evidence": _PERSONA_TOOLS["persona_evidence"],
+    "persona_situation": _PERSONA_TOOLS["persona_situation"],
+    "persona_prediction": _PERSONA_TOOLS["persona_prediction"],
+    "persona_viability": _PERSONA_TOOLS["persona_viability"],
     "persona_worker": {
         "description": "List available independent worker cards, claim a card body for a fresh subagent, or release a stopped card for retry.",
         "inputSchema": _schema(
@@ -920,86 +808,13 @@ TOOLS: dict[str, dict[str, Any]] = {
             ["action"],
         ),
     },
-    "persona_compile": {
-        "description": "Prepare a compile run from a current viable verdict, synthesize candidates into a profile prompt, or stamp built alignment artifacts.",
-        "inputSchema": _schema(
-            {
-                "action": {"type": "string", "enum": ["prepare", "synthesize", "stamp"]},
-                "profile": _PROFILE_SCHEMA,
-                "run_id": {"type": "string"},
-            },
-            ["action"],
-        ),
-    },
-    "persona_draft": {
-        "description": "Prepare private prompts without changing active compilation, or save your synthesis as an unvalidated SOUL draft under CA_HOME. Action soul requires content.",
-        "inputSchema": _schema(
-            {
-                "action": {"type": "string", "enum": ["prompt", "soul"]},
-                "content": {"type": "string", "minLength": 1},
-                "profile": _PROFILE_SCHEMA,
-            },
-            ["action"],
-        ),
-    },
-    "persona_blind": {
-        "description": "Run the blinded predictive comparison against the control baseline: start, show results, add cases or predictions, judge, record held-out answers, diagnose misses, or record a person-authorized resume.",
-        "inputSchema": _schema(
-            {
-                "action": {
-                    "type": "string",
-                    "enum": ["start", "show", "case", "predict", "judge", "diagnose", "answer", "resume"],
-                },
-                "profile": _PROFILE_SCHEMA,
-                "record": _RECORD_SCHEMA,
-                "answers": {"type": "object", "additionalProperties": {"type": "string"}},
-                "reason": {"type": "string"},
-                "author": {"type": "string"},
-            },
-            ["action"],
-        ),
-    },
-    "persona_adjustment": {
-        "description": "Record independent representation adjustments, review their coverage in built artifacts, or list active adjustments for a profile.",
-        "inputSchema": _schema(
-            {
-                "action": {"type": "string", "enum": ["add", "review", "list"]},
-                "batch": _RECORD_OR_LIST_SCHEMA,
-                "review": _RECORD_SCHEMA,
-                "record": _RECORD_OR_LIST_SCHEMA,
-                "profile": _PROFILE_SCHEMA,
-            },
-            ["action"],
-        ),
-    },
-    "persona_override": {
-        "description": "Record the person's explicit override decision with its reason in a separate ledger; the validation verdict is preserved unchanged.",
-        "inputSchema": _schema(
-            {
-                "reason": {"type": "string"},
-                "author": {"type": "string"},
-                "human": {"type": "string"},
-                "profile": _PROFILE_SCHEMA,
-                "scope": {"type": "string", "enum": ["validation", "build"], "description": "Default validation accepts a private draft only. Use build only for explicit acceptance of the exact built SOUL and skills."},
-                "decision": {"type": "string"},
-                "note": {"type": "string"},
-            },
-            ["reason"],
-        ),
-    },
-    "persona_finish": {
-        "description": "Finish the persona interview within its bounded budget and record the outcome, validation status, override, artifacts, and remaining gaps without writing the live prompts repository.",
-        "inputSchema": _schema(
-            {
-                "reason": {"type": "string"},
-                "outcome": {"type": "string", "enum": ["draft", "blocked"]},
-            },
-        ),
-    },
-    "persona_publish": {
-        "description": "Publish built SOUL and skills to the prompts repository with the existing hand-edit safeguard; requires passing validation or a separately recorded override.",
-        "inputSchema": _schema({}),
-    },
+    "persona_compile": _PERSONA_TOOLS["persona_compile"],
+    "persona_draft": _PERSONA_TOOLS["persona_draft"],
+    "persona_blind": _PERSONA_TOOLS["persona_blind"],
+    "persona_adjustment": _PERSONA_TOOLS["persona_adjustment"],
+    "persona_override": _PERSONA_TOOLS["persona_override"],
+    "persona_finish": _PERSONA_TOOLS["persona_finish"],
+    "persona_publish": _PERSONA_TOOLS["persona_publish"],
 }
 
 
