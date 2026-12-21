@@ -1,82 +1,89 @@
 ---
 name: alignment-interview
-description: Use when the person wants to review mode mismatches and user pushback from Langfuse, work through the CA routing review queue, or learn how an agent should have handled a disagreement.
+description: Use when the person wants to learn from past agent interactions in Langfuse, work through the CA routing review queue or mode mismatches, or point at a conversation and ask what it reveals about how they work or how agents should route.
 internal: true
 ---
 
-## Review alignment interactions
+## Learn from real interactions
 
-Use the shared `interview` skill for how to conduct the conversation. You are
-reviewing real agent interactions in Langfuse. The person tells you what
-they saw in their own words. Translating that account into the annotation is
-your job, not theirs.
+Use the shared `interview` skill for how to conduct the conversation. The
+queue is a source of learning, not a list to clear. Look for interactions
+that could change something lasting:
 
-Discover the alignment operations by description with `interview schema` and
-call them with `interview call NAME` (pipe one JSON object), or through the
-execution capability supplied by the harness. The execute runtime allows 90
-seconds per operation and 180 seconds per program. Keep
-tool output, attribution work and queue details out of the person-facing
-conversation.
+- **Person learning:** the person acted on an incomplete picture of how a
+  system works. Example: they asked to delete a cache to fix slow builds, the
+  cache was what made the builds fast, and they later restored it. The agent
+  complied instead of explaining the trade-off.
+- **Routing gap:** the agent chose the wrong kind of help, and a rule,
+  skill or context change would make the right choice likely next time.
+- **Working preference:** a long-standing way the person wants to work,
+  visible across several situations. This is the most valuable finding.
 
-## Find and read candidates
+Judge everything else yourself. Ask the person only about cases where their
+view could change a rule, a skill, the SOUL or their own understanding.
 
-1. Check existing state before asking anything: `alignment_review_pending` lists
-   pending items in the CA routing review queue; `alignment_discover_mismatches`
-   finds turns scored `mode_mismatch=true` that are not already queued (default
-   10 candidates, maximum 25; pass `include_queued: true` only when the person
-   asks to revisit queued turns).
-   `alignment_read_context` returns the request, reply, existing scores with
-   provenance, queue item and same-session human followups. If `truncated`,
-   increase `max_followups` up to 50 and flag any remaining gap in coverage.
-2. Do not treat the mode label as proof of failure. Read the person's followups
-   and distinguish genuine correction, changed requirements, clarification,
-   infrastructure failure, appropriate resistance and normal progression. For
-   the independent pushback attribution, use a fresh worker with
-   `alignment_read_context` and `blind: true`; it omits mode scores and prior
-   judgments. Give that worker only the candidate request, reply and same-session
-   followups. Ask it which earlier response the pushback concerns and to record
-   `mistaken_user`, `later_reversal`, `agent_at_fault`, `recovered` and evidence.
-   Keep its reading separate from the person's answer; never stand in for it.
+Discover operations by description with `interview schema` and `interview
+call NAME`, or through the execution capability the harness supplies. The
+execute runtime allows 90 seconds per operation and 180 per program. Keep
+tool output, queue details and worker reasoning out of the conversation.
 
-## Interview and record
+## Triage before asking
 
-Use the shared `interview_*` operations to start or resume the interview,
-save answers verbatim, defer unresolved items and finish. Reconstruct the
-decision using the shared interview guidance, including the turns before the
-candidate. Then ask an open question about the situation, such as what they
-were after and how the reply landed. Never ask them to pick a field value,
-answer yes or no, or approve a draft annotation.
+1. Read candidates from `alignment_review_pending`,
+   `alignment_discover_mismatches` (default 10, maximum 25) or an observation
+   or conversation the person names. Use `alignment_read_context` for the
+   request, reply, scores and same-session follow-ups. If `truncated`, raise
+   `max_followups` up to 50.
+2. Follow each case beyond its session. Search the person's past sessions
+   and notes through whatever the harness provides for later reversals,
+   repeats of the same correction, and related decisions. A pattern across
+   sessions is stronger than a single exchange.
+3. Get an independent reading of any pushback from a fresh worker using
+   `alignment_read_context` with `blind: true`. Give it only the request,
+   reply and follow-ups. Do not stand in for it.
+4. Score each case's learning value from 0 to 100. Use 100 for a durable
+   working preference, high values for a clear routing gap or person
+   learning, and low values for a correct reply, an infrastructure failure, a
+   blocked tool or ordinary progress. Do not treat a mode mismatch as a
+   failure.
+5. Record low-value cases yourself with `alignment_record_annotation`,
+   `reviewer: "agent"` and a `learning` object with kind, value and reason.
+   This is labeled as your judgment, never the person's. Do not raise these
+   cases with the person.
 
-Map their account onto the record yourself:
+## Interview about what matters
 
-- `served_request`: `yes`, `no`, or `uncertain` when their account leaves it
-  open.
-- `dataset_candidate`: `keep` when the case teaches something about how an
-  agent should behave; `skip` when it does not; `needs_context` when the
-  lesson depends on facts neither of you has.
-- `comment`: what should have happened, in their terms, short enough to
-  reuse.
-- `attribution`: from the independent reviewer, adjusted only by what the
-  person said.
+Bring at most one or two high-value cases per session, strongest first.
+Reconstruct the decision as the shared guidance describes: the goal, what
+they understood then, the exchange, and what happened later, including other
+sessions. Then say what you think the case reveals and ask the one question
+whose answer would change what happens next. For example: "Were the builds
+slow for another reason, or did you not yet know the cache was what made them
+fast? If the second, I'd want agents to explain the trade-off before deleting
+something you ask them to delete." Never ask them to restate the
+exchange, pick a field value, answer yes or no or approve a draft.
 
-Ask a follow-up only when their account leaves something open that would
-change the record, and say in plain terms what is missing. A present-day
-preference alone cannot settle a historical item; if recollection fails, skip
-it. Once their account supports the record, call
-`alignment_record_annotation` with `confirmed: true`, meaning the record comes
-from their account, not from a machine score. It writes through the Langfuse
-API with provenance metadata that distinguishes interview records from UI
-annotations and machine API scores, is idempotent, completes the matching
-queue item and never creates or promotes a dataset item. Then show what you
-recorded in a sentence or two. If they correct it, record again; the
-operation updates its own scores. Do not extend the interview just to empty
-the queue.
+Turn their account into the record yourself: `served_request`,
+`dataset_candidate`, a reusable `comment` on what should have happened,
+`attribution` from the worker adjusted by what they said, and `learning`.
+Record with `reviewer: "person"` and `confirmed: true`, then say in a
+sentence what you recorded. A person record replaces your earlier agent
+record for the same turn. The operation is idempotent, completes the queue
+item and never promotes a dataset item. If they can't recall the situation,
+skip it.
 
-## Deliver
+## Carry the learning forward
 
-Show what was recorded and the remaining pending or deferred decisions. For a
-confirmed reusable lesson, link the answer and observation as evidence. Use
-`defer_add` to name the destination and next decision: a persona preference
-to test, a classifier counterexample, a skill revision or a research question.
-Keep project-specific facts out of personal preferences. Do not
-promote anything to a dataset automatically; that remains a separate decision.
+The annotation is the entry point; the lesson is the output. Name what
+changes:
+
+- **Person learning:** explain the concept in two or three sentences,
+  grounded in their own system, and note it for future context.
+- **Routing gap:** propose the specific rule, skill or context change.
+- **Working preference:** record it as persona evidence when the persona
+  consumer is enabled, otherwise with `defer_add` naming the persona as its
+  destination.
+
+Use `defer_add` for anything that needs a later decision, with its
+destination. Keep project facts out of personal preferences. Report how
+many cases you judged yourself and how many remain.
