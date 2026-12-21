@@ -14,16 +14,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
-STATE_VERSION = 2
-LEGACY_STATE_VERSION = 1
+STATE_VERSION = 3
 COLLECTIONS = (
-    "interviews",
-    "questions",
-    "answers",
-    "interpretations",
-    "evidence",
-    "deferrals",
-    "artifacts",
+    "cases",
+    "hypotheticals",
 )
 
 
@@ -63,11 +57,6 @@ def state_path(directory: str | None = None) -> Path:
     return ca_home() / "interview" / "sessions" / directory_key(directory) / "state.json"
 
 
-def legacy_state_path() -> Path:
-    """Location of the former universal interview state document."""
-    return ca_home() / "interview" / "state.json"
-
-
 def utc_now() -> str:
     """Current UTC time as ISO-8601 with microsecond ordering."""
     return datetime.now(timezone.utc).isoformat(timespec="microseconds")
@@ -78,54 +67,56 @@ def new_state() -> dict[str, Any]:
     return {"version": STATE_VERSION, **{name: {} for name in COLLECTIONS}}
 
 
-def _read_document(path: Path, version: int) -> dict[str, Any] | None:
+def _read_document(path: Path) -> dict[str, Any] | None:
     if not path.exists():
         return None
     try:
         state = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         raise ToolError(f"cannot read interview state at {path}: {error}") from error
-    if not isinstance(state, dict) or state.get("version") != version:
+    if not isinstance(state, dict):
+        raise ToolError(f"corrupt interview state at {path}: expected an object")
+    version = state.get("version")
+    if isinstance(version, int) and not isinstance(version, bool) and version < STATE_VERSION:
+        # Older state documents are ignored rather than migrated.
+        return None
+    if version != STATE_VERSION:
         raise ToolError(f"unsupported interview state format at {path}")
+    normalized = new_state()
     for name in COLLECTIONS:
-        if not isinstance(state.get(name), dict):
+        rows = state.get(name, {})
+        if not isinstance(rows, dict):
             raise ToolError(f"corrupt interview state: {name} must be an object")
-    return state
+        normalized[name] = rows
+    return normalized
 
 
 def _scope(state: dict[str, Any] | None, directory: str) -> dict[str, Any]:
     scoped = new_state()
     if state is None:
         return scoped
-    for identifier, record in state.get("interviews", {}).items():
+    for identifier, record in state.get("cases", {}).items():
         if (
             isinstance(identifier, str)
             and isinstance(record, dict)
             and same_directory(record.get("directory"), directory)
         ):
-            scoped["interviews"][identifier] = copy.deepcopy(record)
-    owned = set(scoped["interviews"])
-    for name in COLLECTIONS[1:]:
-        for identifier, record in state.get(name, {}).items():
-            if (
-                isinstance(identifier, str)
-                and isinstance(record, dict)
-                and record.get("interview_id") in owned
-            ):
-                scoped[name][identifier] = copy.deepcopy(record)
+            scoped["cases"][identifier] = copy.deepcopy(record)
+    owned = set(scoped["cases"])
+    for identifier, record in state.get("hypotheticals", {}).items():
+        if (
+            isinstance(identifier, str)
+            and isinstance(record, dict)
+            and record.get("case_id") in owned
+        ):
+            scoped["hypotheticals"][identifier] = copy.deepcopy(record)
     return scoped
 
 
 def _load() -> dict[str, Any]:
     directory = current_directory()
-    legacy = _read_document(legacy_state_path(), LEGACY_STATE_VERSION)
-    current = _read_document(state_path(), STATE_VERSION)
-    state = _scope(legacy, directory)
-    if current is not None:
-        owned = _scope(current, directory)
-        for name in COLLECTIONS:
-            state[name].update(owned[name])
-    return state
+    current = _read_document(state_path())
+    return _scope(current, directory)
 
 
 def _atomic_write(path: Path, content: str) -> None:
@@ -167,11 +158,13 @@ def transaction() -> Iterator[dict[str, Any]]:
 
 
 def owns(state: dict[str, Any], collection: str, record: dict[str, Any]) -> bool:
-    """Whether a record belongs to an interview owned by the current directory."""
-    if collection == "interviews":
+    """Whether a record belongs to a case owned by the current directory."""
+    if collection == "cases":
         return same_directory(record.get("directory"))
-    interview = state.get("interviews", {}).get(record.get("interview_id"))
-    return isinstance(interview, dict) and same_directory(interview.get("directory"))
+    if collection == "hypotheticals":
+        case = state.get("cases", {}).get(record.get("case_id"))
+        return isinstance(case, dict) and same_directory(case.get("directory"))
+    return False
 
 
 def owned_records(state: dict[str, Any], collection: str) -> list[dict[str, Any]]:
