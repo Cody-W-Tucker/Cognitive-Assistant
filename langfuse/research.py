@@ -25,7 +25,8 @@ def validate(document: dict[str, Any], application: str) -> dict[str, Any]:
     options = document.get("options")
     if not isinstance(options, list):
         raise ValueError("expected an options array")
-    if not options and not str(document.get("reason") or "").strip():
+    reason = document.get("reason")
+    if not options and not (isinstance(reason, str) and reason.strip()):
         raise ValueError("explain why no crossing is supported in reason")
     actions = set()
     for index, option in enumerate(options, 1):
@@ -94,7 +95,8 @@ def main() -> None:
     commands.add_parser("contrast", help="compare a session against packet on stdin").add_argument("--candidate", required=True)
     commands.add_parser("validate", help="check options on stdin").add_argument("--application", choices=APPLICATIONS, required=True)
     commands.add_parser("freeze", help="preview replay manifest on stdin").add_argument("--publish", action="store_true")
-    commands.add_parser("evaluate", help="evaluate paired replay scores on stdin")
+    commands.add_parser("evaluate", help="evaluate paired replay scores on stdin",
+                        description=optimize.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args = parser.parse_args()
     try:
         print(json.dumps(run(args), allow_nan=False, ensure_ascii=False))
