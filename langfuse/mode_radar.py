@@ -86,6 +86,8 @@ def generation_answer(trace_id: str, since: str) -> str:
         trace_id,
         "--from-start-time",
         since,
+        "--fields",
+        "core,basic,io",
     )
     for row in sorted(rows, key=lambda item: item.get("startTime") or "", reverse=True):
         if row.get("traceId") != trace_id:
@@ -107,6 +109,8 @@ def fetch_turns(hours: int, fetch_failures: list[int] | None = None) -> list[dic
                 name,
                 "--from-start-time",
                 since,
+                "--fields",
+                "core,basic,io",
             )
         )
     seen_ids: set[str] = set()

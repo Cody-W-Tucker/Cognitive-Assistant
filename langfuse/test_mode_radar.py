@@ -142,6 +142,31 @@ class ModeRadarTests(unittest.TestCase):
             turns = mode_radar.fetch_turns(24)
         self.assertEqual(len(turns), 1)
 
+    def test_observations_fetches_request_io_fields(self) -> None:
+        requested: list[tuple[str, str]] = []
+
+        def fake_api(resource: str, action: str, *args: str) -> dict:
+            name = args[args.index("--name") + 1] if "--name" in args else ""
+            fields = args[args.index("--fields") + 1] if "--fields" in args else ""
+            requested.append((name, fields))
+            if name == "opencode.turn":
+                return {"data": [{
+                    "id": "obs-1", "traceId": "tr-1", "name": "opencode.turn",
+                    "input": "fix it", "output": "",
+                }]}
+            if name == "opencode.generation":
+                return {"data": [{
+                    "id": "gen-1", "traceId": "tr-1", "startTime": "2026-01-01T00:00:00Z",
+                    "output": "fixed the bug",
+                }]}
+            return {"data": []}
+
+        with patch.object(mode_radar, "langfuse_api", side_effect=fake_api):
+            mode_radar.fetch_turns(24)
+        by_name = dict(requested)
+        self.assertIn("io", by_name["opencode.turn"].split(","))
+        self.assertIn("io", by_name["opencode.generation"].split(","))
+
     def test_fetch_turns_recovers_opencode_generation_output(self) -> None:
         def fake_api(resource: str, action: str, *args: str) -> dict:
             name = args[args.index("--name") + 1] if "--name" in args else ""
