@@ -122,6 +122,8 @@ def claim(identifier: str) -> str:
         row = load(identifier)
         if row is None:
             raise ValueError(f"unknown card: {identifier}")
+        if row.get("origin"):
+            raise ValueError("use the issuing consumer to claim this card")
         if not row.get("claimed_at") or stale_claim(row["claimed_at"]):
             row["claimed_at"] = paths.utc_now()
             paths.atomic_write(_path(identifier), json.dumps(row, indent=2) + "\n")
@@ -136,8 +138,8 @@ def claim_exclusive(identifier: str, *, origin: str | None = None) -> tuple[dict
         row = load(identifier)
         if row is None:
             raise ValueError(f"unknown card: {identifier}")
-        if origin is not None and row.get("origin") != origin:
-            raise ValueError(f"card is not a {origin} card: {identifier}")
+        if row.get("origin") != origin:
+            raise ValueError("card does not belong to this consumer")
         claimed_at = row.get("claimed_at")
         if claimed_at and claim_running(claimed_at):
             raise ValueError(f"card is already claimed: {identifier}")
@@ -157,6 +159,8 @@ def reserve(identifiers: list[str]) -> list[str]:
             row = load(identifier)
             if row is None:
                 raise ValueError(f"unknown card: {identifier}")
+            if row.get("origin"):
+                raise ValueError("use the issuing consumer to claim this card")
             if row.get("claimed_at") and not stale_claim(row["claimed_at"]):
                 continue
             row["claimed_at"] = paths.utc_now()
@@ -172,8 +176,8 @@ def release(identifier: str, *, token: str | None = None, origin: str | None = N
         row = load(identifier)
         if row is None:
             raise ValueError(f"unknown card: {identifier}")
-        if origin is not None and row.get("origin") != origin:
-            raise ValueError(f"card is not a {origin} card: {identifier}")
+        if row.get("origin") != origin:
+            raise ValueError("card does not belong to this consumer")
         stored = row.get("claim_token")
         if isinstance(stored, str) and stored:
             if token != stored:

@@ -2,20 +2,18 @@
 
 from __future__ import annotations
 
-import sys
+import json
 from pathlib import Path
 from typing import Any
 
-_REPO_ROOT = Path(__file__).resolve().parents[1]
-_PERSONA_ROOT = _REPO_ROOT / "persona"
-if str(_PERSONA_ROOT) not in sys.path:
-    sys.path.insert(0, str(_PERSONA_ROOT))
-
-from core import cards  # noqa: E402
-from core.config import list_profiles  # noqa: E402
+from core import cards
+from core.config import list_profiles
 
 PROFILES = list_profiles()
-ORIGIN = "persona_worker"
+
+
+def _origin() -> str:
+    return f"persona_worker:{Path.cwd()}"
 
 
 def _required(args: dict[str, Any], key: str) -> str:
@@ -69,7 +67,7 @@ def _list(args: dict[str, Any]) -> dict[str, Any]:
     if scope is not None and (not isinstance(scope, str) or not scope.strip()):
         raise ValueError("scope must be a non-empty string")
     profile = _profile(args)
-    selected = [row for row in cards.rows() if row.get("origin") == ORIGIN]
+    selected = [row for row in cards.rows() if row.get("origin") == _origin()]
     if role is not None:
         selected = [row for row in selected if row.get("role") == role.strip()]
     if scope is not None:
@@ -85,17 +83,17 @@ def _issue(args: dict[str, Any]) -> dict[str, Any]:
     prompt = _required(args, "prompt").strip()
     scope = _required(args, "scope").strip()
     profile = _profile(args)
-    key = f"worker:{role}:{scope}"
+    key = json.dumps([_origin(), profile, role, scope])
     row = cards.issue(
         key, role, profile or "", _commands(args), prompt, True,
-        scope=scope, origin=ORIGIN,
+        scope=scope, origin=_origin(),
     )
     return _view(row)
 
 
 def _claim(args: dict[str, Any]) -> dict[str, Any]:
     identifier = _required(args, "id").strip()
-    row, body, recovered = cards.claim_exclusive(identifier, origin=ORIGIN)
+    row, body, recovered = cards.claim_exclusive(identifier, origin=_origin())
     return {
         "id": identifier,
         "author": row.get("author", ""),
@@ -111,7 +109,7 @@ def _claim(args: dict[str, Any]) -> dict[str, Any]:
 def _release(args: dict[str, Any]) -> dict[str, Any]:
     identifier = _required(args, "id").strip()
     token = _required(args, "token").strip()
-    cards.release(identifier, token=token, origin=ORIGIN)
+    cards.release(identifier, token=token, origin=_origin())
     return {"released": identifier}
 
 
@@ -150,6 +148,12 @@ WORKER_TOOL: dict[str, Any] = {
             "token": {"type": "string", "description": "Claim token returned by claim, required to release that claim."},
         },
         "required": ["action"],
+        "oneOf": [
+            {"properties": {"action": {"enum": ["list"]}}},
+            {"properties": {"action": {"enum": ["issue"]}}, "required": ["role", "scope", "prompt"]},
+            {"properties": {"action": {"enum": ["claim"]}}, "required": ["id"]},
+            {"properties": {"action": {"enum": ["release"]}}, "required": ["id", "token"]},
+        ],
         "additionalProperties": False,
     },
 }
