@@ -19,7 +19,6 @@ from core import (  # noqa: E402
     adjustment_review,
     adjustments,
     blind,
-    cards,
     compile,
     compile_runs,
     doctor,
@@ -30,12 +29,10 @@ from core import (  # noqa: E402
     publish,
     situations,
     viability,
-    work_cards,
-    workflow_tasks,
 )
 from core.config import get_profile, list_profiles  # noqa: E402
 from core.predictions import MAIN_AGENT  # noqa: E402
-from interview import persona_schema  # noqa: E402
+from interview import persona_schema, persona_workers  # noqa: E402
 
 PROFILES = list_profiles()
 QUESTION_BUDGET = 3
@@ -351,71 +348,6 @@ def _viability(args: dict[str, Any]) -> dict[str, Any]:
             "latest": viability.latest(profile),
         }
     raise ValueError("action must be add or show")
-
-
-def _worker(args: dict[str, Any]) -> dict[str, Any]:
-    action = _required(args, "action")
-    if action == "claim":
-        identifier = _required(args, "id")
-        body = cards.claim(identifier)
-        row = cards.load(identifier) or {}
-        return {
-            "id": identifier,
-            "author": row.get("author", ""),
-            "role": row.get("role", ""),
-            "profile": row.get("profile") or None,
-            "body": body,
-        }
-    if action == "release":
-        identifier = _required(args, "id")
-        cards.release(identifier)
-        return {"released": identifier}
-    if action != "list":
-        raise ValueError("action must be list, claim, or release")
-    profile = _profile(args)
-    names = [profile] if profile is not None else PROFILES
-    workers: dict[str, dict[str, Any]] = {}
-    actions: list[dict[str, Any]] = []
-    reviews: list[str] = []
-
-    def add(card: dict[str, Any], fallback: str) -> None:
-        kind = card.get("kind")
-        if kind == "worker":
-            card_profile = card.get("profile")
-            if profile is not None and card_profile not in (None, "", profile) and not card.get("shared"):
-                return
-            issued = work_cards.issue(card, card_profile or fallback)
-            identifier = issued["card"]
-            if identifier not in workers:
-                workers[identifier] = {
-                    "id": identifier,
-                    "role": issued.get("role"),
-                    "profile": issued.get("profile") or None,
-                    "label": issued.get("step"),
-                    "stage": issued.get("stage"),
-                    "running": bool(issued.get("claimed_at")) and not issued.get("claim_stale"),
-                }
-        elif kind == "action":
-            entry = {"action": card.get("action"), "stage": card.get("stage")}
-            if entry not in actions:
-                actions.append(entry)
-        elif kind == "review":
-            reason = str(card.get("context", ""))
-            if reason and reason not in reviews:
-                reviews.append(reason)
-
-    fallback = profile or work_cards.profile_for_stage("interview")
-    for card in work_cards.discovery_cards():
-        add(card, fallback)
-    for name, card in workflow_tasks._compile_batch():
-        add(card, name)
-    for name in names:
-        for card in work_cards.validation_cards(name):
-            add(card, name)
-        skill = work_cards.skill_card(name)
-        if skill is not None:
-            add(skill, name)
-    return {"workers": list(workers.values()), "actions": actions, "reviews": reviews}
 
 
 def _compile(args: dict[str, Any]) -> dict[str, Any]:
@@ -762,7 +694,7 @@ _HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "persona_situation": _situation,
     "persona_prediction": _prediction,
     "persona_viability": _viability,
-    "persona_worker": _worker,
+    "persona_worker": persona_workers.worker,
     "persona_compile": _compile,
     "persona_draft": _draft,
     "persona_blind": _blind,
@@ -773,18 +705,6 @@ _HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
 }
 
 
-def _schema(properties: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
-    schema: dict[str, Any] = {
-        "type": "object",
-        "properties": properties,
-        "additionalProperties": False,
-    }
-    if required:
-        schema["required"] = required
-    return schema
-
-
-_PROFILE_SCHEMA = {"type": "string", "enum": PROFILES}
 _PERSONA_TOOLS = persona_schema.tools()
 
 TOOLS: dict[str, dict[str, Any]] = {
@@ -797,17 +717,7 @@ TOOLS: dict[str, dict[str, Any]] = {
     "persona_situation": _PERSONA_TOOLS["persona_situation"],
     "persona_prediction": _PERSONA_TOOLS["persona_prediction"],
     "persona_viability": _PERSONA_TOOLS["persona_viability"],
-    "persona_worker": {
-        "description": "List available independent worker cards, claim a card body for a fresh subagent, or release a stopped card for retry.",
-        "inputSchema": _schema(
-            {
-                "action": {"type": "string", "enum": ["list", "claim", "release"]},
-                "profile": _PROFILE_SCHEMA,
-                "id": {"type": "string"},
-            },
-            ["action"],
-        ),
-    },
+    "persona_worker": persona_workers.WORKER_TOOL,
     "persona_compile": _PERSONA_TOOLS["persona_compile"],
     "persona_draft": _PERSONA_TOOLS["persona_draft"],
     "persona_blind": _PERSONA_TOOLS["persona_blind"],

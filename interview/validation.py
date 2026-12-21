@@ -154,6 +154,11 @@ def _validate_combinators(schema: dict[str, Any], value: Any, path: str) -> None
         raise SchemaError(f"{path}: value does not match any allowed schema")
     if "oneOf" in schema:
         matches = sum(1 for option in schema["oneOf"] if _schema_passes(option, value, path))
+        if matches == 0 and isinstance(value, dict) and "action" in value:
+            for option in schema["oneOf"]:
+                action = option.get("properties", {}).get("action", {}) if isinstance(option, dict) else {}
+                if value["action"] == action.get("const") or value["action"] in action.get("enum", []):
+                    validate_args(option, value, path)
         if matches != 1:
             raise SchemaError(f"{path}: value must match exactly one allowed schema")
     if "not" in schema and _schema_passes(schema["not"], value, path):

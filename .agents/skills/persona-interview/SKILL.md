@@ -64,7 +64,7 @@ person's judgment of its usefulness; never score a desired habit as observed.
 
 The interview is bounded: default to at most three questions including
 follow-ups, then deliver the best supported result and leave the next optional
-decision. `persona_finish` summarizes the outcome even when validation is pending
+decision. `persona_finish` summarizes the outcome, without recording it, even when validation is pending
 and returns the artifacts and gaps. Acceptance is separate from validation and
 publication. Only when the person explicitly decides to accept a draft whose
 validation did not pass, record their reason with `persona_override`; it is
