@@ -140,6 +140,14 @@
             ];
             text = ''exec python -P ${./langfuse/memory.py} "$@"'';
           };
+          mode-radar = pkgs.writeShellApplication {
+            name = "mode-radar";
+            runtimeInputs = [
+              pkgs.python314
+              (playbookPackages pkgs).langfuse
+            ];
+            text = ''exec python -P ${./langfuse/mode_radar.py} "$@"'';
+          };
           turn-check = (playbookPackages pkgs).playbook-turn-check;
         }
       );
@@ -226,6 +234,7 @@
 
       lib = {
         harness = import ./harness;
+        layaClassifiers = import ./langfuse/laya-classifier.nix;
         mkArtifacts = import ./persona/artifacts.nix { inherit (nixpkgs) lib; };
         mkContext = import ./harness/context.nix;
       };
