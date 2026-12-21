@@ -59,6 +59,13 @@ search sessions or call models.
 
 ## Discovery loop
 
+The steps below describe the legacy `ca-workflow` driver loop, which remains
+available unchanged. The primary persona path now runs each situation
+through the shared interview loop; a held lesson becomes evidence and one
+pending situation through `persona_record_lesson`, and compass compilation,
+compile, and the blind test proceed as below. See
+[Getting Started](getting-started.md).
+
 The main agent's context is the costly one, so subagents return one line and
 write everything else to the ledgers; the main agent sees their work as the
 digest on its compose event (see the

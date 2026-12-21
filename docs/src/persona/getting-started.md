@@ -3,8 +3,9 @@
 ## Start, resume, or replay
 
 Ask your agent to start your persona interview, resume it, or replay your
-persona artifacts. The `persona-interview` skill guides the conversation and
-runs the workflow through completion or a blocker.
+persona artifacts. The `persona-interview` skill runs each situation through
+the shared interview loop and drives the persona build through completion
+or a blocker.
 
 ## Operator setup
 
@@ -13,24 +14,31 @@ Enter the development shell with `nix develop`. Load `persona-interview` from
 receives the finished SOUL and skills; see [Workspaces](workspaces.md). Keep `$CA_HOME` writable; the default
 ledger location is under `$XDG_DATA_HOME/cognitive-assistant`.
 
-For direct driver inspection, start with:
+The `persona-interview` skill uses the shared `interview` loop: the model
+directs the steps through the interview plugin or CLI (`interview schema`,
+`interview call NAME`), and persona operations arrive as consumer tools.
+Run from the prompts repository or set `CA_REPO` to it. An open case and
+its worker claims survive a new harness session; resume the case instead of
+opening a new one.
+
+Each situation is one case. A case holds after one matched prediction by
+default, and the loop stops there. A hypothetical tests only where the
+lesson stops applying, never a variation of the topic. Only a current
+compile and passing independent validation in both profiles produce a
+`complete` result for the build.
+
+For direct legacy driver inspection, start with:
 
 ```sh
 nix run .#ca-workflow -- plan
 ```
 
-The `persona-interview` skill runs the PsychoScript driver, delegates its
-independent worker cards, and presents only the questions and final result.
-Run from the prompts repository or set `CA_REPO` to it. Resume with `plan`; the
-current question, worker claims, and message budget survive a new harness
-session.
-
-The driver allows up to seven question/reply exchanges, holding the fifteenth
-message for a handoff or blocker. It batches held-out questions when needed.
-Only a current compile and passing independent validation in both profiles
-produce a `complete` result. If evidence or validation needs more work than
-fits, `blocked` preserves the work already done. A person can elect a fresh
-budget with `ca-workflow restart`.
+The legacy driver remains available and unchanged, with its own message
+budget: up to seven question/reply exchanges, holding the fifteenth message
+for a handoff or blocker. It batches held-out questions when needed. If
+evidence or validation needs more work than fits, `blocked` preserves the
+work already done. A person can elect a fresh budget with
+`ca-workflow restart`. Resume the legacy path with `plan`.
 
 For manual inspection and maintenance, `python -m core card` and `doctor` are
 available from the root development shell (or from `persona/`). To run without
@@ -53,13 +61,18 @@ the eligible ledger or profiles change.
 
 Drive the observable workflows with disposable state:
 
-- Driver: after installing its locked dependency, run
-  `python3 -m unittest persona/driver/test_integration.py -v`. The test supplies
-  scripted worker results through the real CLI, from a blank workspace to a
-  validated artifact. It also exercises duplicate dispatch, replaying an
-  answer receipt, and blocking on corrupt evidence.
-- Fresh checkout: `ca-workflow plan` emits the current event; `python -m core
-  doctor --stage interview` reports that gate alone.
+- Shared interview loop: drive one case end to end — open it, save the
+  person's account, draft the lesson, add one opposite-edge hypothetical,
+  have a fresh worker predict blind, ask, and have a different fresh worker
+  compare. Expect the case to stop at the first match, and confirm a held
+  persona lesson lands as quote-checked evidence and one pending situation
+  through `persona_record_lesson`. Drive an alignment case to its Langfuse
+  corrected output and confirm the lesson and holds verdict come from the
+  case, not the caller. Automated test suites and fixtures were deliberately
+  removed; drive the workflows instead of re-adding them.
+- Fresh checkout: `interview schema` lists the loop and selected consumer
+  operations; `ca-workflow plan` emits the current legacy event;
+  `python -m core doctor --stage interview` reports that gate alone.
 - Evidence and situation ledgers: use `evidence template/add/list/check` and
   `situation template/add/list/show/handoff`; malformed or unverified local
   quotes are handled as specified in the [CLI reference](cli-reference.md).

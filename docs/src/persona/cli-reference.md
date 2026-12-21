@@ -9,9 +9,9 @@ interface as `ca`. Runtime ledgers, notes, and compile runs live under `$CA_HOME
 
 Stages are process gates. Overall mode reports every gate, current stage, corrupt evidence/situation
 ledger line counts, and the compile stamp.
-`--stage S` reports only that gate and exits 0 only when it passes. Use
-`ca-workflow plan` through `persona-interview` to resume. Thresholds are constants in
-`persona/core/doctor.py`.
+`--stage S` reports only that gate and exits 0 only when it passes. Resume
+through `persona-interview` (shared loop; legacy: `ca-workflow plan`).
+Thresholds are constants in `persona/core/doctor.py`.
 
 `doctor --stamp --write` replaces existing stamps in all three alignment
 artifacts and writes one current stamp as the last line (missing files are
@@ -49,10 +49,14 @@ One interview feeds every profile. An interview entry is filed once any
 evidence cites it or it is skipped, whichever profile the evidence serves.
 
 <a id="next-step"></a>
-## Workflow driver
+## Workflow driver (legacy)
 
-The main agent uses `persona-interview` and `ca-workflow plan`, not the Python
-worker CLI, to drive the workflow. `plan` emits one JSON event: dispatch tasks,
+`ca-workflow` remains available and unchanged. The primary persona path now
+runs situations through the shared interview loop (see
+[Getting Started](getting-started.md) and [Skills](skills.md#worker-cards));
+this section describes the legacy driver. Its main agent uses
+`persona-interview` and `ca-workflow plan`, not the Python worker CLI, to
+drive the workflow. `plan` emits one JSON event: dispatch tasks,
 wait for claimed work, compose a question, ask an offer, continue, complete, or
 block. Dispatch each task in a separate subagent with its card ID.
 `python -m core card ID` prints its author, commands, and prompt and claims it;
