@@ -31,7 +31,7 @@ def _install_bundled_package() -> None:
 if __package__ in (None, ""):
     _install_bundled_package()
 
-from interview import extensions, store, tools, validation  # noqa: E402
+from interview import extensions, tools, validation  # noqa: E402
 
 
 def _load_tools() -> tuple[
@@ -70,8 +70,7 @@ def _dispatch(name: str, args: dict[str, Any]) -> Any:
     all_tools, extension_callers = _load_tools()
     validation.validate_tool_call(all_tools, name, args)
     if name in tools.CORE_HANDLERS:
-        with store.transaction() as state:
-            result = tools.CORE_HANDLERS[name](state, args)
+        result = tools.call_core(name, args)
     else:
         caller = extension_callers[name]
         try:

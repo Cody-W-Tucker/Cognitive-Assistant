@@ -68,7 +68,10 @@ Distill what changed, what it means for the next decision and where to apply
 it. A useful failed experiment can change the next move. Clean up your own
 disposable work and leave a usable next step rather than a log of attempts.
 Keep each answer in its consumer's authoritative record when it has one;
-link to that record rather than copying the answer into another ledger.
+close the question with `interview_answer_reference` using the consumer's
+record ID instead of copying the answer into another ledger. For a generic
+interview, use `interview_answer`. Register the deliverable's path or URI
+with `artifact_add`, not another copy of its contents.
 
 Write the agreed artifact or review, link it to its evidence and show the
 person the result. Where evidence is too thin, label the draft and gaps.

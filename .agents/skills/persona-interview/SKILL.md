@@ -27,7 +27,8 @@ output and worker work out of the person-facing conversation.
    tentative reading through `persona_answer` (or `persona_followup`). Record
    evidence with `persona_evidence` and situations, predictions and viability
    with `persona_situation`, `persona_prediction` and `persona_viability`.
-   Use persona notes as the single record of these answers. Keep observed
+   Use the returned `source` as the `record_id` in `interview_answer_reference`
+   with consumer `persona`. Keep observed
    habits separate from explicitly desired changes. When they diverge, show
    what the person usually does and how they want the agent to help them grow.
    Honor skips with `persona_skip`. Never copy held-out answers into evidence,
