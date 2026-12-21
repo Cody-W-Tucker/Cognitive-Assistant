@@ -19,11 +19,15 @@ SERVED_VALUES = ("yes", "no", "uncertain")
 CANDIDATE_VALUES = ("keep", "skip", "needs_context")
 SCORE_NAMES = (SERVED_SCORE, CANDIDATE_SCORE)
 PROVENANCE = "human_confirmed_interview"
+AGENT_PROVENANCE = "agent_triage"
+REVIEWER_VALUES = ("person", "agent")
+LEARNING_KINDS = ("person_learning", "routing_gap", "working_preference", "none")
 MAX_ITEMS = 5000
 MAX_TEXT = 4000
 SNIPPET = 600
 MAX_COMMENT = 5000
 MAX_ATTRIBUTION = 8000
+MAX_LEARNING = 8000
 BOOL_ATTRIBUTION_KEYS = (
     "user_pushback",
     "mode_related",
@@ -122,8 +126,10 @@ def _bool_arg(args: dict[str, Any], key: str, default: bool) -> bool:
     return value
 
 
-def _enum_arg(args: dict[str, Any], key: str, allowed: tuple[str, ...]) -> str:
-    value = args.get(key)
+def _enum_arg(
+    args: dict[str, Any], key: str, allowed: tuple[str, ...], *, default: str | None = None
+) -> str:
+    value = args.get(key, default)
     if not isinstance(value, str) or value not in allowed:
         raise ValueError(f"{key} must be one of: {', '.join(allowed)}")
     return value
@@ -370,6 +376,8 @@ def _provenance(source: Any, metadata: Any) -> str:
         return "evaluator"
     if isinstance(metadata, dict) and metadata.get("provenance") == PROVENANCE:
         return "human_confirmed_via_api"
+    if isinstance(metadata, dict) and metadata.get("provenance") == AGENT_PROVENANCE:
+        return "agent_triage"
     return "api"
 
 
@@ -603,16 +611,25 @@ def _is_ours(score: dict[str, Any]) -> bool:
     return isinstance(metadata, dict) and metadata.get("provenance") == PROVENANCE
 
 
+def _is_agent_triage(score: dict[str, Any]) -> bool:
+    metadata = score.get("metadata")
+    return isinstance(metadata, dict) and metadata.get("provenance") == AGENT_PROVENANCE
+
+
 def _metadata_matches(existing: Any, desired: dict[str, Any]) -> bool:
     if not isinstance(existing, dict):
         return False
-    return (
-        existing.get("provenance") == desired.get("provenance")
-        and existing.get("recorded_via") == desired.get("recorded_via")
-        and existing.get("human_confirmed") is True
-        and existing.get("pushback_attribution") == desired.get("pushback_attribution")
-        and existing.get("interview_id") == desired.get("interview_id")
-    )
+    for key in (
+        "provenance",
+        "recorded_via",
+        "human_confirmed",
+        "pushback_attribution",
+        "interview_id",
+        "learning",
+    ):
+        if existing.get(key) != desired.get(key):
+            return False
+    return True
 
 
 def _score_matches(
@@ -654,7 +671,13 @@ def _score_payload(
 
 
 def _outcome(
-    name: str, value: str, config: dict[str, Any], score_id: str, status: str
+    name: str,
+    value: str,
+    config: dict[str, Any],
+    score_id: str,
+    status: str,
+    *,
+    human_confirmed: bool = True,
 ) -> dict[str, Any]:
     return {
         "name": name,
@@ -663,7 +686,7 @@ def _outcome(
         "id": score_id,
         "status": status,
         "source": "API",
-        "human_confirmed": True,
+        "human_confirmed": human_confirmed,
     }
 
 
@@ -679,6 +702,14 @@ def _plan_annotation_scores(
         name = score.get("name")
         if name in by_name:
             by_name[name].append(score)
+    metadata = request.get("metadata") if isinstance(request.get("metadata"), dict) else {}
+    reviewer = request.get("reviewer")
+    if reviewer not in REVIEWER_VALUES:
+        reviewer = "agent" if metadata.get("provenance") == AGENT_PROVENANCE else "person"
+    if "human_confirmed" in metadata:
+        human_confirmed = metadata.get("human_confirmed") is True
+    else:
+        human_confirmed = reviewer == "person"
     outcomes: list[dict[str, Any]] = []
     writes: list[dict[str, Any]] = []
     values = ((SERVED_SCORE, request["served"]), (CANDIDATE_SCORE, request["candidate"]))
@@ -688,24 +719,56 @@ def _plan_annotation_scores(
             raise ValueError(f"value {value!r} is not allowed by score config {name!r}")
         desired_id = _annotation_score_id(observation_id, name)
         rows = by_name[name]
-        ours = [score for score in rows if score.get("source") == "API" and _is_ours(score)]
-        human = [score for score in rows if score.get("source") == "ANNOTATION"]
-        if any(str(score.get("value")) != value for score in human):
-            raise ValueError(f"existing human annotation for {name!r} differs; refusing to overwrite")
-        our_ids = {id(score) for score in ours}
-        human_ids = {id(score) for score in human}
-        others = [
-            score for score in rows if id(score) not in our_ids and id(score) not in human_ids
+        person_ours = [
+            score for score in rows if score.get("source") == "API" and _is_ours(score)
         ]
-        if others or len(ours) > 1:
-            raise ValueError(f"conflicting scores for {name!r}; review them before writing")
+        agent_ours = [
+            score
+            for score in rows
+            if score.get("source") == "API" and _is_agent_triage(score)
+        ]
+        human = [score for score in rows if score.get("source") == "ANNOTATION"]
+        if reviewer == "agent":
+            if person_ours:
+                raise ValueError(
+                    f"existing person-confirmed score for {name!r}; refusing agent overwrite"
+                )
+            if human:
+                raise ValueError(
+                    f"existing human annotation for {name!r}; refusing agent overwrite"
+                )
+            ours = agent_ours
+            ours_ids = {id(score) for score in ours}
+            others = [score for score in rows if id(score) not in ours_ids]
+            if others or len(ours) > 1:
+                raise ValueError(f"conflicting scores for {name!r}; review them before writing")
+        else:
+            if any(str(score.get("value")) != value for score in human):
+                raise ValueError(
+                    f"existing human annotation for {name!r} differs; refusing to overwrite"
+                )
+            ours = person_ours + agent_ours
+            ours_ids = {id(score) for score in ours}
+            human_ids = {id(score) for score in human}
+            others = [
+                score
+                for score in rows
+                if id(score) not in ours_ids and id(score) not in human_ids
+            ]
+            if others or len(ours) > 1:
+                raise ValueError(f"conflicting scores for {name!r}; review them before writing")
         if ours:
             current = next((score for score in ours if score.get("id") == desired_id), ours[0])
             current_id = current.get("id")
             if not isinstance(current_id, str) or not current_id:
                 current_id = desired_id
             if _score_matches(current, value, request["comment"], request["metadata"]):
-                outcomes.append(_outcome(name, value, config, current_id, "unchanged"))
+                outcomes.append(
+                    _outcome(
+                        name, value, config, current_id, "unchanged",
+                        human_confirmed=human_confirmed,
+                    )
+                )
             else:
                 spec = {
                     "id": current_id,
@@ -717,12 +780,20 @@ def _plan_annotation_scores(
                     "timestamp": current.get("timestamp"),
                 }
                 writes.append(_score_payload(observation_id, observation, config, spec))
-                outcomes.append(_outcome(name, value, config, current_id, "updated"))
+                outcomes.append(
+                    _outcome(
+                        name, value, config, current_id, "updated",
+                        human_confirmed=human_confirmed,
+                    )
+                )
             continue
         if human:
             current = human[0]
             outcomes.append(
-                _outcome(name, value, config, str(current.get("id") or ""), "existing_human")
+                _outcome(
+                    name, value, config, str(current.get("id") or ""), "existing_human",
+                    human_confirmed=human_confirmed,
+                )
             )
             continue
         spec = {
@@ -735,8 +806,40 @@ def _plan_annotation_scores(
             "timestamp": None,
         }
         writes.append(_score_payload(observation_id, observation, config, spec))
-        outcomes.append(_outcome(name, value, config, desired_id, "created"))
+        outcomes.append(
+            _outcome(
+                name, value, config, desired_id, "created",
+                human_confirmed=human_confirmed,
+            )
+        )
     return outcomes, writes
+
+
+def _validate_learning(value: Any) -> dict[str, Any] | None:
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise ValueError("learning must be an object")
+    allowed = {"kind", "value", "reason"}
+    missing = [key for key in ("kind", "value", "reason") if key not in value]
+    if missing:
+        raise ValueError(f"learning is missing: {', '.join(missing)}")
+    extra = sorted(set(value) - allowed)
+    if extra:
+        raise ValueError(f"learning has unexpected fields: {', '.join(extra)}")
+    kind = value["kind"]
+    if not isinstance(kind, str) or kind not in LEARNING_KINDS:
+        raise ValueError(f"learning.kind must be one of: {', '.join(LEARNING_KINDS)}")
+    amount = value["value"]
+    if type(amount) is not int or not 0 <= amount <= 100:
+        raise ValueError("learning.value must be an integer between 0 and 100")
+    reason = value["reason"]
+    if not isinstance(reason, str) or not reason.strip():
+        raise ValueError("learning.reason must be a non-empty string")
+    encoded = json.dumps(value, ensure_ascii=True, sort_keys=True)
+    if len(encoded) > MAX_LEARNING:
+        raise ValueError("learning is too large")
+    return dict(value)
 
 
 def _validate_attribution(value: Any) -> dict[str, Any] | None:
@@ -769,17 +872,28 @@ def _optional_comment(args: dict[str, Any]) -> str | None:
 
 
 def _annotation_metadata(
-    attribution: dict[str, Any] | None, interview_id: str | None
+    attribution: dict[str, Any] | None,
+    interview_id: str | None,
+    reviewer: str = "person",
+    learning: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    if reviewer == "agent":
+        provenance = AGENT_PROVENANCE
+        human_confirmed = False
+    else:
+        provenance = PROVENANCE
+        human_confirmed = True
     metadata: dict[str, Any] = {
-        "provenance": PROVENANCE,
+        "provenance": provenance,
         "recorded_via": "langfuse_api",
-        "human_confirmed": True,
+        "human_confirmed": human_confirmed,
     }
     if attribution is not None:
         metadata["pushback_attribution"] = attribution
     if interview_id:
         metadata["interview_id"] = interview_id
+    if learning is not None:
+        metadata["learning"] = learning
     return metadata
 
 
@@ -803,8 +917,13 @@ def _resolve_item(
 
 
 def record_annotation(args: dict[str, Any]) -> dict[str, Any]:
-    if args.get("confirmed") is not True:
-        raise ValueError("confirmed must be true after explicit person confirmation")
+    reviewer = _enum_arg(args, "reviewer", REVIEWER_VALUES, default="person")
+    confirmed = args.get("confirmed")
+    if reviewer == "person":
+        if confirmed is not True:
+            raise ValueError("confirmed must be true after explicit person confirmation")
+    elif confirmed is not None and confirmed is not False:
+        raise ValueError("confirmed must be omitted or false when reviewer is agent")
     observation_id = _required_string(args, "observation_id")
     served = _enum_arg(args, "served_request", SERVED_VALUES)
     candidate = _enum_arg(args, "dataset_candidate", CANDIDATE_VALUES)
@@ -814,6 +933,7 @@ def record_annotation(args: dict[str, Any]) -> dict[str, Any]:
     complete = _bool_arg(args, "complete", True)
     interview_id = _string_arg(args, "interview_id")
     attribution = _validate_attribution(args.get("attribution"))
+    learning = _validate_learning(args.get("learning"))
     observation = _fetch_observation(observation_id)
     if not _is_human_turn(observation, _request_text(observation)):
         raise ValueError("routing review requires a human turn")
@@ -821,7 +941,7 @@ def record_annotation(args: dict[str, Any]) -> dict[str, Any]:
     items = _queue_items(queue["id"])
     item = _resolve_item(items, observation_id, queue_item_id)
     configs = _score_configs()
-    metadata = _annotation_metadata(attribution, interview_id)
+    metadata = _annotation_metadata(attribution, interview_id, reviewer, learning)
     trace_id = observation.get("traceId")
     existing = _observation_scores(
         observation_id, trace_id if isinstance(trace_id, str) else None
@@ -832,6 +952,7 @@ def record_annotation(args: dict[str, Any]) -> dict[str, Any]:
         "comment": comment,
         "metadata": metadata,
         "queue_id": queue["id"] if item else None,
+        "reviewer": reviewer,
     }
     outcomes, writes = _plan_annotation_scores(
         observation_id, observation, configs, existing, request
@@ -865,13 +986,40 @@ def record_annotation(args: dict[str, Any]) -> dict[str, Any]:
         "scores": outcomes,
         "provenance": {
             "source": "API",
-            "provenance": PROVENANCE,
-            "human_confirmed": True,
+            "provenance": metadata["provenance"],
+            "human_confirmed": metadata["human_confirmed"],
             "recorded_via": "langfuse_api",
         },
         "dataset_promoted": False,
     }
 
+
+_LEARNING_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "description": (
+        "Optional learning signal about the case. A value of 100 means a durable way "
+        "the person wants to work; low values mean nothing to learn."
+    ),
+    "properties": {
+        "kind": {
+            "type": "string",
+            "enum": list(LEARNING_KINDS),
+            "description": "Kind of learning the case carries.",
+        },
+        "value": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": (
+                "Learning value from 0 to 100. A value of 100 means a durable way the "
+                "person wants to work; low values mean nothing to learn."
+            ),
+        },
+        "reason": {"type": "string", "description": "Why the case has this learning value."},
+    },
+    "required": ["kind", "value", "reason"],
+    "additionalProperties": False,
+}
 
 _ATTRIBUTION_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -949,11 +1097,17 @@ TOOLS: dict[str, dict[str, Any]] = {
     },
     "alignment_record_annotation": {
         "description": (
-            "Record a human-confirmed routing annotation (ca_served_request and "
-            "ca_dataset_candidate) through the Langfuse API with provenance metadata "
-            "distinguishing human-confirmed interview answers from UI annotations and machine "
-            "API scores, then complete the matching CA routing review queue item. Idempotent; "
-            "never promotes to a dataset."
+            "Record routing annotation scores (ca_served_request and ca_dataset_candidate) "
+            "through the Langfuse API, then complete the matching CA routing review queue "
+            "item. reviewer='person' (default) records a human-confirmed interview answer "
+            "with provenance human_confirmed_interview and requires confirmed=true; "
+            "reviewer='agent' records an agent triage judgment with provenance "
+            "agent_triage and human_confirmed=false and forbids confirmed=true. A person "
+            "record may overwrite an existing agent_triage score in place under the same "
+            "score id; an agent record refuses to overwrite a person-confirmed score or a "
+            "UI annotation. Optional learning metadata records learning value from 0 to "
+            "100, where 100 means a durable way the person wants to work and low values "
+            "mean nothing to learn. Idempotent; never promotes to a dataset."
         ),
         "inputSchema": {
             "type": "object",
@@ -962,15 +1116,41 @@ TOOLS: dict[str, dict[str, Any]] = {
                 "served_request": {"type": "string", "enum": list(SERVED_VALUES)},
                 "dataset_candidate": {"type": "string", "enum": list(CANDIDATE_VALUES)},
                 "comment": {"type": "string", "description": "Explanation of the expected move, stored as the score comment."},
-                "confirmed": {"type": "boolean", "enum": [True], "description": "Must be true after explicit person confirmation."},
+                "reviewer": {
+                    "type": "string",
+                    "enum": list(REVIEWER_VALUES),
+                    "default": "person",
+                    "description": "Who judged the annotation: person for interview-confirmed answers or agent for triage.",
+                },
+                "confirmed": {
+                    "type": "boolean",
+                    "description": "Required true for reviewer='person'; forbidden true (omit or false) for reviewer='agent'.",
+                },
                 "queue": {"type": "string", "default": DEFAULT_QUEUE, "description": "Annotation queue name."},
                 "queue_item_id": {"type": "string", "description": "Optional CA routing review queue item id."},
                 "complete": {"type": "boolean", "default": True, "description": "Complete the matching queue item after recording."},
                 "interview_id": {"type": "string", "description": "Optional shared interview id for provenance metadata."},
+                "learning": _LEARNING_SCHEMA,
                 "attribution": _ATTRIBUTION_SCHEMA,
             },
-            "required": ["observation_id", "served_request", "dataset_candidate", "confirmed"],
+            "required": ["observation_id", "served_request", "dataset_candidate"],
             "additionalProperties": False,
+            "oneOf": [
+                {
+                    "properties": {
+                        "reviewer": {"enum": ["person"]},
+                        "confirmed": {"const": True},
+                    },
+                    "required": ["confirmed"],
+                },
+                {
+                    "properties": {
+                        "reviewer": {"const": "agent"},
+                        "confirmed": {"const": False},
+                    },
+                    "required": ["reviewer"],
+                },
+            ],
         },
     },
 }
