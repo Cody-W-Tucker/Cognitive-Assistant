@@ -15,7 +15,8 @@ HERMES_TURN = "Hermes turn"
 DEFAULT_CLASSIFIER = "ca-mode-radar"
 DEFAULT_LAYA_URL = "http://127.0.0.1:18091"
 MAX_TEXT_CHARS = 4000
-MAX_ITEMS = 2000
+MAX_PAGES = 200
+MAX_ROWS = 20000
 MAX_RECOVERIES = 500
 MODES = frozenset({"execution", "scaffolding", "diagnosis", "support"})
 SCORE_NAMES = ("requested_mode", "delivered_mode", "mode_mismatch")
@@ -44,35 +45,36 @@ def window_start(hours: int) -> str:
     return (datetime.now(UTC) - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _list_body(resource: str, limit: int, *args: str) -> dict[str, Any]:
-    return langfuse_api(resource, "list", *args, "--all", "--max-items", str(limit))
-
-
-def list_capped(resource: str, *args: str, limit: int = MAX_ITEMS) -> list[dict[str, Any]]:
-    body = _list_body(resource, limit, *args)
-    data = body.get("data", [])
-    if len(data) >= limit or (body.get("meta") or {}).get("cursor"):
-        raise SystemExit(f"Too many {resource}; reduce --hours")
-    return data
-
-
 def list_paginated(resource: str, *args: str) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     cursor: str | None = None
     seen: set[str] = set()
+    pages = 0
     while True:
+        if pages >= MAX_PAGES:
+            raise SystemExit(f"Langfuse pagination exceeded {MAX_PAGES} pages for {resource}; reduce --hours")
+        pages += 1
         extra = ["--limit", "100"] + (["--cursor", cursor] if cursor else [])
         body = langfuse_api(resource, "list", *args, *extra)
         data = body.get("data", [])
         if not isinstance(data, list):
             raise SystemExit(f"Langfuse {resource} list needs a data array")
         rows.extend(data)
+        if len(rows) > MAX_ROWS:
+            raise SystemExit(f"Too many {resource}; reduce --hours")
         cursor = (body.get("meta") or {}).get("cursor")
         if not cursor:
             return rows
         if cursor in seen:
             raise SystemExit(f"Repeated pagination cursor for {resource}")
         seen.add(cursor)
+
+
+def output_visible(value: Any) -> bool:
+    try:
+        return bool(visible_text(value))
+    except RecursionError:
+        return True
 
 
 def generation_answer(trace_id: str, since: str) -> str:
@@ -99,7 +101,7 @@ def fetch_turns(hours: int) -> list[dict[str, Any]]:
     turns: list[dict[str, Any]] = []
     for name in TURN_NAMES:
         turns.extend(
-            list_capped(
+            list_paginated(
                 "observations",
                 "--name",
                 name,
@@ -112,17 +114,18 @@ def fetch_turns(hours: int) -> list[dict[str, Any]]:
         for obs in turns
         if obs.get("name") == OPENCODE_TURN
         and obs.get("traceId")
-        and not visible_text(obs.get("output"))
+        and not output_visible(obs.get("output"))
     ]
     answers: dict[str, str] = {}
     for obs in missing:
         trace_id = obs["traceId"]
         if trace_id not in answers:
             if len(answers) >= MAX_RECOVERIES:
-                raise SystemExit(
-                    f"more than {MAX_RECOVERIES} generation lookups; reduce --hours"
-                )
-            answers[trace_id] = generation_answer(trace_id, since)
+                break
+            try:
+                answers[trace_id] = generation_answer(trace_id, since)
+            except (Exception, SystemExit):
+                answers[trace_id] = ""
         if answers[trace_id]:
             obs["output"] = answers[trace_id]
     return turns
@@ -308,11 +311,11 @@ def run(hours: int, laya_url: str, classifier: str, dry_run: bool) -> dict[str, 
         if len(present) == len(SCORE_NAMES):
             already_scored += 1
             continue
-        state = build_state(obs)
-        if state is None:
-            skipped += 1
-            continue
         try:
+            state = build_state(obs)
+            if state is None:
+                skipped += 1
+                continue
             raw_req, raw_del = classify_turn(laya_url, classifier, state)
             req_mode, del_mode = normalize_label(raw_req), normalize_label(raw_del)
             if not req_mode or not del_mode:

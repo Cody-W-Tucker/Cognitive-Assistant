@@ -63,11 +63,52 @@ class ModeRadarTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             mode_radar.build_scores(obs, "free text", "execution")
 
-    def test_fetch_turns_raises_at_cap(self) -> None:
-        capped = {"data": [{"id": str(i)} for i in range(mode_radar.MAX_ITEMS)]}
-        with patch.object(mode_radar, "langfuse_api", return_value=capped):
+    def test_fetch_turns_paginates_beyond_one_page(self) -> None:
+        def fake_api(resource: str, action: str, *args: str) -> dict:
+            name = args[args.index("--name") + 1] if "--name" in args else ""
+            if name != "opencode.turn":
+                return {"data": []}
+            if "--cursor" in args:
+                return {"data": [{"id": "obs-2", "name": "opencode.turn", "input": "b", "output": "done b"}]}
+            return {
+                "data": [{"id": "obs-1", "name": "opencode.turn", "input": "a", "output": "done a"}],
+                "meta": {"cursor": "next-page"},
+            }
+
+        with patch.object(mode_radar, "langfuse_api", side_effect=fake_api):
+            turns = mode_radar.fetch_turns(24)
+        self.assertEqual([t["id"] for t in turns], ["obs-1", "obs-2"])
+
+    def test_list_paginated_raises_on_endless_fresh_cursors(self) -> None:
+        calls = 0
+
+        def fake_api(resource: str, action: str, *args: str) -> dict:
+            nonlocal calls
+            calls += 1
+            return {"data": [], "meta": {"cursor": f"cursor-{calls}"}}
+
+        with patch.object(mode_radar, "langfuse_api", side_effect=fake_api):
             with self.assertRaises(SystemExit):
-                mode_radar.fetch_turns(24)
+                mode_radar.list_paginated("scores")
+        self.assertEqual(calls, mode_radar.MAX_PAGES)
+
+    def test_fetch_turns_deeply_nested_output_does_not_abort_probe(self) -> None:
+        nested: object = "leaf"
+        for _ in range(5000):
+            nested = [nested]
+
+        def fake_api(resource: str, action: str, *args: str) -> dict:
+            name = args[args.index("--name") + 1] if "--name" in args else ""
+            if name == "opencode.turn":
+                return {"data": [{
+                    "id": "obs-1", "traceId": "tr-1", "name": "opencode.turn",
+                    "input": "fix it", "output": nested,
+                }]}
+            return {"data": []}
+
+        with patch.object(mode_radar, "langfuse_api", side_effect=fake_api):
+            turns = mode_radar.fetch_turns(24)
+        self.assertEqual(len(turns), 1)
 
     def test_fetch_turns_recovers_opencode_generation_output(self) -> None:
         def fake_api(resource: str, action: str, *args: str) -> dict:
@@ -92,21 +133,29 @@ class ModeRadarTests(unittest.TestCase):
             "USER:\nfix it\n\nASSISTANT:\nfixed the bug",
         )
 
-    def test_fetch_turns_generation_lookup_failure_raises(self) -> None:
+    def test_fetch_turns_generation_lookup_failure_leaves_turn_skipped(self) -> None:
         def fake_api(resource: str, action: str, *args: str) -> dict:
             name = args[args.index("--name") + 1] if "--name" in args else ""
             if name == "opencode.generation":
                 raise SystemExit("generation lookup failed")
             if name == "opencode.turn":
-                return {"data": [{
-                    "id": "obs-1", "traceId": "tr-1", "name": "opencode.turn",
-                    "input": "fix it", "output": "",
-                }]}
+                return {"data": [
+                    {
+                        "id": "obs-1", "traceId": "tr-1", "name": "opencode.turn",
+                        "input": "fix it", "output": "",
+                    },
+                    {
+                        "id": "obs-2", "traceId": "tr-2", "name": "opencode.turn",
+                        "input": "fix it", "output": "fixed",
+                    },
+                ]}
             return {"data": []}
 
         with patch.object(mode_radar, "langfuse_api", side_effect=fake_api):
-            with self.assertRaises(SystemExit):
-                mode_radar.fetch_turns(24)
+            turns = mode_radar.fetch_turns(24)
+        self.assertEqual(turns[0]["output"], "")
+        self.assertIsNone(mode_radar.build_state(turns[0]))
+        self.assertEqual(turns[1]["output"], "fixed")
 
     def test_generation_answer_follows_pagination_to_latest(self) -> None:
         def fake_api(resource: str, action: str, *args: str) -> dict:
@@ -127,21 +176,25 @@ class ModeRadarTests(unittest.TestCase):
             answer = mode_radar.generation_answer("tr-1", "2026-01-01T00:00:00Z")
         self.assertEqual(answer, "final answer")
 
-    def test_fetch_turns_raises_beyond_max_recoveries(self) -> None:
+    def test_fetch_turns_caps_recoveries_without_aborting(self) -> None:
         missing = [{
             "id": f"obs-{i}", "traceId": f"tr-{i}", "name": "opencode.turn",
             "input": "fix it", "output": "",
         } for i in range(mode_radar.MAX_RECOVERIES + 1)]
+        lookups: list[str] = []
 
         def fake_api(resource: str, action: str, *args: str) -> dict:
             name = args[args.index("--name") + 1] if "--name" in args else ""
             if name == "opencode.turn":
                 return {"data": missing}
+            if name == "opencode.generation":
+                lookups.append(args[args.index("--trace-id") + 1])
             return {"data": []}
 
         with patch.object(mode_radar, "langfuse_api", side_effect=fake_api):
-            with self.assertRaises(SystemExit):
-                mode_radar.fetch_turns(24)
+            turns = mode_radar.fetch_turns(24)
+        self.assertEqual(len(turns), mode_radar.MAX_RECOVERIES + 1)
+        self.assertEqual(len(lookups), mode_radar.MAX_RECOVERIES)
 
     def test_fetch_existing_scores_follows_pagination(self) -> None:
         def fake_api(resource: str, action: str, *args: str) -> dict:
@@ -221,6 +274,26 @@ class ModeRadarTests(unittest.TestCase):
         self.assertEqual({s["observationId"] for s in written}, {"obs-1"})
         self.assertEqual([s["name"] for s in written], list(mode_radar.SCORE_NAMES))
         self.assertEqual(written[0]["value"], "scaffolding")
+
+    def test_run_counts_build_state_failure_and_continues(self) -> None:
+        turns = [
+            {"id": "obs-1", "traceId": "tr-1", "input": "do x", "output": "done x"},
+            {"id": "obs-2", "traceId": "tr-2", "input": "do y", "output": "done y"},
+        ]
+        with (
+            patch.object(mode_radar, "fetch_turns", return_value=turns),
+            patch.object(mode_radar, "fetch_existing_scores", return_value=set()),
+            patch.object(
+                mode_radar,
+                "build_state",
+                side_effect=[RecursionError("too deep"), "USER:\ndo y\n\nASSISTANT:\ndone y"],
+            ),
+            patch.object(mode_radar, "classify_turn", return_value=("execution", "execution")),
+            patch.object(mode_radar, "write_scores"),
+        ):
+            summary = mode_radar.run(24, "http://127.0.0.1:18091", "ca-mode-radar", dry_run=False)
+        self.assertEqual(summary["failed"], 1)
+        self.assertEqual(summary["scored"], 1)
 
     def test_run_counts_per_turn_failure_and_continues(self) -> None:
         turns = [
