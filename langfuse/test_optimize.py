@@ -346,6 +346,8 @@ class EvaluateTests(unittest.TestCase):
         )
         cases = [
             lambda value: value.update({"splits": {"search": ["s1"]}}),
+            lambda value: value["splits"].update({"search": []}),
+            lambda value: value["splits"].update({"held_out": []}),
             lambda value: value["splits"].update({"held_out": ["s1"]}),
             lambda value: value.update({"candidates": [{"id": "base", "cost": 0.1}]}),
             lambda value: value.update({"candidates": [{"id": "x", "cost": 0.1}, {"id": "x", "cost": 0.1}]}),

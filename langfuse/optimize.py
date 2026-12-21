@@ -70,8 +70,8 @@ def _text(value: Any, label: str) -> str:
 
 
 def _tasks(value: Any, label: str) -> list[str]:
-    if not isinstance(value, list):
-        raise ValueError(f"{label} must be a list of task ids")
+    if not isinstance(value, list) or not value:
+        raise ValueError(f"{label} must be a non-empty list of task ids")
     tasks = [_text(task, f"{label} task") for task in value]
     if len(set(tasks)) != len(tasks):
         raise ValueError(f"{label} contains duplicate task ids")
@@ -221,7 +221,7 @@ def _pair(
     return {
         "paired": len(paired),
         "excluded": len(tasks) - len(paired),
-        "paired_complete": bool(tasks) and len(paired) == len(tasks),
+        "paired_complete": len(paired) == len(tasks),
         "mean_paired_gain": mean_gain,
         "differences": differences,
     }

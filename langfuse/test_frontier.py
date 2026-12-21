@@ -77,6 +77,14 @@ class FrontierUpdateTest(unittest.TestCase):
         self.assertEqual(result["questions"][0]["history"], [QUESTION])
         self.assertEqual(frontier.update(result | {"updates": [change]}), result)
 
+    def test_history_preserves_extra_fields(self) -> None:
+        question = copy.deepcopy(QUESTION) | {"owner": "team-a", "tags": ["replay"]}
+        change = copy.deepcopy(question) | {"date": "2026-12-21", "next_action": "repeat"}
+        result = frontier.update({"questions": [question], "updates": [change]})
+        history = result["questions"][0]["history"]
+        self.assertEqual(history, [question])
+        self.assertNotIn("history", history[0])
+
     def test_rejects_duplicate_and_conflicting_ids(self) -> None:
         duplicate_existing = {
             "questions": [copy.deepcopy(QUESTION), copy.deepcopy(QUESTION)],

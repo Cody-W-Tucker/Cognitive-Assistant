@@ -65,7 +65,7 @@ def apply_update(current: dict[str, Any], update: dict[str, Any]) -> dict[str, A
     if merged.get("history", []) != current.get("history", []):
         raise ValueError("updates cannot replace prior history")
     if merged != current:
-        previous = {key: copy.deepcopy(current[key]) for key in FIELDS}
+        previous = {key: copy.deepcopy(value) for key, value in current.items() if key != "history"}
         merged.setdefault("history", []).append(previous)
     return merged
 
