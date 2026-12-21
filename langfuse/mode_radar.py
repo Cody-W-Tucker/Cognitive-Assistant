@@ -96,7 +96,7 @@ def generation_answer(trace_id: str, since: str) -> str:
     return ""
 
 
-def fetch_turns(hours: int) -> list[dict[str, Any]]:
+def fetch_turns(hours: int, fetch_failures: list[int] | None = None) -> list[dict[str, Any]]:
     since = window_start(hours)
     turns: list[dict[str, Any]] = []
     for name in TURN_NAMES:
@@ -127,17 +127,24 @@ def fetch_turns(hours: int) -> list[dict[str, Any]]:
         and not output_visible(obs.get("output"))
     ]
     answers: dict[str, str] = {}
-    for obs in missing:
+    failures = 0
+    for index, obs in enumerate(missing):
         trace_id = obs["traceId"]
         if trace_id not in answers:
             if len(answers) >= MAX_RECOVERIES:
+                failures += len(
+                    {item["traceId"] for item in missing[index:] if item["traceId"] not in answers}
+                )
                 break
             try:
                 answers[trace_id] = generation_answer(trace_id, since)
             except (Exception, SystemExit):
                 answers[trace_id] = ""
+                failures += 1
         if answers[trace_id]:
             obs["output"] = answers[trace_id]
+    if fetch_failures is not None:
+        fetch_failures.append(failures)
     return turns
 
 
@@ -161,22 +168,13 @@ def fetch_existing_scores(hours: int) -> set[Any]:
     return existing
 
 
-def _is_message(value: Any) -> bool:
-    return isinstance(value, dict) and any(key in value for key in ("role", "type", "content", "text"))
-
-
 def visible_text(value: Any) -> str:
     if isinstance(value, str):
         try:
             parsed = json.loads(value)
         except ValueError:
             return value.strip()
-        if _is_message(parsed):
-            return visible_text(parsed)
-        if isinstance(parsed, list) and (
-            any(_is_message(item) for item in parsed)
-            or all(isinstance(item, str) for item in parsed)
-        ):
+        if isinstance(parsed, (dict, list)):
             return visible_text(parsed)
         return value.strip()
     if isinstance(value, list):
@@ -184,14 +182,12 @@ def visible_text(value: Any) -> str:
     if isinstance(value, dict):
         if value.get("type") == "reasoning":
             return ""
-        return next(
-            (
-                visible_text(value[key])
-                for key in ("content", "text")
-                if value.get(key)
-            ),
-            "",
-        )
+        for key in ("content", "text"):
+            if value.get(key):
+                text = visible_text(value[key])
+                if text:
+                    return text
+        return ""
     return ""
 
 
@@ -309,12 +305,13 @@ def write_scores(scores: list[dict[str, Any]]) -> None:
 
 
 def run(hours: int, laya_url: str, classifier: str, dry_run: bool) -> dict[str, int]:
-    turns = fetch_turns(hours)
+    fetch_failures: list[int] = []
+    turns = fetch_turns(hours, fetch_failures)
     existing = fetch_existing_scores(hours)
     scored = 0
     mismatches = 0
     skipped = 0
-    failed = 0
+    failed = sum(fetch_failures)
     already_scored = 0
     for obs in turns:
         present = existing_score_names(obs.get("id", ""), existing)

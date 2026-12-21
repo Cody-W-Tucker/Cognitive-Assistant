@@ -39,6 +39,24 @@ class ModeRadarTests(unittest.TestCase):
             {"input": "hi", "output": {"content": "real work", "output": "tool stdout"}}
         )
         self.assertEqual(state, "USER:\nhi\n\nASSISTANT:\nreal work")
+        self.assertIsNone(
+            mode_radar.build_state({"input": "hi", "output": json.dumps({"output": "tool stdout"})})
+        )
+        self.assertIsNone(
+            mode_radar.build_state(
+                {"input": "hi", "output": json.dumps([{"output": "tool stdout"}, {"result": "x"}])}
+            )
+        )
+        state = mode_radar.build_state(
+            {
+                "input": "hi",
+                "output": {
+                    "content": [{"type": "reasoning", "content": "I will plan"}],
+                    "text": "real work",
+                },
+            }
+        )
+        self.assertEqual(state, "USER:\nhi\n\nASSISTANT:\nreal work")
 
     def test_build_state_treats_hermes_no_reply_as_empty(self) -> None:
         self.assertIsNone(
@@ -165,8 +183,10 @@ class ModeRadarTests(unittest.TestCase):
                 ]}
             return {"data": []}
 
+        failures: list[int] = []
         with patch.object(mode_radar, "langfuse_api", side_effect=fake_api):
-            turns = mode_radar.fetch_turns(24)
+            turns = mode_radar.fetch_turns(24, failures)
+        self.assertEqual(failures, [1])
         self.assertEqual(turns[0]["output"], "")
         self.assertIsNone(mode_radar.build_state(turns[0]))
         self.assertEqual(turns[1]["output"], "fixed")
@@ -205,10 +225,12 @@ class ModeRadarTests(unittest.TestCase):
                 lookups.append(args[args.index("--trace-id") + 1])
             return {"data": []}
 
+        failures: list[int] = []
         with patch.object(mode_radar, "langfuse_api", side_effect=fake_api):
-            turns = mode_radar.fetch_turns(24)
+            turns = mode_radar.fetch_turns(24, failures)
         self.assertEqual(len(turns), mode_radar.MAX_RECOVERIES + 1)
         self.assertEqual(len(lookups), mode_radar.MAX_RECOVERIES)
+        self.assertEqual(failures, [1])
 
     def test_fetch_existing_scores_follows_pagination(self) -> None:
         def fake_api(resource: str, action: str, *args: str) -> dict:
@@ -324,6 +346,24 @@ class ModeRadarTests(unittest.TestCase):
             summary = mode_radar.run(24, "http://127.0.0.1:18091", "ca-mode-radar", dry_run=False)
         self.assertEqual(summary["failed"], 1)
         self.assertEqual(summary["scored"], 1)
+
+    def test_run_counts_fetch_failures_in_failed_total(self) -> None:
+        turns = [{"id": "obs-1", "traceId": "tr-1", "input": "do x", "output": ""}]
+
+        def fake_fetch(hours: int, failures: list[int]) -> list[dict]:
+            failures.append(2)
+            return turns
+
+        with (
+            patch.object(mode_radar, "fetch_turns", side_effect=fake_fetch),
+            patch.object(mode_radar, "fetch_existing_scores", return_value=set()),
+            patch.object(mode_radar, "classify_turn") as mock_classify,
+        ):
+            summary = mode_radar.run(24, "http://127.0.0.1:18091", "ca-mode-radar", dry_run=False)
+        self.assertEqual(summary["failed"], 2)
+        self.assertEqual(summary["skipped"], 1)
+        self.assertEqual(summary["scored"], 0)
+        mock_classify.assert_not_called()
 
     def test_run_counts_per_turn_failure_and_continues(self) -> None:
         turns = [
