@@ -231,6 +231,32 @@ class EvaluateTests(unittest.TestCase):
         self.assertAlmostEqual(result["budget"]["spend_used"], 0.6)
         self.assertTrue(result["budget"]["exhausted"])
 
+    def test_spend_exactly_at_budget_is_not_exhausted_by_float_roundoff(self):
+        runs = baseline(
+            base={"s1": 0.0, "s2": 0.0},
+            repeat={"s1": 0.0, "s2": 0.0},
+        )
+        for identifier in ("first", "second", "third"):
+            runs += task_runs("search", identifier, {"s1": 0.0, "s2": 0.0})
+        result = optimize.evaluate(
+            record(
+                runs,
+                [
+                    {"id": "first", "cost": 0.1},
+                    {"id": "second", "cost": 0.1},
+                    {"id": "third", "cost": 0.1},
+                ],
+                max_iterations=3,
+                max_spend=0.3,
+            )
+        )
+        self.assertEqual(
+            [entry["evaluated"] for entry in result["search"]["candidates"]], [True, True, True]
+        )
+        self.assertAlmostEqual(result["budget"]["spend_used"], 0.3)
+        self.assertEqual(result["budget"]["iterations_used"], 3)
+        self.assertFalse(result["budget"]["exhausted"])
+
     def test_held_out_must_exceed_same_noise_floor(self):
         runs = baseline(
             base={"s1": 0.0, "s2": 0.0},

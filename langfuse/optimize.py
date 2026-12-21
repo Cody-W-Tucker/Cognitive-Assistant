@@ -353,7 +353,7 @@ def _search(
                 stop = "search stopped: noise floor not established"
             elif iterations >= data["max_iterations"]:
                 stop = "search stopped: iteration budget exhausted"
-            elif spend + cost > data["max_spend"]:
+            elif _exceeds(spend + cost, data["max_spend"]):
                 stop = "search stopped: spend budget exhausted"
         if stop is not None:
             result = _candidate_result(identifier, cost, tasks)
