@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from pathlib import Path
 from typing import Any
 
 from interview.store import (
@@ -36,9 +37,14 @@ TOOLS = {
         },
         ["title", "bounds"],
     ),
+    "interview_list": tool_definition(
+        "Find unfinished interviews started in this directory, without returning answers.",
+        {},
+        [],
+    ),
     "interview_get": tool_definition(
-        "Return an interview record with counts of its related records.",
-        {"interview_id": _STRING},
+        "Return an interview with counts and, on request, its questions and verbatim answers.",
+        {"interview_id": _STRING, "transcript": {"type": "boolean"}},
         ["interview_id"],
     ),
     "interview_pause": tool_definition(
@@ -60,6 +66,11 @@ TOOLS = {
         "Record the next question while the interview is active and within its question bound.",
         {"interview_id": _STRING, "question": _STRING, "topic": _STRING},
         ["interview_id", "question"],
+    ),
+    "interview_skip": tool_definition(
+        "Skip an open question without fabricating an answer or resetting the question budget.",
+        {"question_id": _STRING, "reason": _STRING},
+        ["question_id"],
     ),
     "interview_answer": tool_definition(
         "Record a verbatim answer to an open question, preserving the answer text exactly.",
@@ -110,6 +121,7 @@ def handle_start(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
     record = {
         "id": interview_id,
         "title": title,
+        "directory": str(Path.cwd()),
         "purpose": purpose,
         "bounds": {"max_questions": max_questions},
         "status": "active",
@@ -125,10 +137,25 @@ def handle_start(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
     return snapshot(record)
 
 
+def handle_list(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
+    directory = str(Path.cwd())
+    return {"interviews": [
+        {key: row[key] for key in ("id", "title", "status", "updated_at")}
+        for row in state["interviews"].values()
+        if row.get("directory") == directory and row["status"] in ("active", "paused")
+    ]}
+
+
 def handle_get(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
     record = _interview(state, args)
     result = snapshot(record)
     result["counts"] = _counts(state, record["id"])
+    if args.get("transcript"):
+        result["transcript"] = [
+            {**question, "answer": state["answers"].get(question["answer_id"])}
+            for question in sorted(state["questions"].values(), key=lambda row: row["created_at"])
+            if question["interview_id"] == record["id"]
+        ]
     return result
 
 
@@ -207,13 +234,25 @@ def handle_ask(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
     return snapshot(question)
 
 
-def handle_answer(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
+def _open_question(state: dict[str, Any], args: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     question = get_record(state, "questions", args["question_id"], "question")
     if question["status"] != "open":
         raise ToolError(f"question is not open: {question['id']}")
     interview = get_record(state, "interviews", question["interview_id"], "interview")
     if interview["status"] != "active":
         raise ToolError(f"interview is {interview['status']}; answers require an active interview")
+    return interview, question
+
+
+def handle_skip(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
+    interview, question = _open_question(state, args)
+    question.update(status="skipped", skip_reason=optional_nonempty(args.get("reason"), "reason"))
+    interview["updated_at"] = question["skipped_at"] = utc_now()
+    return snapshot(question)
+
+
+def handle_answer(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
+    interview, question = _open_question(state, args)
     answer_text = require_nonempty(args["answer"], "answer")
     author = optional_nonempty(args.get("author"), "author")
     now = utc_now()
@@ -236,6 +275,8 @@ def handle_answer(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]
 
 
 HANDLERS = {
+    "interview_list": handle_list,
+    "interview_skip": handle_skip,
     "interview_start": handle_start,
     "interview_get": handle_get,
     "interview_pause": handle_pause,

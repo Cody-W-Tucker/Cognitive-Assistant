@@ -105,6 +105,21 @@ class InterviewCLITest(unittest.TestCase):
         result = self.run_cli("schema", "extra")
         self.assertNotEqual(result.returncode, 0)
 
+    def test_resume_with_declined_question(self) -> None:
+        ref = {"interview_id": self.start(max_questions=2)["id"]}
+        self.ask_answer(ref["interview_id"], "First?", "Exact answer")
+        self.call("interview_ask", {**ref, "question": "Second?"})
+        self.call("interview_pause", ref)
+        pending, = self.call("interview_list", {})["interviews"]
+        self.assertEqual(pending["id"], ref["interview_id"])
+        transcript = self.call("interview_get", {**ref, "transcript": True})["transcript"]
+        self.assertEqual(transcript[0]["answer"]["text"], "Exact answer")
+        self.call("interview_resume", ref)
+        self.call("interview_skip", {"question_id": transcript[1]["id"]})
+        self.call_fail("interview_ask", {**ref, "question": "Third?"}, contains="bound reached")
+        self.call("interview_close", {**ref, "outcome": "completed"})
+        self.assertEqual(self.call("interview_list", {})["interviews"], [])
+
     def test_bounded_lifecycle_and_verbatim_answers(self) -> None:
         interview = self.start(max_questions=2)
         self.assertEqual(interview["status"], "active")
