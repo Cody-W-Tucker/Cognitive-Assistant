@@ -1,5 +1,6 @@
 """Unit tests for mode_radar.py."""
 
+import json
 import unittest
 from unittest.mock import patch
 
@@ -13,10 +14,40 @@ class ModeRadarTests(unittest.TestCase):
         state = mode_radar.build_state({"input": {"text": "fix bug"}, "output": "fixed"})
         self.assertEqual(state, "USER:\nfix bug\n\nASSISTANT:\nfixed")
 
+    def test_build_state_drops_reasoning_and_unwraps_json_strings(self) -> None:
+        output = [
+            {"type": "reasoning", "content": "I will plan"},
+            {"type": "text", "content": "fixed the bug"},
+        ]
+        state = mode_radar.build_state({"input": "fix it", "output": output})
+        self.assertEqual(state, "USER:\nfix it\n\nASSISTANT:\nfixed the bug")
+
+        encoded = json.dumps({"role": "assistant", "content": output})
+        state = mode_radar.build_state({"input": "fix it", "output": encoded})
+        self.assertEqual(state, "USER:\nfix it\n\nASSISTANT:\nfixed the bug")
+
+    def test_build_state_treats_hermes_no_reply_as_empty(self) -> None:
+        self.assertIsNone(
+            mode_radar.build_state({"name": "Hermes turn", "input": "hi", "output": "NO_REPLY"})
+        )
+
+    def test_build_state_keeps_tail_of_long_text(self) -> None:
+        long_output = "plan " * 1500 + "completed the change"
+        state = mode_radar.build_state({"input": "do it", "output": long_output})
+        self.assertIsNotNone(state)
+        self.assertIn("completed the change", state or "")
+        self.assertIn("truncated", state or "")
+
     def test_extract_label_handles_string_and_dict(self) -> None:
         self.assertEqual(mode_radar.extract_label("execution"), "execution")
         self.assertEqual(mode_radar.extract_label({"value": "scaffolding", "confidence": 0.9}), "scaffolding")
         self.assertIsNone(mode_radar.extract_label({}))
+
+    def test_normalize_label_validates_against_modes(self) -> None:
+        self.assertEqual(mode_radar.normalize_label("Execution"), "execution")
+        self.assertEqual(mode_radar.normalize_label({"value": " SUPPORT "}), "support")
+        self.assertIsNone(mode_radar.normalize_label("free text"))
+        self.assertIsNone(mode_radar.normalize_label(None))
 
     def test_build_scores_marks_mismatch_deterministically(self) -> None:
         obs = {"id": "obs-1", "traceId": "tr-1"}
@@ -29,6 +60,37 @@ class ModeRadarTests(unittest.TestCase):
 
         matched = {s["name"]: s for s in mode_radar.build_scores(obs, "execution", "execution")}
         self.assertEqual(matched["mode_mismatch"]["value"], 0)
+        with self.assertRaises(ValueError):
+            mode_radar.build_scores(obs, "free text", "execution")
+
+    def test_fetch_turns_raises_at_cap(self) -> None:
+        capped = {"data": [{"id": str(i)} for i in range(mode_radar.MAX_ITEMS)]}
+        with patch.object(mode_radar, "langfuse_api", return_value=capped):
+            with self.assertRaises(SystemExit):
+                mode_radar.fetch_turns(24)
+
+    def test_fetch_turns_recovers_opencode_generation_output(self) -> None:
+        def fake_api(resource: str, action: str, *args: str) -> dict:
+            name = args[args.index("--name") + 1] if "--name" in args else ""
+            if name == "opencode.turn":
+                return {"data": [{
+                    "id": "obs-1", "traceId": "tr-1", "name": "opencode.turn",
+                    "input": "fix it", "output": "",
+                }]}
+            if name == "opencode.generation":
+                return {"data": [{
+                    "id": "gen-1", "traceId": "tr-1", "startTime": "2026-01-01T00:00:00Z",
+                    "output": "fixed the bug",
+                }]}
+            return {"data": []}
+
+        with patch.object(mode_radar, "langfuse_api", side_effect=fake_api):
+            turns = mode_radar.fetch_turns(24)
+        self.assertEqual(turns[0]["output"], "fixed the bug")
+        self.assertEqual(
+            mode_radar.build_state(turns[0]),
+            "USER:\nfix it\n\nASSISTANT:\nfixed the bug",
+        )
 
     def test_run_dry_run_skips_writes(self) -> None:
         turns = [
@@ -37,11 +99,66 @@ class ModeRadarTests(unittest.TestCase):
         ]
         with (
             patch.object(mode_radar, "fetch_turns", return_value=turns),
-            patch.object(mode_radar, "classify_turn", return_value=("execution", "scaffolding")),
-            patch.object(mode_radar, "write_score") as mock_write,
+            patch.object(mode_radar, "fetch_existing_scores", return_value=set()),
+            patch.object(mode_radar, "classify_turn", return_value=("Execution", "scaffolding")),
+            patch.object(mode_radar, "write_scores") as mock_write,
         ):
             summary = mode_radar.run(24, "http://127.0.0.1:18091", "ca-mode-radar", dry_run=True)
-        self.assertEqual(summary, {"turns": 2, "scored": 1, "mismatches": 1, "skipped": 1})
+        self.assertEqual(
+            summary,
+            {"turns": 2, "scored": 1, "mismatches": 1, "skipped": 1, "failed": 0, "already_scored": 0},
+        )
+        mock_write.assert_not_called()
+
+    def test_run_skips_already_scored_and_writes_batch_once(self) -> None:
+        turns = [
+            {"id": "obs-1", "traceId": "tr-1", "input": "do x", "output": "done x"},
+            {"id": "obs-2", "traceId": "tr-2", "input": "do y", "output": "done y"},
+        ]
+        existing = {mode_radar.score_id("obs-1", name) for name in mode_radar.SCORE_NAMES}
+        with (
+            patch.object(mode_radar, "fetch_turns", return_value=turns),
+            patch.object(mode_radar, "fetch_existing_scores", return_value=existing),
+            patch.object(mode_radar, "classify_turn", return_value=("execution", "execution")),
+            patch.object(mode_radar, "write_scores") as mock_write,
+        ):
+            summary = mode_radar.run(24, "http://127.0.0.1:18091", "ca-mode-radar", dry_run=False)
+        self.assertEqual(summary["already_scored"], 1)
+        self.assertEqual(summary["scored"], 1)
+        mock_write.assert_called_once()
+        self.assertEqual(len(mock_write.call_args.args[0]), 3)
+
+    def test_run_counts_per_turn_failure_and_continues(self) -> None:
+        turns = [
+            {"id": "obs-1", "traceId": "tr-1", "input": "do x", "output": "done x"},
+            {"id": "obs-2", "traceId": "tr-2", "input": "do y", "output": "done y"},
+        ]
+
+        with (
+            patch.object(mode_radar, "fetch_turns", return_value=turns),
+            patch.object(mode_radar, "fetch_existing_scores", return_value=set()),
+            patch.object(
+                mode_radar,
+                "classify_turn",
+                side_effect=[OSError("laya down"), ("execution", "execution")],
+            ),
+            patch.object(mode_radar, "write_scores"),
+        ):
+            summary = mode_radar.run(24, "http://127.0.0.1:18091", "ca-mode-radar", dry_run=False)
+        self.assertEqual(summary["failed"], 1)
+        self.assertEqual(summary["scored"], 1)
+
+    def test_run_skips_invalid_labels(self) -> None:
+        turns = [{"id": "obs-1", "traceId": "tr-1", "input": "do x", "output": "done x"}]
+        with (
+            patch.object(mode_radar, "fetch_turns", return_value=turns),
+            patch.object(mode_radar, "fetch_existing_scores", return_value=set()),
+            patch.object(mode_radar, "classify_turn", return_value=("free text", "execution")),
+            patch.object(mode_radar, "write_scores") as mock_write,
+        ):
+            summary = mode_radar.run(24, "http://127.0.0.1:18091", "ca-mode-radar", dry_run=False)
+        self.assertEqual(summary["skipped"], 1)
+        self.assertEqual(summary["scored"], 0)
         mock_write.assert_not_called()
 
 

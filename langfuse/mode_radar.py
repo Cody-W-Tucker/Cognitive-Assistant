@@ -9,9 +9,15 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 TURN_NAMES = ("Hermes turn", "opencode.turn")
+GENERATION_NAME = "opencode.generation"
+OPENCODE_TURN = "opencode.turn"
+HERMES_TURN = "Hermes turn"
 DEFAULT_CLASSIFIER = "ca-mode-radar"
 DEFAULT_LAYA_URL = "http://127.0.0.1:18091"
 MAX_TEXT_CHARS = 4000
+MAX_ITEMS = 2000
+MODES = frozenset({"execution", "scaffolding", "diagnosis", "support"})
+SCORE_NAMES = ("requested_mode", "delivered_mode", "mode_mismatch")
 
 
 def langfuse_api(resource: str, action: str, *args: str) -> dict[str, Any]:
@@ -32,45 +38,125 @@ def langfuse_api(resource: str, action: str, *args: str) -> dict[str, Any]:
     return envelope["body"]
 
 
+def window_start(hours: int) -> str:
+    return (datetime.now(UTC) - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def list_capped(resource: str, *args: str) -> list[dict[str, Any]]:
+    body = langfuse_api(resource, "list", *args, "--all", "--max-items", str(MAX_ITEMS))
+    data = body.get("data", [])
+    if len(data) >= MAX_ITEMS or (body.get("meta") or {}).get("cursor"):
+        raise SystemExit(f"Too many {resource}; reduce --hours")
+    return data
+
+
 def fetch_turns(hours: int) -> list[dict[str, Any]]:
-    since = (datetime.now(UTC) - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    since = window_start(hours)
     turns: list[dict[str, Any]] = []
     for name in TURN_NAMES:
-        body = langfuse_api(
+        turns.extend(
+            list_capped(
+                "observations",
+                "--name",
+                name,
+                "--from-start-time",
+                since,
+            )
+        )
+    missing = [
+        obs
+        for obs in turns
+        if obs.get("name") == OPENCODE_TURN
+        and obs.get("traceId")
+        and not visible_text(obs.get("output"))
+    ]
+    if missing:
+        generations = list_capped(
             "observations",
-            "list",
             "--name",
-            name,
+            GENERATION_NAME,
             "--from-start-time",
             since,
-            "--all",
-            "--max-items",
-            "2000",
         )
-        turns.extend(body.get("data", []))
+        by_trace: dict[str, str] = {}
+        for row in sorted(generations, key=lambda item: item.get("startTime") or ""):
+            text = visible_text(row.get("output"))
+            trace_id = row.get("traceId")
+            if text and trace_id:
+                by_trace[trace_id] = text
+        for obs in missing:
+            if obs["traceId"] in by_trace:
+                obs["output"] = by_trace[obs["traceId"]]
     return turns
 
 
-def flatten_text(value: Any) -> str:
-    if value is None:
-        return ""
+def fetch_existing_scores(hours: int) -> set[Any]:
+    rows = list_capped(
+        "scores",
+        "--name",
+        ",".join(SCORE_NAMES),
+        "--from-timestamp",
+        window_start(hours),
+    )
+    existing: set[Any] = set()
+    for row in rows:
+        if row.get("id"):
+            existing.add(row["id"])
+        subject = row.get("subject")
+        if isinstance(subject, dict) and subject.get("kind") == "observation" and subject.get("id"):
+            existing.add((subject["id"], row.get("name")))
+    return existing
+
+
+def _is_message(value: Any) -> bool:
+    return isinstance(value, dict) and any(key in value for key in ("role", "type", "content", "text"))
+
+
+def visible_text(value: Any) -> str:
     if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+        except ValueError:
+            return value.strip()
+        if _is_message(parsed):
+            return visible_text(parsed)
+        if isinstance(parsed, list) and (
+            any(_is_message(item) for item in parsed)
+            or all(isinstance(item, str) for item in parsed)
+        ):
+            return visible_text(parsed)
         return value.strip()
     if isinstance(value, list):
-        return "\n".join(part for item in value if (part := flatten_text(item)))
+        return "\n".join(text for text in map(visible_text, value) if text)
     if isinstance(value, dict):
-        for key in ("request", "text", "content", "output", "message"):
-            if key in value and value[key] is not None:
-                text = flatten_text(value[key])
-                if text:
-                    return text
-        return json.dumps(value, ensure_ascii=True, sort_keys=True)
-    return str(value).strip()
+        if value.get("type") == "reasoning":
+            return ""
+        return next(
+            (
+                visible_text(value[key])
+                for key in ("content", "text", "message", "output", "result", "request")
+                if value.get(key)
+            ),
+            "",
+        )
+    return ""
+
+
+def truncate_middle(text: str, limit: int = MAX_TEXT_CHARS) -> str:
+    if len(text) <= limit:
+        return text
+    marker = "\n[... truncated ...]\n"
+    head = limit // 2
+    tail = limit - head - len(marker)
+    return text[:head] + marker + text[-tail:]
 
 
 def build_state(observation: dict[str, Any]) -> str | None:
-    user_text = flatten_text(observation.get("input"))[:MAX_TEXT_CHARS]
-    assistant_text = flatten_text(observation.get("output"))[:MAX_TEXT_CHARS]
+    user_text = truncate_middle(visible_text(observation.get("input")))
+    assistant_text = visible_text(observation.get("output"))
+    if observation.get("name") == HERMES_TURN and assistant_text.strip() == "NO_REPLY":
+        assistant_text = ""
+    assistant_text = truncate_middle(assistant_text)
     if not user_text or not assistant_text:
         return None
     return f"USER:\n{user_text}\n\nASSISTANT:\n{assistant_text}"
@@ -87,6 +173,14 @@ def extract_label(answer: Any) -> str | None:
     return None
 
 
+def normalize_label(answer: Any) -> str | None:
+    label = extract_label(answer)
+    if label is None:
+        return None
+    normalized = label.strip().lower()
+    return normalized if normalized in MODES else None
+
+
 def classify_turn(laya_url: str, classifier: str, state: str) -> tuple[str | None, str | None]:
     payload = json.dumps(
         {"model": "laya", "classifier": classifier, "state": state},
@@ -101,7 +195,7 @@ def classify_turn(laya_url: str, classifier: str, state: str) -> tuple[str | Non
     with urllib.request.urlopen(req, timeout=120) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     answers = data.get("answers", {})
-    return extract_label(answers.get("requested_mode")), extract_label(answers.get("delivered_mode"))
+    return normalize_label(answers.get("requested_mode")), normalize_label(answers.get("delivered_mode"))
 
 
 def score_id(observation_id: str, name: str) -> str:
@@ -109,31 +203,43 @@ def score_id(observation_id: str, name: str) -> str:
     return f"mr-{digest}"
 
 
+def existing_score_names(observation_id: str, existing: set[Any]) -> set[str]:
+    return {
+        name
+        for name in SCORE_NAMES
+        if score_id(observation_id, name) in existing or (observation_id, name) in existing
+    }
+
+
 def build_scores(
     observation: dict[str, Any],
     requested_mode: str,
     delivered_mode: str,
 ) -> list[dict[str, Any]]:
+    requested = normalize_label(requested_mode)
+    delivered = normalize_label(delivered_mode)
+    if requested is None or delivered is None:
+        raise ValueError(f"invalid mode label(s): {requested_mode!r}, {delivered_mode!r}")
     obs_id = observation["id"]
     trace_id = observation.get("traceId")
     base: dict[str, Any] = {"observationId": obs_id}
     if trace_id:
         base["traceId"] = trace_id
-    mismatch = 1 if requested_mode != delivered_mode else 0
+    mismatch = 1 if requested != delivered else 0
     return [
         {
             **base,
             "id": score_id(obs_id, "requested_mode"),
             "name": "requested_mode",
             "dataType": "CATEGORICAL",
-            "value": requested_mode,
+            "value": requested,
         },
         {
             **base,
             "id": score_id(obs_id, "delivered_mode"),
             "name": "delivered_mode",
             "dataType": "CATEGORICAL",
-            "value": delivered_mode,
+            "value": delivered,
         },
         {
             **base,
@@ -145,32 +251,54 @@ def build_scores(
     ]
 
 
-def write_score(score: dict[str, Any]) -> None:
-    langfuse_api("scores", "create", "--body-json", json.dumps(score, ensure_ascii=True))
+def write_scores(scores: list[dict[str, Any]]) -> None:
+    langfuse_api("scores", "create", "--body-json", json.dumps(scores, ensure_ascii=True))
 
 
 def run(hours: int, laya_url: str, classifier: str, dry_run: bool) -> dict[str, int]:
     turns = fetch_turns(hours)
+    existing = fetch_existing_scores(hours)
     scored = 0
     mismatches = 0
     skipped = 0
+    failed = 0
+    already_scored = 0
     for obs in turns:
+        present = existing_score_names(obs.get("id", ""), existing)
+        if len(present) == len(SCORE_NAMES):
+            already_scored += 1
+            continue
         state = build_state(obs)
         if state is None:
             skipped += 1
             continue
-        req_mode, del_mode = classify_turn(laya_url, classifier, state)
-        if not req_mode or not del_mode:
-            skipped += 1
+        try:
+            raw_req, raw_del = classify_turn(laya_url, classifier, state)
+            req_mode, del_mode = normalize_label(raw_req), normalize_label(raw_del)
+            if not req_mode or not del_mode:
+                skipped += 1
+                continue
+            scores = [
+                item
+                for item in build_scores(obs, req_mode, del_mode)
+                if item["name"] not in present
+            ]
+            if not dry_run and scores:
+                write_scores(scores)
+        except (Exception, SystemExit):
+            failed += 1
             continue
-        scores = build_scores(obs, req_mode, del_mode)
         if req_mode != del_mode:
             mismatches += 1
-        if not dry_run:
-            for item in scores:
-                write_score(item)
         scored += 1
-    return {"turns": len(turns), "scored": scored, "mismatches": mismatches, "skipped": skipped}
+    return {
+        "turns": len(turns),
+        "scored": scored,
+        "mismatches": mismatches,
+        "skipped": skipped,
+        "failed": failed,
+        "already_scored": already_scored,
+    }
 
 
 def main(argv: list[str] | None = None) -> None:
