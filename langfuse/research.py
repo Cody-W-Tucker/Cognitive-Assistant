@@ -9,6 +9,7 @@ from typing import Any
 
 import evidence
 import freeze
+import frontier
 import methods
 import opportunities
 import optimize
@@ -82,8 +83,6 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     if args.command == "match":
         return opportunities.match(document)
     if args.command == "frontier":
-        import frontier
-
         return frontier.update(document)
     if args.command == "validate":
         return validate(document, args.application)

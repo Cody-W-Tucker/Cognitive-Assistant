@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from datetime import date
 from typing import Any
 
 
@@ -38,20 +39,22 @@ def validate_entry(entry: Any, label: str) -> None:
             raise ValueError(f"{label} {key} must be a list")
         if not all(isinstance(item, str) and item.strip() for item in value):
             raise ValueError(f"{label} {key} must contain non-empty strings")
+    if date.fromisoformat(entry["date"]).isoformat() != entry["date"]:
+        raise ValueError("use YYYY-MM-DD dates")
+    if not entry["evidence"]:
+        raise ValueError("supply evidence for the question or update")
+    if not isinstance(entry.get("history", []), list):
+        raise ValueError("history must be a list")
     if entry["status"] not in STATUSES:
         raise ValueError(f"{label} status must be one of {', '.join(STATUSES)}")
 
 
 def merge_unique(prior: list[str], new: list[str]) -> list[str]:
-    merged: list[str] = []
-    for item in [*prior, *new]:
-        if item not in merged:
-            merged.append(item)
-    return merged
+    return list(dict.fromkeys(prior + new))
 
 
 def apply_update(current: dict[str, Any], update: dict[str, Any]) -> dict[str, Any]:
-    if update["question"] != current["question"] or update["date"] != current["date"]:
+    if update["question"] != current["question"] or update["date"] < current["date"]:
         raise ValueError(f"question {current['id']!r} conflicts with existing question or date")
     if current["status"] == "resolved" and update["status"] == "open":
         raise ValueError(f"question {current['id']!r} is resolved and cannot reopen")
@@ -59,6 +62,11 @@ def apply_update(current: dict[str, Any], update: dict[str, Any]) -> dict[str, A
     merged.update(copy.deepcopy(update))
     merged["evidence"] = merge_unique(current["evidence"], update["evidence"])
     merged["rejected"] = merge_unique(current["rejected"], update["rejected"])
+    if merged.get("history", []) != current.get("history", []):
+        raise ValueError("updates cannot replace prior history")
+    if merged != current:
+        previous = {key: copy.deepcopy(current[key]) for key in FIELDS}
+        merged.setdefault("history", []).append(previous)
     return merged
 
 

@@ -61,7 +61,7 @@ class FrontierUpdateTest(unittest.TestCase):
     def test_rejects_conflicting_identity(self) -> None:
         for change in (
             {"question": "A different question"},
-            {"date": "2026-12-21"},
+            {"date": "2026-12-19"},
         ):
             with self.subTest(change=change):
                 document = {
@@ -70,6 +70,12 @@ class FrontierUpdateTest(unittest.TestCase):
                 }
                 with self.assertRaises(ValueError):
                     frontier.update(document)
+
+    def test_later_update_keeps_previous_decision(self) -> None:
+        change = QUESTION | {"date": "2026-12-21", "next_action": "repeat on a new sample"}
+        result = frontier.update({"questions": [QUESTION], "updates": [change]})
+        self.assertEqual(result["questions"][0]["history"], [QUESTION])
+        self.assertEqual(frontier.update(result | {"updates": [change]}), result)
 
     def test_rejects_duplicate_and_conflicting_ids(self) -> None:
         duplicate_existing = {
