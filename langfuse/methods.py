@@ -40,7 +40,7 @@ NON_COMPARABLE = {
     "createdat", "updated", "updated_at", "updatedat", "date", "duration", "latency",
     "cost", "tokens", "usage", "outcome", "outcomes", "success", "score", "scores",
     "error", "errors", "status", "result", "results", "label", "labels", "failure",
-    "passed", "verdict", "tags",
+    "passed", "verdict", "tags", "gaps",
 }
 
 
@@ -352,6 +352,10 @@ def discover(sessions: list[dict], sample: int, seed: int, clue: str | None) -> 
     packet_sessions, omitted_total, truncated_total, metadata_total = _pack_selected(
         eligible, ordinary_ids, enriched_ids
     )
+    if clue_text:
+        matches = set(matching_ids)
+        for session in packet_sessions:
+            session["_clue_match"] = session["id"] in matches
     stats = {
         "input_sessions": len(sessions), "sample": sample, "effective": effective, "seed": seed,
         "clue_raw": clue, "clue_text": clue_text, "eligible": len(eligible),
@@ -382,7 +386,7 @@ def _comparison_fields(session: dict[str, Any]) -> dict[str, tuple[str, Any]]:
     fields: dict[str, tuple[str, Any]] = {}
 
     def add(key: str, value: Any) -> None:
-        lowered = key.lower()
+        lowered = key.lower().removeprefix("metadata.")
         if lowered in NON_COMPARABLE or lowered.startswith("_"):
             return
         canonical = _canonical(value)
@@ -479,6 +483,8 @@ def _select_controls(
 def _session_matches_clue(session: dict[str, Any], clue: str | None) -> bool:
     if clue is None:
         return False
+    if isinstance(session.get("_clue_match"), bool):
+        return session["_clue_match"]
     needle, turns = clue.casefold(), session.get("turns")
     if not isinstance(turns, list):
         return False
@@ -659,7 +665,7 @@ def contrast(packet: dict, candidate: str) -> dict:
             "schema": CONTRAST_SCHEMA, "method": "contrast",
             "comparability": "Exact equality of structural session metadata fields present on the candidate; volatile and outcome fields are ignored.",
             "matched_fields": sorted(_comparison_fields(candidate_session)),
-            "controls_rule": "Positive controls come from the enriched group when available (otherwise the candidate's group); negative controls come from ordinary sessions without the literal clue. Candidate is excluded. Ranked by matched fields, turn-count delta, time gap, then id.",
+            "controls_rule": "Positive and negative denote sampling groups, never outcome labels or causal controls. With a clue compare enriched cases and ordinary nonmatches; otherwise compare peers. Exclude the candidate. Rank by matched fields, turn-count delta, time gap, then id.",
             "counterfactual_rule": "One literal comparison prompt per selected control; no semantic rewriting or judgment.",
             "bounds": {
                 "max_controls": MAX_CONTROLS, "max_prompt_field_chars": MAX_PROMPT_FIELD_CHARS,

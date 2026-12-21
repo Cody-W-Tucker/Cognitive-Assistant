@@ -3,13 +3,20 @@ import json
 import unittest
 from collections import Counter
 
-try:
-    from . import methods
-except ImportError:
-    import methods
+import methods
 
 
 class MethodsTestCase(unittest.TestCase):
+    def test_clipped_match_is_not_a_negative_control(self) -> None:
+        cases = [
+            {"id": sid, "turns": [{"trace_id": sid, "time": "2026-01-01T00:00:00Z",
+                                   "input": text, "output": "ok"}]}
+            for sid, text in [("a", "needle"), ("b", "x" * 3000 + "needle"), ("c", "other")]
+        ]
+        packet = methods.discover(cases, 3, 42, "needle")
+        result = methods.contrast(packet, "a")
+        self.assertEqual([c["id"] for c in result["negative_controls"]], ["c"])
+
     def turn(
         self,
         trace_id: str,

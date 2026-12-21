@@ -286,6 +286,7 @@ def sessions(start: datetime, end: datetime) -> list[dict[str, Any]]:
         for turn in turns:
             versions.update(turn["versions"])
         result.append({"id": session_id, "turns": turns, "versions": versions,
+                       "harnesses": sorted({turn["harness"] for turn in turns}),
                        "gaps": session_gaps.get(session_id, [])})
     result.sort(key=lambda session: (moment(session["turns"][0]["time"]), session["id"]))
     return result
