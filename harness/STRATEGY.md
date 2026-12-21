@@ -17,10 +17,12 @@ exported as `lib.harness.experiment` and `lib.harness.langfuse`;
 `otel.nix` is the NixOS `lib.harness.otel` module (see Nix Packaging in the
 manual); `lib.mkContext` exposes `context.nix`.
 `experiment` takes the prompts repository path for experiment records and
-installs the `experiment` command. It counts patterns in Langfuse and records
-before-and-after changes. The [experiment](../.agents/skills/experiment/SKILL.md),
-[research](../.agents/skills/research/SKILL.md) and
-[boundary](../.agents/skills/boundary/SKILL.md) skills belong to the
+installs the `experiment` and `ca-research` commands. It counts patterns in
+Langfuse and records before-and-after changes. The
+[experiment](../.agents/skills/experiment/SKILL.md),
+[research](../.agents/skills/research/SKILL.md),
+[boundary](../.agents/skills/boundary/SKILL.md) and
+[capability](../.agents/skills/capability/SKILL.md) skills belong to the
 checkout so agents use the methods from the branch they are working on.
 
 `langfuse.nix` takes the packaged Claude Code Langfuse plugin and enables

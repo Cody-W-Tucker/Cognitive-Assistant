@@ -46,6 +46,8 @@ spec, reviews shipped skills, and gates process stages. Run
 | Persona stage gates | `persona/core/doctor.py` |
 | Finding what becomes possible by connecting people, tools or workflows | `.agents/skills/boundary/` |
 | Investigating whether an agent capability helps | `.agents/skills/research/` |
+| Finding an ability one intervention away | `.agents/skills/capability/` |
+| Preparing deterministic research evidence | `langfuse/research.py` (`ca-research`) |
 | Testing a fix for something you noticed | `.agents/skills/experiment/`, `langfuse/experiment.py` |
 | Publishing prompts, and the trace plugins | `langfuse/` |
 
@@ -53,9 +55,9 @@ spec, reviews shipped skills, and gates process stages. Run
 
 The root flake exposes Cognitive-Assistant's own outputs plus the narrow
 integration packages from `dev-templates`. See
-[Nix Packaging](docs/src/nix-packaging.md) for `ca`, `ca-workflow`, the
-Langfuse packages, `turn-check`, `langfuse`, `project`, and `lib.mkArtifacts`
-and `lib.mkContext` used by prompts repositories.
+[Nix Packaging](docs/src/nix-packaging.md) for `ca`, `ca-workflow`,
+`ca-research`, the Langfuse packages, `turn-check`, `langfuse`, `project`,
+and `lib.mkArtifacts` and `lib.mkContext` used by prompts repositories.
 
 Take the playbook directly from `dev-templates`; this repository uses it as a
 locked input for its own checks and does not re-export its templates, skills

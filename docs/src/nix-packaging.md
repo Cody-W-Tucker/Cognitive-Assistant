@@ -3,14 +3,18 @@
 The root flake exposes Cognitive-Assistant's own outputs:
 
 - `lib.harness.experiment` takes a records directory and returns a Home Manager
-  module for the `experiment` command. The checkout supplies the `boundary`,
-  `experiment` and `research` skills in `.agents/skills/`. Ask `boundary`
+  module for the `experiment` and `ca-research` commands. The checkout
+  supplies the `boundary`, `capability`, `experiment` and `research` skills
+  in `.agents/skills/`. Ask `boundary`
   to find what becomes possible by changing a relationship across a limit;
   it is stateless and neither `research` nor `experiment` gates a small try.
-  Ask `research` to discover recurring friction, investigate a claim, compare
-  agents with and without a capability, or iteratively optimize a prompt or
-  skill over many candidates on a replay dataset. It uses Langfuse for
-  evidence and hands live before/after changes to `experiment`.
+  Ask `capability` to find an ability one intervention away from demonstrated
+  parts. Ask `research` to discover recurring friction, investigate a claim,
+  compare agents with and without a capability, or iteratively optimize a
+  prompt or skill over many candidates on a replay dataset. These skills use
+  empirical methods and numbered, independently executable interventions.
+  They use Langfuse for evidence and hand live before/after changes to
+  `experiment`.
   `lib.harness.langfuse` takes
   the Claude plugin package and wires observation into Claude Code, OpenCode
   and Pi. Import only the integrations your configuration supports.
@@ -90,12 +94,13 @@ The root flake exposes Cognitive-Assistant's own outputs:
   The upstream bundle patch uses exact, single matches and fails if the pinned
   bundle changes instead of silently patching the wrong code.
 - `packages.experiment`: counts a conversation pattern in Langfuse, and records and measures a change before and after. Records go to `experiments/` in the prompts repository (`$CA_REPO`).
+- `packages.ca-research`: prepares deterministic Langfuse evidence and checks decisions, with no model calls. It reads and writes JSON only. `discover` samples sessions (default `--window 7d --sample 10 --seed 42`, `--population requests` unless `--population all`); `contrast` compares one candidate with a packet; `match` joins needs to demonstrated capabilities; `frontier` merges dated question updates; `alternatives` returns unranked intervention probes; `validate --application boundary|capability` checks option structure and leaves review pending. `freeze` previews a replay manifest (`name`, `baseline`, disjoint `search` and `held_out` case families) and `--publish` creates or verifies the Langfuse dataset, completing only hash-verified missing items and refusing extra or differing items. `inputs --sha256 HASH [--split search|held_out]` emits one split's inputs only. `evaluate` decides paired promotion within budget and gates, seals held-out scoring to base and the search winner, and can return `awaiting_confirmation`, `confirmed`, `discarded` or `stopped`. Methods stay stateless; packets, datasets, records and private study data stay in Langfuse or downstream.
 - `packages.memory-observe`: records deterministic scores on Deja and Hindsight tool observations (`memory_source`, `memory_overhead`, `memory_retrieved`). Run `memory-observe [--hours 1..168] [--apply]`; the default 24-hour dry run submits nothing, and `--apply` writes only missing scores. Unknown outcomes and `deja blame` calls on `/tmp/` paths get no `memory_retrieved` score. It requires unarchived, unambiguous Langfuse score configs of those names and types, with `memory_source` categories `deja` and `hindsight`; it exits without scoring when they are missing or incompatible.
 - `packages.after-merge`: runs `langfuse-push` from the merged checkout; `project finish` from the playbook input runs it when the flake exposes it.
 - `lib.mkArtifacts`: takes the root of a prompts repository and returns its SOUL
   and skills.
 - `lib.mkContext`: takes the root of a prompts repository and returns the text each coding agent client receives. It reads the `harness/` context layout, with the legacy root layout as fallback; see [Workspaces](persona/workspaces.md).
-- `checks`: repository checks, including `langfuse`, which verifies artifact discovery, the production push guards, prompt-version attribution, Hermes skill attribution, experiment pattern counting with its record lifecycle, and memory observation scoring, `otel`, which validates the generated collector configuration with `otelcol-contrib validate`, plus `docs` and `lint`.
+- `checks`: repository checks, including `langfuse`, which verifies artifact discovery, the production push guards, prompt-version attribution, Hermes skill attribution, experiment pattern counting with its record lifecycle, the `ca-research` module tests, and memory observation scoring, `otel`, which validates the generated collector configuration with `otelcol-contrib validate`, plus `docs` and `lint`.
 - `devShells.default`: development tools, with the playbook tools from the locked `playbook` input.
 
 The `playbook` input is `github:Cody-W-Tucker/dev-templates`. It supplies the

@@ -10,13 +10,17 @@ Persona skills live in two places with different jobs:
   A specialist bot keeps its own skills under
   `bots/<name>/skills/<slug>/SKILL.md`; see [Workspaces](workspaces.md).
 
-The `research`, `experiment` and `boundary` skills live alongside
-`persona-interview` in this repository's `.agents/skills/`. `boundary` is
-their stateless partner: it looks for a missed connection across a limit,
-inside successful work as well as in stalled handoffs, and reports the
-current limit, other side, mismatch, bridge, unlock and evidence.
-It cites evidence IDs, leaves traces in Langfuse, and keeps
-implementations downstream. For the command and tracing modules,
+The `research`, `experiment`, `boundary` and `capability` skills live
+alongside `persona-interview` in this repository's `.agents/skills/`.
+`boundary` is their stateless partner: it looks for a missed connection
+across a limit, inside successful work as well as in stalled handoffs.
+`capability` finds an ability one intervention away from demonstrated parts.
+`research`, `boundary` and `capability` follow a shared empirical protocol
+using `ca-research` and return numbered, independently executable
+interventions, reporting limit, mechanism, action, unlock, evidence,
+verification and uncertainty for each. They cite trace IDs, leave traces
+in Langfuse, and keep implementations and private records downstream.
+For the command and tracing modules,
 see [Harness integration](../../../harness/STRATEGY.md).
 
 Each shipped skill in the prompts repository's `skills/` requires `name` and a `description`

@@ -7,6 +7,7 @@ records:
 {
   config.home = {
     packages = [
+      inputs.cognitive-assistant.packages.${pkgs.stdenv.hostPlatform.system}.ca-research
       (pkgs.writeShellApplication {
         name = "experiment";
         text = ''

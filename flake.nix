@@ -114,7 +114,12 @@
           experiment = pkgs.writeShellApplication {
             name = "experiment";
             runtimeInputs = [ pkgs.python314 ];
-            text = ''exec python -P ${./langfuse/experiment.py} "$@"'';
+            text = ''PYTHONPATH=${./langfuse} exec python -P -m experiment "$@"'';
+          };
+          ca-research = pkgs.writeShellApplication {
+            name = "ca-research";
+            runtimeInputs = [ pkgs.python314 ];
+            text = ''PYTHONPATH=${./langfuse} exec python -P -m research "$@"'';
           };
           after-merge = pkgs.writeShellApplication {
             name = "after-merge";
@@ -165,6 +170,7 @@
                 chmod -R u+w source
                 bash ${./langfuse/check.sh} source
                 python source/langfuse/check-experiment.py source/langfuse/experiment.py
+                python -m unittest discover -s source/langfuse
                 python source/langfuse/check-memory.py source/langfuse/memory.py
                 python source/langfuse/check-hermes.py
                 node source/langfuse/check-versions.mjs source/langfuse/versions.mjs
@@ -233,6 +239,7 @@
           default = pkgs.mkShell {
             packages = [
               pkgs.python314
+              self.packages.${pkgs.stdenv.hostPlatform.system}.ca-research
             ]
             ++ nixpkgs.lib.optionals (tools != { }) [
               tools.langfuse
