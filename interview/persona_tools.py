@@ -5,15 +5,11 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import io
-import sys
 import uuid
 from pathlib import Path
 from typing import Any, Callable
 
-_REPO_ROOT = Path(__file__).resolve().parents[1]
-_PERSONA_ROOT = _REPO_ROOT / "persona"
-if str(_PERSONA_ROOT) not in sys.path:
-    sys.path.insert(0, str(_PERSONA_ROOT))
+from interview import persona_path  # noqa: F401
 
 from core import (  # noqa: E402
     adjustment_review,
@@ -35,7 +31,6 @@ from core.predictions import MAIN_AGENT  # noqa: E402
 from interview import persona_schema, persona_workers  # noqa: E402
 
 PROFILES = list_profiles()
-QUESTION_BUDGET = 3
 _BLIND_STATE_FIELDS = (
     "run", "cases", "held_out", "replay_passed", "judged",
     "soul_matched", "control_matched", "passed",
@@ -161,7 +156,6 @@ def _state(args: dict[str, Any]) -> dict[str, Any]:
             "pending_entries": [f"{first}-{last}" for first, last in uncovered],
         },
         "profiles": profiles,
-        "question_budget": QUESTION_BUDGET,
         "override": _latest_override(profile),
         "finish": _finish_summary({}, validation=validation)["finish"],
     }
@@ -216,9 +210,14 @@ def _evidence(args: dict[str, Any]) -> dict[str, Any]:
         if profile is not None:
             rows = [row for row in rows if row.get("profile") in (None, profile)]
         if args.get("unlinked"):
+            situation_rows = situations.current_records()
+            if profile is not None:
+                situation_rows = [
+                    row for row in situation_rows if row.get("profile") in (None, profile)
+                ]
             linked = {
                 identifier
-                for row in situations.current_records()
+                for row in situation_rows
                 for direction in situations.DIRECTIONS
                 for identifier in row["compass"][direction]["evidence"]
             }
@@ -562,47 +561,56 @@ def _acceptance_target() -> dict[str, Any]:
 
 
 def _accepted(validation: dict[str, Any]) -> dict[str, Any] | None:
-    row = _latest_override()
-    if (
-        row and row.get("decision") == "accept" and row.get("profile") is None
-        and row.get("scope") in ("validation", "build") and row.get("validation") == validation
-        and row.get("target") == _acceptance_target()
-    ):
-        return row
+    target = _acceptance_target()
+    for row in reversed(_overrides()):
+        if (
+            row.get("decision") == "accept"
+            and row.get("profile") is None
+            and row.get("scope") in ("validation", "build")
+            and row.get("validation") == validation
+            and row.get("target") == target
+        ):
+            return row
     return None
 
 
 def _override(args: dict[str, Any]) -> dict[str, Any]:
+    if "profile" in args:
+        raise ValueError("profile is not accepted; overrides apply to the whole acceptance")
     reason = _required(args, "reason")
     author = args.get("author") if args.get("author") is not None else args.get("human")
     if not isinstance(author, str) or not author.strip():
         raise ValueError("author or human must be a non-empty string naming the person")
     if author.strip().casefold() == MAIN_AGENT.casefold():
         raise ValueError("override records the person's explicit decision; name the person as author")
-    profile = _profile(args)
     scope = args.get("scope", "validation")
-    if not isinstance(scope, str) or not scope.strip():
-        raise ValueError("scope must be a non-empty string")
+    if scope not in ("validation", "build"):
+        raise ValueError("scope must be validation or build")
     decision = args.get("decision", "accept")
     if not isinstance(decision, str) or not decision.strip():
         raise ValueError("decision must be a non-empty string")
     note = args.get("note")
     if note is not None and (not isinstance(note, str) or not note.strip()):
         raise ValueError("note must be a non-empty string when provided")
+    draft = paths.ca_home() / "interview" / "drafts" / "SOUL.md"
+    if scope == "validation" and not draft.is_file():
+        raise ValueError("scope validation requires an existing private draft")
+    if scope == "build" and not paths.BOOTSTRAP_SOUL_PATH.is_file():
+        raise ValueError(f"scope build requires a built SOUL: {paths.BOOTSTRAP_SOUL_PATH}")
     validation = _validation_snapshot()
     row = {
         "id": str(uuid.uuid4()),
         "created_at": paths.utc_now(),
         "reason": reason.strip(),
         "author": author.strip(),
-        "profile": profile,
-        "scope": scope.strip(),
+        "scope": scope,
         "decision": decision.strip(),
         "target": _acceptance_target(),
         **({"note": note.strip()} if note is not None else {}),
         "validation": validation,
     }
-    paths.append_jsonl(_override_path(), [row])
+    with paths.ledger_lock(_override_path()):
+        paths.append_jsonl(_override_path(), [row])
     return {"override": row, "validation": validation}
 
 
@@ -651,7 +659,6 @@ def _finish_summary(
         "override": override["id"] if override is not None else None,
         "artifacts": artifacts,
         "notes_entries": len(interview.entry_ranges(notes[1])) if notes else 0,
-        "question_budget": QUESTION_BUDGET,
     }
     return {
         "finish": summary,

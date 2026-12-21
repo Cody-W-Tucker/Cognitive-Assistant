@@ -7,14 +7,9 @@ Field names and enum values follow the core CLI templates and validators in
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
 from typing import Any
 
-_REPO_ROOT = Path(__file__).resolve().parents[1]
-_PERSONA_ROOT = _REPO_ROOT / "persona"
-if str(_PERSONA_ROOT) not in sys.path:
-    sys.path.insert(0, str(_PERSONA_ROOT))
+from interview import persona_path  # noqa: F401
 
 from core import adjustments, blind, evidence, predictions, situations, viability  # noqa: E402
 from core.config import list_profiles  # noqa: E402
@@ -27,6 +22,7 @@ PROFILES = list_profiles()
 _NONEMPTY_PATTERN = r"^[^\n\r]+$"
 _SKILL_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
 _QUESTION_PATTERN = r"^[\s\S]*\?\s*$"
+_RUN_ID_PATTERN = r"^[A-Za-z0-9_-]+$"
 
 _BLIND_ACTIONS = {
     "answer": "Record the person's verbatim answers for held-out case IDs after both predictions exist.",
@@ -693,7 +689,10 @@ def tools() -> dict[str, dict[str, Any]]:
                     "description": "Synthesize a profile prompt from a compile run's finished candidates.",
                     "properties": {
                         "profile": _profile(description="Registered profile."),
-                        "run_id": _text("Optional compile run id; defaults to the active run."),
+                        "run_id": _text(
+                            "Optional compile run id; defaults to the active run.",
+                            pattern=_RUN_ID_PATTERN,
+                        ),
                     },
                     "required": ["profile"],
                 },
@@ -815,13 +814,13 @@ def tools() -> dict[str, dict[str, Any]]:
         ),
         "persona_override": _tool(
             "Record the person's explicit override decision with its reason in a separate ledger; "
-            "the validation verdict is preserved unchanged. Scope validation accepts a private draft "
-            "only; scope build accepts the exact built SOUL and skills.",
+            "the validation verdict is preserved unchanged. Scope validation requires an existing "
+            "private draft and accepts it only; scope build requires a built SOUL and accepts the "
+            "exact built SOUL and skills. Overrides apply to the whole acceptance, not one profile.",
             {
                 "reason": _text("The person's reason for the override."),
                 "author": _text("Name or author id of the person making the decision."),
                 "human": _text("Alias for author when author is omitted."),
-                "profile": _profile(description="Optional registered profile the override concerns."),
                 "scope": {
                     "type": "string",
                     "enum": ["validation", "build"],
@@ -835,9 +834,9 @@ def tools() -> dict[str, dict[str, Any]]:
             anyOf=[{"required": ["author"]}, {"required": ["human"]}],
         ),
         "persona_finish": _tool(
-            "Return a read-only finish summary within the bounded question budget: outcome, validation "
-            "status, override, artifacts, notes entries and remaining gaps. It writes no separate finish "
-            "ledger and never writes the live prompts repository.",
+            "Return a read-only finish summary: outcome, validation status, override, artifacts, "
+            "notes entries and remaining gaps. It writes no separate finish ledger and never writes "
+            "the live prompts repository.",
             {
                 "reason": _text("Optional reason for finishing."),
                 "outcome": {
