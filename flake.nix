@@ -85,10 +85,7 @@
             runtimeInputs =
               [ pkgs.python314 ]
               ++ pkgs.lib.optional (playbookPackages pkgs != { }) (playbookPackages pkgs).langfuse;
-            text = ''
-              export PYTHONPATH=${self}/interview
-              exec python -P ${self}/interview/cli.py "$@"
-            '';
+            text = ''exec python -P ${self}/interview/cli.py "$@"'';
           };
           interview-opencode =
             let
@@ -247,6 +244,7 @@
             packages = [
               pkgs.python314
               self.packages.${pkgs.stdenv.hostPlatform.system}.ca-research
+              self.packages.${pkgs.stdenv.hostPlatform.system}.interview
             ]
             ++ nixpkgs.lib.optionals (tools != { }) [
               tools.langfuse
