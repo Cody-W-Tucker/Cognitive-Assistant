@@ -1,17 +1,14 @@
 # Brand interview brief
 
-Produce `BRAND.md` in the website project for the next writer or designer.
-Read the homepage, existing visual system and audience research if available.
-Look for discrepancies between stated values and what the site actually
-prioritizes. Ask about a real choice, such as whether to lead with customer
-outcomes or a founder's point of view. Ask what would reverse the choice.
+Destination: `BRAND.md` in the website project, for the next writer or
+designer. Read the homepage, the existing visual system and any audience
+research. Look for places where stated values and what the site actually
+prioritizes disagree; each is a candidate situation.
 
-Describe audience, promise, voice, visual priorities and exclusions using
-concrete examples and a before/after rewrite. Mark assumptions. Keep private
-customer information out of the guide.
-
-Reserve one unseen pair of headline alternatives. Before revealing the
-person's preference, ask independent reviewers with and without the guide to
-choose for the same audience. Compare choices and reasons with the person's
-answer. A single example is a useful check, not proof of general performance.
-If no preference was collected within budget, leave this check pending.
+Run one case per real choice, such as whether to lead with customer outcomes
+or a founder's point of view. Hypotheticals vary one fact: a different
+audience, a launch page instead of the homepage, a headline that is true but
+boastful. When a lesson holds, write it into the guide as a rule with a
+before/after example. Cover audience, promise, voice, visual priorities and
+exclusions as the cases reach them, and mark sections no case has tested.
+Keep private customer information out of the guide.
