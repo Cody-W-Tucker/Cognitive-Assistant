@@ -51,42 +51,49 @@ tool output, queue details and worker reasoning out of the conversation.
    This is labeled as your judgment, never the person's. Do not raise these
    cases with the person.
 
-## Interview about what matters
+## Run the loop on what matters
 
-Bring at most one or two high-value cases per session, strongest first.
-Start or resume the interview record with `interview_start` before your first
-question, record each question with `interview_ask` and save each answer with
-`interview_answer` as soon as it arrives.
-Reconstruct the decision as the shared guidance describes: the goal, what
-they understood then, the exchange, and what happened later, including other
-sessions. Then say what you think the case reveals and ask the one question
-whose answer would change what happens next. For example: "Were the builds
-slow for another reason, or did you not yet know the cache was what made them
-fast? If the second, I'd want agents to explain the trade-off before deleting
-something you ask them to delete." Never ask them to restate the
-exchange, pick a field value, answer yes or no or approve a draft.
+Bring at most one or two high-value cases per session, strongest first, and
+run each through the shared interview loop with subject `alignment` and
+source `langfuse:observation/<id>`. Reconstruct the decision as the shared
+guidance describes, say briefly what you think the case reveals, and ask the
+one open question that would change the lesson. For example: "Were the builds
+slow for another reason, or did you not yet know the cache was what made
+them fast?"
 
-Turn their account into the record yourself: `served_request`,
-`dataset_candidate`, a reusable `comment` on what should have happened,
-`attribution` from the worker adjusted by what they said, and `learning`.
-Record with `reviewer: "person"` and `confirmed: true`, then say in a
-sentence what you recorded. A person record replaces your earlier agent
-record for the same turn. The operation is idempotent, completes the queue
-item and never promotes a dataset item. If they can't recall the situation,
-skip it.
+Write the lesson as the rule an agent should have followed. Hypotheticals test
+that rule on situations likely to recur: where it applies, where the person
+would want the agent to just act, and where they would bend it. Keep going
+until the case holds or the budget runs out.
+
+Then record the result with `alignment_record_correction`, `case_id`,
+`reviewer: "person"` and `confirmed: true`. The lesson and whether it holds
+come from the case. Supply:
+
+- `corrected_output`: what the agent should have replied, written so another
+  system can use it as the expected output for that turn. Keep it to the reply,
+  not commentary about it.
+- `served_request`, `dataset_candidate`, a short reusable `comment`, the
+  worker's `attribution` adjusted by what the person said, and `learning`.
+
+If the case closed on budget, record it only if the person decides to keep
+the unfinished lesson, with `accepted_without_holding: true`. The operation is
+idempotent, replaces your earlier agent record for the same turn, completes
+the queue item and never promotes a dataset item. Say in a sentence what you
+recorded and whether it holds. If they can't recall the situation, skip it.
 
 ## Carry the learning forward
 
-The annotation is the entry point; the lesson is the output. Name what
+The correction is the entry point; the lesson is the output. Name what
 changes:
 
 - **Person learning:** explain the concept in two or three sentences,
-  grounded in their own system, and note it for future context.
-- **Routing gap:** propose the specific rule, skill or context change.
+  grounded in their own system, and save it to the harness's memory.
+- **Routing gap:** propose the specific rule, skill or context change, on a
+  branch of the repository that owns it.
 - **Working preference:** record it as persona evidence when the persona
-  consumer is enabled, otherwise with `defer_add` naming the persona as its
-  destination.
+  consumer is enabled; otherwise name it in your closing message as persona
+  material.
 
-Use `defer_add` for anything that needs a later decision, with its
-destination. Keep project facts out of personal preferences. Report how
-many cases you judged yourself and how many remain.
+Keep project facts out of personal preferences. Report how many cases you
+judged yourself and how many remain.
