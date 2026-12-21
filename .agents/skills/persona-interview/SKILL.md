@@ -21,7 +21,9 @@ output and worker work out of the person-facing conversation.
 1. Check existing state with `persona_state` and read the relevant questionnaires
    with `persona_seeds`; resume matching work instead of repeating questions.
    Never edit interview notes by hand.
-2. Ask one concrete question at a time and save each answer verbatim with its
+2. Reconstruct historical decisions as in the shared interview guidance.
+   Distinguish a preference expressed today from a remembered decision.
+   Ask one concrete question at a time and save each answer verbatim with its
    tentative reading through `persona_answer` (or `persona_followup`). Record
    evidence with `persona_evidence` and situations, predictions and viability
    with `persona_situation`, `persona_prediction` and `persona_viability`.

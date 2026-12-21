@@ -38,7 +38,9 @@ conversation.
 ## Interview and record
 
 Ask one concrete question at a time and default to at most three questions,
-including follow-ups. Show the situation and ask what they meant, what should
+including follow-ups. Reconstruct the decision using the shared interview
+guidance, including the turns before the candidate. A present-day preference
+alone cannot close a historical queue item. Ask what they meant, what should
 have happened, and whether an apparent pushback was mistaken or later reversed.
 Use the shared `interview_*` operations to start or resume the interview,
 record answers verbatim separately from readings, defer unresolved items and

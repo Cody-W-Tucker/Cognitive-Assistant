@@ -33,6 +33,30 @@ Choose operations according to the evidence, not a fixed sequence.
   unresolved questions with the decision they would affect. Do not extend the
   interview to exhaust a queue, finish a test or resolve every uncertainty.
 
+## Reconstruct a past decision before asking about it
+
+For any historical example, read back to the original goal and forward to
+the outcome, including relevant later sessions when available. Give the person
+enough context to recognize the decision without reopening the source:
+
+- Anchor it in time and project. What were they trying to accomplish?
+- Describe what existed, what they knew then and the choice that mattered.
+  Explain unfamiliar terms by the job they did.
+- Recall the key exchange in their own words and what was actually done.
+- Separate what happened later, including reversals, from what was known
+  at the time. Flag missing evidence and tentative interpretations.
+
+For example: "In October you were building a readiness ladder to decide which
+jobs the system could take on. Configuration showed what was installed, but
+logs could show what had actually run. You asked to preserve that distinction.
+The agent documented it and left live monitoring for later. What did you
+need the first version to demonstrate?"
+
+If recollection fails, look for a missing detail rather than repeating the
+question. Accept a skip. Within budget, you can ask what they would want
+today in a clearly labeled hypothetical. Record that as present judgment,
+never as evidence of past intent or a verdict on the original interaction.
+
 ## Deliver and evaluate independently
 
 Write the agreed artifact or review, link it to its evidence and show the
