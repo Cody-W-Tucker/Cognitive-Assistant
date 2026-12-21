@@ -6,6 +6,22 @@ from pathlib import Path
 
 
 class DecisionContract(unittest.TestCase):
+    def test_worker_only_receives_search_inputs(self) -> None:
+        manifest = {"name": "fixture", "baseline": "original", "cases": [
+            {"id": split, "family": split, "split": split, "input": {"task": split},
+             "expected": {"private": True}, "annotation": "reviewer only"}
+            for split in ("search", "held_out")
+        ]}
+        cli = [sys.executable, "-m", "research"]
+        cwd = Path(__file__).parent
+        frozen = subprocess.check_output([*cli, "freeze"], cwd=cwd, input=json.dumps(manifest), text=True)
+        digest = json.loads(frozen)["packet_sha256"]
+        worker = subprocess.check_output([*cli, "inputs", "--sha256", digest], cwd=cwd, input=frozen, text=True)
+        self.assertEqual(json.loads(worker), {
+            "split": "search", "packet_sha256": digest,
+            "cases": [{"id": "search", "input": {"task": "search"}}],
+        })
+
     def validate(self, document: dict) -> subprocess.CompletedProcess:
         return subprocess.run(
             [sys.executable, "-m", "research", "validate", "--application", "boundary"],

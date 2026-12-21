@@ -44,9 +44,14 @@ signal is missing, name the gap and how to resolve it.
   stopping point before outcomes. Pipe the manifest to
   `ca-research freeze`; inspect the preview and only add `--publish` for
   approved downstream data. Keep cases and judgments out of this library.
-  After outcomes, pipe paired replay scores JSON to
-  `ca-research evaluate`. Never tune on held-out cases or rerun them to seek
-  confirmation.
+  The independent evaluator retains the freeze output. Give workers only
+  inputs from `ca-research inputs --sha256 HASH` on that output, using
+  `packet_sha256` recorded at freeze time. Pipe independently scored replay
+  JSON to `ca-research evaluate` (see `--help` for the record). Match task
+  IDs against the frozen splits. Only at `awaiting_confirmation` release
+  `--split held_out` inputs to fresh baseline and winner sessions. Record
+  that use downstream; the stateless CLI cannot detect repeated studies.
+  Never tune on held-out cases or rerun them to seek confirmation.
 
 ## Routes
 

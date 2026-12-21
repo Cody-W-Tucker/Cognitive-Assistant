@@ -79,6 +79,14 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         return validate(document, args.application)
     if args.command == "freeze":
         return freeze.freeze(document, publish=args.publish)
+    if args.command == "inputs":
+        packet = freeze.verify_packet(document.get("packet"), args.sha256)
+        return {
+            "packet_sha256": args.sha256,
+            "split": args.split,
+            "cases": [{"id": item["id"], "input": item["input"]}
+                      for item in packet["cases"] if item["split"] == args.split],
+        }
     return optimize.evaluate(document)
 
 
@@ -94,13 +102,20 @@ def main() -> None:
     scan.add_argument("--clue", help="separate enrichment term")
     commands.add_parser("contrast", help="compare a session against packet on stdin").add_argument("--candidate", required=True)
     commands.add_parser("validate", help="check options on stdin").add_argument("--application", choices=APPLICATIONS, required=True)
-    commands.add_parser("freeze", help="preview replay manifest on stdin").add_argument("--publish", action="store_true")
+    manifest = commands.add_parser("freeze", help="preview replay manifest on stdin",
+                                   description="JSON: name, baseline and cases. Each case needs a unique id, family, "
+                                   "split (search or held_out), input and expected objects. Supply both splits "
+                                   "with disjoint families. Output contains private answers; keep with evaluator.")
+    manifest.add_argument("--publish", action="store_true", help="create or verify an approved Langfuse dataset")
+    inputs = commands.add_parser("inputs", help="verify freeze output and emit only one split's replay inputs")
+    inputs.add_argument("--sha256", required=True, help="packet_sha256 from the trusted freeze record")
+    inputs.add_argument("--split", choices=freeze.SPLITS, default="search")
     commands.add_parser("evaluate", help="evaluate paired replay scores on stdin",
                         description=optimize.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args = parser.parse_args()
     try:
         print(json.dumps(run(args), allow_nan=False, ensure_ascii=False))
-    except (ValueError, RuntimeError, OSError, KeyError, TypeError) as error:
+    except (freeze.Failure, ValueError, RuntimeError, OSError, KeyError, TypeError, OverflowError) as error:
         parser.error(str(error))
 
 
