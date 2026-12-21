@@ -986,10 +986,6 @@ def _plan_correction(
     existing: list[dict[str, Any]],
     request: dict[str, Any],
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
-    metadata = request.get("metadata") if isinstance(request.get("metadata"), dict) else {}
-    reviewer = request.get("reviewer")
-    if reviewer not in REVIEWER_VALUES:
-        reviewer = "agent" if metadata.get("provenance") == AGENT_PROVENANCE else "person"
     rows = [score for score in existing if score.get("dataType") == CORRECTION_DATA_TYPE]
     person_ours = [
         score for score in rows if score.get("source") == "API" and _is_ours(score)
@@ -1000,15 +996,6 @@ def _plan_correction(
     ours_ids = {id(score) for score in person_ours + agent_ours}
     external = [score for score in rows if id(score) not in ours_ids]
     desired_id = _annotation_score_id(observation_id, CORRECTION_SCORE)
-    if reviewer == "agent":
-        if person_ours:
-            raise ValueError("existing person-confirmed correction; refusing agent overwrite")
-        if external:
-            raise ValueError("existing human/UI correction; refusing agent overwrite")
-        if len(agent_ours) > 1:
-            raise ValueError("conflicting corrections for observation; review before writing")
-        current = agent_ours[0] if agent_ours else None
-        return _plan_correction_write(observation_id, observation, current, request)
     if external:
         if len(external) > 1:
             raise ValueError("conflicting corrections for observation; review before writing")
@@ -1119,8 +1106,7 @@ def _correction_metadata(
     metadata["lesson"] = request["lesson"]
     metadata["holds"] = request["holds"]
     metadata["streak"] = request["streak"]
-    if request.get("case_id"):
-        metadata["case_id"] = request["case_id"]
+    metadata["case_id"] = request["case_id"]
     if request.get("accepted_without_holding"):
         metadata["accepted_without_holding"] = True
     return metadata
@@ -1202,30 +1188,25 @@ def record_annotation(args: dict[str, Any]) -> dict[str, Any]:
 
 def record_correction(args: dict[str, Any]) -> dict[str, Any]:
     reviewer = _confirmed_reviewer(args)
+    if reviewer != "person":
+        raise ValueError("reviewer='person' is required to record a correction")
     observation_id = _required_string(args, "observation_id")
     corrected_output = _required_text(args, "corrected_output", max_len=MAX_CORRECTED)
-    case_id = _string_arg(args, "case_id")
-    if case_id:
-        from interview import tools as core_tools
+    case_id = _required_string(args, "case_id")
+    from interview import tools as core_tools
 
-        case = core_tools.call_core("case_get", {"case_id": case_id})
-        if case.get("subject") != "alignment" or case.get("source") != f"langfuse:observation/{observation_id}":
-            raise ValueError(
-                "case_id must be the alignment case for this observation "
-                "(subject 'alignment', source 'langfuse:observation/<observation_id>')"
-            )
-        revisions = case.get("lesson_revisions") or []
-        if not revisions:
-            raise ValueError("case has no lesson yet; draft one with lesson_draft")
-        lesson = str(revisions[-1]["text"])
-        holds = bool(case["verdict"]["holds"])
-        streak = int(case["verdict"]["streak"])
-    elif reviewer == "person":
-        raise ValueError("reviewer='person' requires case_id so the lesson and verdict come from the case")
-    else:
-        lesson = _required_string(args, "lesson")
-        holds = False
-        streak = 0
+    case = core_tools.call_core("case_get", {"case_id": case_id})
+    if case.get("subject") != "alignment" or case.get("source") != f"langfuse:observation/{observation_id}":
+        raise ValueError(
+            "case_id must be the alignment case for this observation "
+            "(subject 'alignment', source 'langfuse:observation/<observation_id>')"
+        )
+    revisions = case.get("lesson_revisions") or []
+    if not revisions:
+        raise ValueError("case has no lesson yet; draft one with lesson_draft")
+    lesson = str(revisions[-1]["text"])
+    holds = bool(case["verdict"]["holds"])
+    streak = int(case["verdict"]["streak"])
     if len(lesson) > MAX_LESSON:
         raise ValueError(f"lesson exceeds {MAX_LESSON} characters")
     served = _enum_arg(args, "served_request", SERVED_VALUES)
@@ -1234,9 +1215,9 @@ def record_correction(args: dict[str, Any]) -> dict[str, Any]:
     attribution = _validate_attribution(args.get("attribution"))
     learning = _validate_learning(args.get("learning"))
     accepted_without_holding = _bool_arg(args, "accepted_without_holding", False)
-    if reviewer == "person" and not holds and not accepted_without_holding:
+    if not holds and not accepted_without_holding:
         raise ValueError(
-            "reviewer='person' with holds=false requires accepted_without_holding=true"
+            "holds=false requires accepted_without_holding=true"
         )
     observation = _fetch_observation(observation_id)
     if not _is_human_turn(observation, _request_text(observation)):
@@ -1281,7 +1262,6 @@ def record_correction(args: dict[str, Any]) -> dict[str, Any]:
             "comment": comment,
             "metadata": metadata,
             "queue_id": queue_id,
-            "reviewer": reviewer,
         },
     )
     writes = ([correction_write] if correction_write else []) + annotation_writes
@@ -1472,10 +1452,11 @@ TOOLS: dict[str, dict[str, Any]] = {
             "routing annotation scores (ca_served_request and ca_dataset_candidate), then "
             "complete the matching CA routing review queue item. The corrected output is a "
             "CORRECTION score named output, one per observation, upserted under a deterministic "
-            "id; person corrections replace agent corrections, while agent corrections refuse "
-            "to overwrite person or UI corrections. Metadata records lesson, holds, streak, "
-            "case_id and provenance. reviewer='person' requires confirmed=true and, when "
-            "holds=false, accepted_without_holding=true; reviewer='agent' forbids confirmed=true. "
+            "id; person corrections replace older agent corrections for the same observation. "
+            "Metadata records lesson, holds, streak, case_id and provenance. The lesson and "
+            "verdict are read from the case named by case_id, never supplied by the caller. "
+            "reviewer='person' requires confirmed=true and, when holds=false, "
+            "accepted_without_holding=true. "
             "Idempotent; never promotes to a dataset."
         ),
         "inputSchema": {
@@ -1483,25 +1464,24 @@ TOOLS: dict[str, dict[str, Any]] = {
             "properties": {
                 "observation_id": {"type": "string", "description": "Langfuse observation id."},
                 "corrected_output": {"type": "string", "description": "The output the observation should have produced."},
-                "case_id": {"type": "string", "description": "Interview case whose current lesson and computed verdict are recorded. Required for reviewer='person'."},
-                "lesson": {"type": "string", "description": "Lesson text, only for reviewer='agent' without a case."},
+                "case_id": {"type": "string", "description": "Required. Interview case whose current lesson and computed verdict are recorded."},
                 "served_request": {"type": "string", "enum": list(SERVED_VALUES)},
                 "dataset_candidate": {"type": "string", "enum": list(CANDIDATE_VALUES)},
                 "comment": {"type": "string", "description": "Explanation of the expected move, stored as the score comment."},
                 "reviewer": {
                     "type": "string",
-                    "enum": list(REVIEWER_VALUES),
+                    "enum": ["person"],
                     "default": "person",
-                    "description": "Who judged the correction: person for interview-confirmed answers or agent for triage.",
+                    "description": "Corrections are recorded only for the person, after explicit confirmation.",
                 },
                 "confirmed": {
                     "type": "boolean",
-                    "description": "Required true for reviewer='person'; forbidden true (omit or false) for reviewer='agent'.",
+                    "description": "Required true after explicit person confirmation.",
                 },
                 "accepted_without_holding": {
                     "type": "boolean",
                     "default": False,
-                    "description": "Required true when reviewer='person' and the case does not hold; the person's explicit decision, stored in metadata.",
+                    "description": "Required true when the case does not hold; the person's explicit decision, stored in metadata.",
                 },
                 "learning": _LEARNING_SCHEMA,
                 "attribution": _ATTRIBUTION_SCHEMA,
@@ -1509,26 +1489,12 @@ TOOLS: dict[str, dict[str, Any]] = {
             "required": [
                 "observation_id",
                 "corrected_output",
+                "case_id",
                 "served_request",
                 "dataset_candidate",
+                "confirmed",
             ],
             "additionalProperties": False,
-            "oneOf": [
-                {
-                    "properties": {
-                        "reviewer": {"enum": ["person"]},
-                        "confirmed": {"const": True},
-                    },
-                    "required": ["confirmed"],
-                },
-                {
-                    "properties": {
-                        "reviewer": {"const": "agent"},
-                        "confirmed": {"const": False},
-                    },
-                    "required": ["reviewer"],
-                },
-            ],
         },
     },
 }
