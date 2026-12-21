@@ -32,7 +32,6 @@ MAX_ATTRIBUTION = 8000
 MAX_LEARNING = 8000
 MAX_CORRECTED = 100000
 MAX_LESSON = 8000
-MAX_STREAK = 1000000
 METADATA_MATCH_KEYS = (
     "provenance",
     "recorded_via",
@@ -162,18 +161,6 @@ def _required_text(args: dict[str, Any], key: str, *, max_len: int) -> str:
     return value
 
 
-def _required_bool(args: dict[str, Any], key: str) -> bool:
-    value = args.get(key)
-    if type(value) is not bool:
-        raise ValueError(f"{key} must be a boolean")
-    return value
-
-
-def _required_int(args: dict[str, Any], key: str, low: int, high: int) -> int:
-    value = args.get(key)
-    if type(value) is not int or not low <= value <= high:
-        raise ValueError(f"{key} must be an integer between {low} and {high}")
-    return value
 
 
 def _confirmed_reviewer(args: dict[str, Any]) -> str:
@@ -1217,12 +1204,25 @@ def record_correction(args: dict[str, Any]) -> dict[str, Any]:
     reviewer = _confirmed_reviewer(args)
     observation_id = _required_string(args, "observation_id")
     corrected_output = _required_text(args, "corrected_output", max_len=MAX_CORRECTED)
-    lesson = _required_string(args, "lesson")
+    case_id = _string_arg(args, "case_id")
+    if case_id:
+        from interview import tools as core_tools
+
+        case = core_tools.call_core("case_get", {"case_id": case_id})
+        revisions = case.get("lesson_revisions") or []
+        if not revisions:
+            raise ValueError("case has no lesson yet; draft one with lesson_draft")
+        lesson = str(revisions[-1]["text"])
+        holds = bool(case["verdict"]["holds"])
+        streak = int(case["verdict"]["streak"])
+    elif reviewer == "person":
+        raise ValueError("reviewer='person' requires case_id so the lesson and verdict come from the case")
+    else:
+        lesson = _required_string(args, "lesson")
+        holds = False
+        streak = 0
     if len(lesson) > MAX_LESSON:
         raise ValueError(f"lesson exceeds {MAX_LESSON} characters")
-    holds = _required_bool(args, "holds")
-    streak = _required_int(args, "streak", 0, MAX_STREAK)
-    case_id = _string_arg(args, "case_id")
     served = _enum_arg(args, "served_request", SERVED_VALUES)
     candidate = _enum_arg(args, "dataset_candidate", CANDIDATE_VALUES)
     comment = _optional_comment(args)
@@ -1478,15 +1478,8 @@ TOOLS: dict[str, dict[str, Any]] = {
             "properties": {
                 "observation_id": {"type": "string", "description": "Langfuse observation id."},
                 "corrected_output": {"type": "string", "description": "The output the observation should have produced."},
-                "lesson": {"type": "string", "description": "The lesson that predicts the person and holds."},
-                "holds": {"type": "boolean", "description": "Whether the lesson independently predicts the person."},
-                "streak": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": MAX_STREAK,
-                    "description": "Number of consecutive predictions the lesson has held.",
-                },
-                "case_id": {"type": "string", "description": "Optional interview case id."},
+                "case_id": {"type": "string", "description": "Interview case whose current lesson and computed verdict are recorded. Required for reviewer='person'."},
+                "lesson": {"type": "string", "description": "Lesson text, only for reviewer='agent' without a case."},
                 "served_request": {"type": "string", "enum": list(SERVED_VALUES)},
                 "dataset_candidate": {"type": "string", "enum": list(CANDIDATE_VALUES)},
                 "comment": {"type": "string", "description": "Explanation of the expected move, stored as the score comment."},
@@ -1503,7 +1496,7 @@ TOOLS: dict[str, dict[str, Any]] = {
                 "accepted_without_holding": {
                     "type": "boolean",
                     "default": False,
-                    "description": "Required true when reviewer='person' and holds=false; stored in metadata.",
+                    "description": "Required true when reviewer='person' and the case does not hold; the person's explicit decision, stored in metadata.",
                 },
                 "learning": _LEARNING_SCHEMA,
                 "attribution": _ATTRIBUTION_SCHEMA,
@@ -1511,9 +1504,6 @@ TOOLS: dict[str, dict[str, Any]] = {
             "required": [
                 "observation_id",
                 "corrected_output",
-                "lesson",
-                "holds",
-                "streak",
                 "served_request",
                 "dataset_candidate",
             ],
