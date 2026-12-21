@@ -238,6 +238,8 @@ def _generation_answer(trace_id: str, since: str) -> str:
 
 def _turn_text(row: dict[str, Any]) -> tuple[str, str]:
     request = _visible(row.get("input")).strip()
+    if row.get("name") == "Hermes turn":
+        request = request.partition("\n<memory-context>")[0].rstrip()
     reply = _visible(row.get("output")).strip()
     if row.get("name") == "Hermes turn" and reply == "NO_REPLY":
         reply = ""
@@ -272,7 +274,11 @@ def _is_human_turn(row: dict[str, Any], request: str) -> bool:
     if not text:
         return False
     return not text.startswith(
-        ("You are a subagent spawned", "Review the conversation above", "[IMPORTANT:")
+        (
+            "You are a subagent spawned", "Review the conversation above", "[IMPORTANT:",
+            "[ASYNC DELEGATION BATCH COMPLETE", "<background-result", "<system-update>",
+            "The project's end-of-turn check (",
+        )
     )
 
 

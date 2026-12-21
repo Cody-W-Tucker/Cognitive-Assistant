@@ -23,8 +23,8 @@ conversation.
    finds turns scored `mode_mismatch=true` that are not already queued (pass
    `include_queued: true` only when the person asks to revisit queued turns).
    `alignment_read_context` returns the request, reply, existing scores with
-   provenance, queue item and same-session human followups. It includes all
-   later human turns, so a later reversal is visible, not only the first reply.
+   provenance, queue item and same-session human followups. If `truncated`,
+   increase `max_followups` up to 50 and flag any remaining gap in coverage.
 2. Do not treat the mode label as proof of failure. Read the person's followups
    and distinguish genuine correction, changed requirements, clarification,
    infrastructure failure, appropriate resistance and normal progression. For

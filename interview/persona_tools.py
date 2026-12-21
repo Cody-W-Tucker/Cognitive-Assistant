@@ -519,12 +519,10 @@ def _draft_prompt(profile_name: str) -> tuple[Path, list[str]]:
     corrections = adjustments.fingerprint(profile_name)
     if corrections:
         sections.append(compile._corrections_block(profile_name))
-    run = compile_runs.runs_root(profile_name) / str(uuid.uuid4())
-    run.mkdir(parents=True)
-    (run / compile_runs.ADJUSTMENTS_FINGERPRINT).write_text(corrections + "\n", encoding="utf-8")
+    run = paths.ca_home() / "interview" / "drafts" / profile_name
+    run.mkdir(parents=True, exist_ok=True)
     prompt = profile.prompt("initial_template.md").replace("{context}", "\n\n".join(sections))
-    (run / "draft-prompt.md").write_text(prompt, encoding="utf-8")
-    compile_runs.set_active(profile_name, run)
+    paths.atomic_write(run / "draft-prompt.md", prompt)
     return run, gaps
 
 
@@ -541,31 +539,7 @@ def _draft_soul(args: dict[str, Any]) -> dict[str, Any]:
     missing_profiles = [name for name in names if not get_profile(name).human_profile_path.is_file()]
     if missing_profiles:
         gaps.append("missing human profile for " + ", ".join(missing_profiles))
-    if paths.BOOTSTRAP_SOUL_PATH.is_file():
-        base = paths.BOOTSTRAP_SOUL_PATH.read_text(encoding="utf-8").strip()
-        based_on = "existing compiled SOUL"
-    elif not missing_profiles:
-        base = "\n\n".join(
-            f"## {name} profile\n\n" + get_profile(name).human_profile_path.read_text(encoding="utf-8").strip()
-            for name in names
-        )
-        based_on = "existing human profiles"
-    elif evidence_rows or situation_rows:
-        lines = ["## Recorded material"]
-        if situation_rows:
-            lines.extend(["", "### Situations"])
-            lines.extend(
-                f"- ({row.get('profile') or 'shared'}) {row['summary']}: {row.get('hypothetical', '')}"
-                for row in situation_rows
-            )
-        if evidence_rows:
-            lines.extend(["", "### Evidence"])
-            lines.extend(f"- {row['claim']} [{row['source']}]" for row in evidence_rows)
-        base = "\n".join(lines)
-        based_on = "ledgers"
-    else:
-        base = "No material has been recorded yet."
-        based_on = "none"
+    base = _required(args, "content")
     content = "# SOUL draft (unvalidated)\n\n<!-- persona-draft: unvalidated -->\n\n" + base
     if gaps:
         content += "\n\n## Draft gaps\n\n" + "\n".join(f"- {gap}" for gap in gaps)
@@ -577,7 +551,6 @@ def _draft_soul(args: dict[str, Any]) -> dict[str, Any]:
         "content": content,
         "gaps": gaps,
         "thin": bool(gaps),
-        "based_on": based_on,
         "validated": False,
     }
 
@@ -959,10 +932,11 @@ TOOLS: dict[str, dict[str, Any]] = {
         ),
     },
     "persona_draft": {
-        "description": "Draft now from existing material without requiring readiness gates: prompt writes a draft prompt and active run for each profile; soul writes a labeled unvalidated SOUL draft under CA_HOME only.",
+        "description": "Prepare private prompts without changing active compilation, or save your synthesis as an unvalidated SOUL draft under CA_HOME. Action soul requires content.",
         "inputSchema": _schema(
             {
                 "action": {"type": "string", "enum": ["prompt", "soul"]},
+                "content": {"type": "string", "minLength": 1},
                 "profile": _PROFILE_SCHEMA,
             },
             ["action"],

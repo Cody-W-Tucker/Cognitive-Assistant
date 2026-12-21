@@ -27,11 +27,15 @@ output and worker work out of the person-facing conversation.
    tentative reading through `persona_answer` (or `persona_followup`). Record
    evidence with `persona_evidence` and situations, predictions and viability
    with `persona_situation`, `persona_prediction` and `persona_viability`.
+   Use persona notes as the single record of these answers. Keep observed
+   habits separate from explicitly desired changes. When they diverge, show
+   what the person usually does and how they want the agent to help them grow.
    Honor skips with `persona_skip`. Never copy held-out answers into evidence,
    notes or predictor context.
 3. Produce a draft now from existing material when no answer would change it:
    `persona_draft` with `prompt` prepares draft prompts from current ledgers
-   without readiness gates, and `soul` writes a labeled unvalidated draft under
+   without readiness gates. Synthesize actionable guidance from the prompts
+   and current interview notes. Pass it as `content` to `soul` for a labeled draft under
    `$CA_HOME` only. Do not write the live prompts repository while drafting.
 
 ## Independent workers and blind improvement
@@ -49,7 +53,9 @@ judge blinded. Record held-out answers only after both predictions exist.
 Check `persona_blind` `show` for soul versus baseline and regressions; use
 `persona_adjustment` to record and review representation corrections from
 misses. Replay must pass before held-out cases, and only the person's words are
-answers.
+answers. Report predictive fidelity separately from support for a stated
+aspiration. Show one concrete choice the aspiration would change and use the
+person's judgment of its usefulness; never score a desired habit as observed.
 
 ## Finish, override, publish
 

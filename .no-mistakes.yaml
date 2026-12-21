@@ -11,6 +11,9 @@ document:
 
 review:
   path_instructions:
+    - path: "**"
+      instructions: |
+        Judge the user experience by driving the affected workflow. Do not request automated tests.
     - path: "docs/src/**"
       instructions: |
         Run `nix run --inputs-from . playbook#playbook-docs -- rules` from the project root.
@@ -23,6 +26,7 @@ review:
 
 test:
   instructions: |
+    Exercise the product directly. Do not create test files, suites or fixtures.
     From the clean run worktree, drive the affected user-facing workflows in
     docs/src/persona/getting-started.md#verification using disposable state and sample inputs.
     Report what was run, what output was observed, and what could not be exercised.
