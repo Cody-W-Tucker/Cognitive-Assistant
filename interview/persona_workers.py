@@ -6,10 +6,8 @@ import json
 import os
 from typing import Any
 
-from interview import persona_path  # noqa: F401
-
-from core import cards  # noqa: E402
-from core.config import list_profiles  # noqa: E402
+from core import cards
+from core.config import list_profiles
 
 PROFILES = list_profiles()
 

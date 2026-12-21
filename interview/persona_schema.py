@@ -9,12 +9,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from interview import persona_path  # noqa: F401
-
-from core import adjustments, blind, evidence, situations, viability  # noqa: E402
-from core.config import list_profiles  # noqa: E402
-from core.situations import DIRECTIONS, STATES  # noqa: E402
-from interview.validation import tool_definition  # noqa: E402
+from core import adjustments, blind, evidence, situations, viability
+from core.config import list_profiles
+from core.situations import DIRECTIONS, STATES
+from interview.validation import tool_definition
 
 PROFILES = list_profiles()
 

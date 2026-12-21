@@ -9,9 +9,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable
 
-from interview import persona_path  # noqa: F401
-
-from core import (  # noqa: E402
+from core import (
     adjustment_review,
     adjustments,
     blind,
@@ -26,9 +24,9 @@ from core import (  # noqa: E402
     situations,
     viability,
 )
-from core.config import get_profile, list_profiles  # noqa: E402
-from core.predictions import MAIN_AGENT  # noqa: E402
-from interview import persona_schema, persona_workers  # noqa: E402
+from core.config import get_profile, list_profiles
+from core.predictions import MAIN_AGENT
+from interview import persona_schema, persona_workers
 
 PROFILES = list_profiles()
 _BLIND_STATE_FIELDS = (

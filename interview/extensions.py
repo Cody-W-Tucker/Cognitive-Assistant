@@ -99,7 +99,7 @@ def _load_module(path: Path, name: str) -> Any:
     sys.modules[module_name] = module
     try:
         spec.loader.exec_module(module)
-    except Exception as error:  # noqa: BLE001 - report any extension import failure as a tool failure.
+    except Exception as error:
         sys.modules.pop(module_name, None)
         raise ValueError(f"failed to load extension {filename}: {error}") from error
     return module

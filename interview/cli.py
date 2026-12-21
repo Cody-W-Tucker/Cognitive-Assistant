@@ -28,15 +28,11 @@ def _install_bundled_package() -> None:
         raise
 
 
-if __package__ in (None, ""):
-    _install_bundled_package()
-
-from interview import extensions, tools, validation  # noqa: E402
-
-
 def _load_tools() -> tuple[
     dict[str, Any], dict[str, Callable[[str, dict[str, Any]], Any]]
 ]:
+    from interview import extensions, tools
+
     extension_tools, extension_callers = extensions.load_extensions()
     overlap = set(tools.CORE_TOOLS) & set(extension_tools)
     if overlap:
@@ -67,6 +63,8 @@ def _parse_args(raw: str) -> dict[str, Any]:
 
 
 def _dispatch(name: str, args: dict[str, Any]) -> Any:
+    from interview import tools, validation
+
     all_tools, extension_callers = _load_tools()
     validation.validate_tool_call(all_tools, name, args)
     if name in tools.CORE_HANDLERS:
@@ -87,6 +85,11 @@ def _print_schema() -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    if __package__ in (None, ""):
+        _install_bundled_package()
+    from interview import persona_path
+
+    persona_path.ensure_persona_path()
     arguments = list(sys.argv[1:] if argv is None else argv)
     try:
         if arguments == ["schema"]:
