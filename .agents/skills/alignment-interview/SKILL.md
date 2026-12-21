@@ -54,6 +54,9 @@ tool output, queue details and worker reasoning out of the conversation.
 ## Interview about what matters
 
 Bring at most one or two high-value cases per session, strongest first.
+Start or resume the interview record with `interview_start` before your first
+question, record each question with `interview_ask` and save each answer with
+`interview_answer` as soon as it arrives.
 Reconstruct the decision as the shared guidance describes: the goal, what
 they understood then, the exchange, and what happened later, including other
 sessions. Then say what you think the case reveals and ask the one question
