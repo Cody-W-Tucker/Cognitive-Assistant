@@ -113,7 +113,7 @@ def fetch(query):
 
 
 module = runpy.run_path(sys.argv[1])
-module["main"].__globals__["fetch"] = fetch
+sys.modules["evidence"].fetch = fetch
 parse = module["prompt_versions"]
 assert parse({"promptVersions.agents/root": "3", "promptVersions.other": 0}) == {"agents/root": 3, "other": 0}
 assert parse({"promptVersions": {"agents/root": 2}}) == {"agents/root": 2}

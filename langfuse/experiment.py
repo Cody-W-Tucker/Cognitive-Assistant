@@ -3,180 +3,35 @@
 from __future__ import annotations
 
 import argparse
-import base64
 import json
 import os
 import random
 import re
 import sys
 import tempfile
-import time
-import urllib.error
-import urllib.parse
-import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-TIMEOUT = 60
-PAGE = 100
-ATTEMPTS = 4
-WINDOW = timedelta(days=1)
-OBSERVATIONS = "/api/public/v2/observations"
-OPENCODE_TURN = "opencode.turn"
-PI_TURN = "Conversational Turn"
-TURNS = (OPENCODE_TURN, "Hermes turn", PI_TURN)
-GENERATION = "opencode.generation"
-PROMPT_VERSIONS = "promptVersions"
+from evidence import (
+    GENERATION,
+    OPENCODE_TURN,
+    PI_TURN,
+    TURNS,
+    Failure,
+    generation_answer,
+    moment,
+    now,
+    observations,
+    plain,
+    prompt_versions as prompt_versions,
+    versions_by_trace,
+)
+
 AUTOMATED_PI_MARKER = "/.no-mistakes/"
 TEXT_FIELDS = ("noticed", "cause", "change", "expect")
 VERDICTS = ("worked", "did not work", "inconclusive")
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-
-
-class Failure(Exception):
-    pass
-
-
-def now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
-def moment(value: str) -> datetime:
-    parsed = datetime.fromisoformat(value)
-    if parsed.tzinfo is None:
-        raise Failure(f"{value} needs a timezone")
-    return parsed
-
-
-def fetch(query: dict[str, str]) -> dict[str, Any]:
-    names = ("LANGFUSE_BASE_URL", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY")
-    missing = [name for name in names if not os.environ.get(name)]
-    if missing:
-        raise Failure(f"set {', '.join(missing)}")
-    base, public, secret = (os.environ[name] for name in names)
-    request = urllib.request.Request(f"{base.rstrip('/')}{OBSERVATIONS}?{urllib.parse.urlencode(query)}")
-    request.add_header("Authorization", "Basic " + base64.b64encode(f"{public}:{secret}".encode()).decode())
-    for attempt in range(1, ATTEMPTS + 1):
-        try:
-            with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
-                return json.load(response)
-        except urllib.error.HTTPError as error:
-            if error.code < 500 or attempt == ATTEMPTS:
-                raise Failure(f"Langfuse returned HTTP {error.code} for {OBSERVATIONS}") from error
-        except (OSError, json.JSONDecodeError) as error:
-            if attempt == ATTEMPTS:
-                raise Failure(f"cannot read {OBSERVATIONS}: {error}") from error
-        time.sleep(2**attempt)
-    raise Failure(f"cannot read {OBSERVATIONS}")
-
-
-def observations(since: datetime, fields: str, *conditions: tuple[str, str, str]) -> list[dict[str, Any]]:
-    filters = [{"type": "string", "column": column, "operator": operator, "value": value}
-               for column, operator, value in conditions]
-    rows: list[dict[str, Any]] = []
-    end = now()
-    while since < end:
-        until = min(since + WINDOW, end)
-        query = {"limit": str(PAGE), "fields": fields, "fromStartTime": since.isoformat(),
-                 "toStartTime": until.isoformat(), "filter": json.dumps(filters)}
-        if "metadata" in fields.split(","):
-            query["expandMetadata"] = PROMPT_VERSIONS
-        while True:
-            page = fetch(query)
-            rows.extend(page["data"])
-            cursor = (page.get("meta") or {}).get("cursor")
-            if not cursor or not page["data"]:
-                break
-            query["cursor"] = cursor
-        since = until
-    return rows
-
-
-def plain(value: Any) -> str:
-    """The visible text of a message, without reasoning."""
-    if isinstance(value, str):
-        try:
-            parsed = json.loads(value)
-        except ValueError:
-            return value
-        return plain(parsed) if isinstance(parsed, (dict, list)) else value
-    if isinstance(value, list):
-        return "\n".join(text for text in map(plain, value) if text)
-    if isinstance(value, dict) and value.get("type") != "reasoning":
-        return next((plain(value[key]) for key in ("content", "text") if value.get(key)), "")
-    return ""
-
-
-def version_number(value: Any) -> int | None:
-    if type(value) is int and value >= 0:
-        return value
-    if isinstance(value, str) and value.isdecimal():
-        return int(value)
-    return None
-
-
-def prompt_versions(metadata: Any) -> dict[str, int]:
-    found: dict[str, int] = {}
-    if not isinstance(metadata, dict):
-        return found
-    for key, value in metadata.items():
-        if isinstance(key, str) and key.startswith(f"{PROMPT_VERSIONS}."):
-            name = key.removeprefix(f"{PROMPT_VERSIONS}.")
-            version = version_number(value)
-            if name and version is not None:
-                found[name] = version
-    entries = metadata.get(PROMPT_VERSIONS)
-    if isinstance(entries, str):
-        try:
-            entries = json.loads(entries)
-        except ValueError:
-            entries = None
-    if isinstance(entries, dict):
-        for name, value in entries.items():
-            version = version_number(value)
-            if isinstance(name, str) and name and version is not None:
-                found[name] = version
-    return found
-
-
-def versions_by_trace(since: datetime) -> dict[str, dict[str, int]]:
-    found: dict[str, dict[str, int]] = {}
-    rows = observations(since, "core,basic,metadata,prompt,trace_context", ("name", "=", GENERATION))
-    for row in sorted(rows, key=lambda item: item.get("startTime") or ""):
-        versions = prompt_versions(row.get("metadata"))
-        name, version = row.get("promptName"), version_number(row.get("promptVersion"))
-        if isinstance(name, str) and name and version is not None:
-            versions.setdefault(name, version)
-        if versions:
-            found.setdefault(row["traceId"], {}).update(versions)
-    return found
-
-
-def generation_answer(trace_id: str, start_time: str) -> str:
-    """Recover the final visible assistant text for an OpenCode trace whose root turn span lacked one."""
-    start = moment(start_time)
-    query: dict[str, str] = {
-        "limit": str(PAGE),
-        "fields": "core,basic,io",
-        "traceId": trace_id,
-        "fromStartTime": start.isoformat(),
-        "toStartTime": (start + WINDOW).isoformat(),
-        "filter": json.dumps([{"type": "string", "column": "name", "operator": "=", "value": GENERATION}]),
-    }
-    rows: list[dict[str, Any]] = []
-    while True:
-        page = fetch(query)
-        rows.extend(row for row in page["data"] if row.get("traceId") == trace_id)
-        cursor = (page.get("meta") or {}).get("cursor")
-        if not cursor or not page["data"]:
-            break
-        query["cursor"] = cursor
-    for row in sorted(rows, key=lambda item: item.get("startTime") or "", reverse=True):
-        text = plain(row.get("output"))
-        if text:
-            return text
-    return ""
 
 
 def automated_pi_turn(name: str, row: dict[str, Any]) -> bool:
