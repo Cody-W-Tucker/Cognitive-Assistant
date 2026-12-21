@@ -1209,6 +1209,11 @@ def record_correction(args: dict[str, Any]) -> dict[str, Any]:
         from interview import tools as core_tools
 
         case = core_tools.call_core("case_get", {"case_id": case_id})
+        if case.get("subject") != "alignment" or case.get("source") != f"langfuse:observation/{observation_id}":
+            raise ValueError(
+                "case_id must be the alignment case for this observation "
+                "(subject 'alignment', source 'langfuse:observation/<observation_id>')"
+            )
         revisions = case.get("lesson_revisions") or []
         if not revisions:
             raise ValueError("case has no lesson yet; draft one with lesson_draft")
