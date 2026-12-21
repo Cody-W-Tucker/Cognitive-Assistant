@@ -79,7 +79,9 @@ def all_pages(query: dict[str, str]) -> list[dict[str, Any]]:
             raise Failure(f"Langfuse pagination exceeded {MAX_PAGES} pages; narrow the query")
         pages += 1
         page = fetch(current)
-        rows.extend(page.get("data") or [])
+        if not isinstance(page, dict) or not isinstance(page.get("data"), list):
+            raise Failure("Langfuse observation page needs a data array")
+        rows.extend(page["data"])
         if len(rows) > MAX_ROWS:
             raise Failure(f"Langfuse returned more than {MAX_ROWS} observations; narrow the query")
         cursor = (page.get("meta") or {}).get("cursor")
@@ -187,7 +189,7 @@ def versions_by_trace(since: datetime, end: datetime | None = None) -> dict[str,
     return found
 
 
-def generation_answer(trace_id: str, start_time: str) -> str:
+def generation_answer(trace_id: str, start_time: str, end: datetime | None = None) -> str:
     """Recover the final visible assistant text for an OpenCode trace whose root turn span lacked one."""
     start = moment(start_time)
     query: dict[str, str] = {
@@ -195,7 +197,7 @@ def generation_answer(trace_id: str, start_time: str) -> str:
         "fields": "core,basic,io",
         "traceId": trace_id,
         "fromStartTime": start.isoformat(),
-        "toStartTime": (start + WINDOW).isoformat(),
+        "toStartTime": min(start + WINDOW, end or start + WINDOW).isoformat(),
         "filter": json.dumps([{"type": "string", "column": "name", "operator": "=", "value": GENERATION}]),
     }
     rows = [row for row in all_pages(query) if row.get("traceId") == trace_id]
@@ -216,7 +218,7 @@ def _window(start: datetime, end: datetime) -> None:
 
 
 def _turn(row: dict[str, Any], generation_versions: dict[str, dict[str, int]],
-          answers: dict[str, str]) -> tuple[str, dict[str, Any], list[dict[str, str]]]:
+          answers: dict[str, str], end: datetime) -> tuple[str, dict[str, Any], list[dict[str, str]]]:
     trace_id, time = row.get("traceId"), row.get("startTime")
     if not isinstance(trace_id, str) or not trace_id or not isinstance(time, str) or not time:
         raise Failure("root observation needs traceId and startTime")
@@ -230,7 +232,7 @@ def _turn(row: dict[str, Any], generation_versions: dict[str, dict[str, int]],
         if trace_id not in answers:
             if len(answers) >= MAX_RECOVERIES:
                 raise Failure(f"more than {MAX_RECOVERIES} generation lookups; narrow the window")
-            answers[trace_id] = generation_answer(trace_id, time)
+            answers[trace_id] = generation_answer(trace_id, time, end)
         output_text = answers[trace_id]
         recovered = bool(output_text)
     gaps = []
@@ -274,7 +276,7 @@ def sessions(start: datetime, end: datetime) -> list[dict[str, Any]]:
             if observation_id in seen:
                 continue
             seen.add(observation_id)
-        session_id, turn, gaps = _turn(row, generation_versions, answers)
+        session_id, turn, gaps = _turn(row, generation_versions, answers, end)
         grouped.setdefault(session_id, []).append(turn)
         session_gaps.setdefault(session_id, []).extend(gaps)
     result: list[dict[str, Any]] = []

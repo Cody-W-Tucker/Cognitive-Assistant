@@ -26,6 +26,16 @@ class PlainTests(unittest.TestCase):
 
 
 class PaginationTests(unittest.TestCase):
+    def test_bad_response_is_not_an_empty_population(self):
+        with patch.object(evidence, "fetch", return_value={"error": "unavailable"}):
+            with self.assertRaises(evidence.Failure):
+                evidence.all_pages({})
+
+    def test_recovery_stops_at_study_cutoff(self):
+        with patch.object(evidence, "fetch", return_value={"data": []}) as fetch:
+            evidence.generation_answer("trace", MID.isoformat(), END)
+        self.assertEqual(fetch.call_args.args[0]["toStartTime"], END.isoformat())
+
     def test_follows_cursor_from_empty_page(self):
         pages = [
             {"data": [{"id": "1"}], "meta": {"cursor": "c1"}},
