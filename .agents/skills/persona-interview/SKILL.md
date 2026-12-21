@@ -11,12 +11,9 @@ building the person's SOUL and profile skills for their public prompts
 repository. A draft is useful now from existing material; a validated SOUL
 must predict the person's decisions better than the baseline in a blind test.
 
-Discover the persona operations by description with `interview schema` and call
-them with `interview call NAME` (pipe one JSON object), or through the execution
-capability supplied by the harness. In OpenCode, the `interview-opencode`
-plugin bundles the shared `interview` skill and this skill, discovers the
-operations with `interview_search`, and runs them in PsychoScript with
-`interview_execute`; call the same operations through those tools. Keep tool
+Discover the persona operations by description through the supplied execution
+capability or with `interview schema` and `interview call NAME` (pipe one JSON
+object). Keep tool
 output and worker work out of the person-facing conversation.
 
 ## Work from the evidence
@@ -62,6 +59,7 @@ publication. Only when the person explicitly decides to accept a draft whose
 validation did not pass, record their reason with `persona_override`; it is
 stored separately and preserves the original verdict. `persona_publish` writes
 the built SOUL and skills to the prompts repository only after validation or a
-recorded override, and keeps the existing safeguard that refuses to overwrite a
+recorded acceptance of that exact build, never from accepting a private draft.
+It keeps the existing safeguard that refuses to overwrite a
 file edited outside the build. The legacy `ca-workflow plan` path remains
 available and unchanged.

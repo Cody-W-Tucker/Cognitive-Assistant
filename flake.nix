@@ -100,7 +100,10 @@
                 runHook preInstall
                 dir="$out/lib/interview-opencode"
                 mkdir -p "$dir" "$out/bin" "$out/share/skills"
-                cp -r node_modules *.mjs "$dir/"
+                cp -r node_modules interview-*.mjs "$dir/"
+                substituteInPlace "$dir/interview-runtime.mjs" \
+                  --replace-fail 'return "interview";' 'return "${packages.interview}/bin/interview";'
+                echo 'export { default } from "./interview-plugin.mjs";' > "$dir/index.mjs"
                 ln -s ${packages.interview}/bin/interview "$out/bin/interview"
                 for skill in interview persona-interview alignment-interview; do
                   cp -r "${self}/.agents/skills/$skill" "$out/share/skills/"

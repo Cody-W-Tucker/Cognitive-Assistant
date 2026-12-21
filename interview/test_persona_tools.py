@@ -277,6 +277,9 @@ class PersonaToolsTest(unittest.TestCase):
         self.assertEqual(finished["override"]["id"], override["override"]["id"])
         paths.BOOTSTRAP_SOUL_PATH.parent.mkdir(parents=True, exist_ok=True)
         paths.BOOTSTRAP_SOUL_PATH.write_text("# Fixture SOUL\n\nTrial the task.\n", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            self.call("persona_publish")
+        override = self.call("persona_override", {"reason": "Accept this build.", "author": "Cody", "scope": "build"})
         published = self.call("persona_publish")
         self.assertIn("hermes/SOUL.md", published["published"])
         self.assertFalse(published["validation_passed"])
@@ -285,6 +288,9 @@ class PersonaToolsTest(unittest.TestCase):
         self.assertIn("Fixture SOUL", target.read_text(encoding="utf-8"))
         target.write_text("Edited by hand.\n", encoding="utf-8")
         paths.BOOTSTRAP_SOUL_PATH.write_text("# Rebuilt SOUL\n", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            self.call("persona_publish")
+        self.call("persona_override", {"reason": "Accept this rebuild.", "author": "Cody", "scope": "build"})
         with self.assertRaises(ValueError) as refused:
             self.call("persona_publish")
         self.assertIn("edited outside the build", str(refused.exception))

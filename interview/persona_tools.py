@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
 import sys
 import uuid
@@ -682,6 +683,27 @@ def _adjustment(args: dict[str, Any]) -> dict[str, Any]:
     raise ValueError("action must be add, review, or list")
 
 
+def _acceptance_target() -> dict[str, Any]:
+    draft = paths.ca_home() / "interview" / "drafts" / "SOUL.md"
+    files = publish.finished() if paths.BOOTSTRAP_SOUL_PATH.is_file() else {}
+    return {
+        "repository": str(paths.REPO_ROOT.resolve()),
+        "draft": hashlib.sha256(draft.read_bytes()).hexdigest() if draft.is_file() else None,
+        "build": {name: hashlib.sha256(data).hexdigest() for name, data in files.items()},
+    }
+
+
+def _accepted(validation: dict[str, Any]) -> dict[str, Any] | None:
+    row = _latest_override()
+    if (
+        row and row.get("decision") == "accept" and row.get("profile") is None
+        and row.get("scope") in ("validation", "build") and row.get("validation") == validation
+        and row.get("target") == _acceptance_target()
+    ):
+        return row
+    return None
+
+
 def _override(args: dict[str, Any]) -> dict[str, Any]:
     reason = _required(args, "reason")
     author = args.get("author") if args.get("author") is not None else args.get("human")
@@ -708,6 +730,7 @@ def _override(args: dict[str, Any]) -> dict[str, Any]:
         "profile": profile,
         "scope": scope.strip(),
         "decision": decision.strip(),
+        "target": _acceptance_target(),
         **({"note": note.strip()} if note is not None else {}),
         "validation": validation,
     }
@@ -723,7 +746,7 @@ def _finish(args: dict[str, Any]) -> dict[str, Any]:
     if requested is not None and requested not in ("draft", "blocked"):
         raise ValueError("outcome must be draft or blocked when provided")
     validation = _validation_snapshot()
-    override = _latest_override()
+    override = _accepted(validation)
     if validation["passed"]:
         outcome = "validated"
     elif override is not None:
@@ -766,10 +789,10 @@ def _finish(args: dict[str, Any]) -> dict[str, Any]:
 
 def _publish(args: dict[str, Any]) -> dict[str, Any]:
     validation = _validation_snapshot()
-    override = _latest_override()
-    if not validation["passed"] and override is None:
+    override = _accepted(validation)
+    if not validation["passed"] and (override is None or override["scope"] != "build"):
         raise ValueError(
-            "validation has not passed; record an explicit persona_override with the person's reason before publishing"
+            "validation has not passed; draft acceptance does not authorize publishing a different build"
         )
     if not paths.BOOTSTRAP_SOUL_PATH.is_file():
         raise ValueError(f"no built SOUL to publish: {paths.BOOTSTRAP_SOUL_PATH}")
@@ -983,7 +1006,7 @@ TOOLS: dict[str, dict[str, Any]] = {
                 "author": {"type": "string"},
                 "human": {"type": "string"},
                 "profile": _PROFILE_SCHEMA,
-                "scope": {"type": "string"},
+                "scope": {"type": "string", "enum": ["validation", "build"], "description": "Default validation accepts a private draft only. Use build only for explicit acceptance of the exact built SOUL and skills."},
                 "decision": {"type": "string"},
                 "note": {"type": "string"},
             },

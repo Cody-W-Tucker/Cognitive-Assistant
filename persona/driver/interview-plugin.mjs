@@ -35,10 +35,10 @@ export const INTERVIEW_EXECUTE_SCHEMA = {
 };
 
 export const INTERVIEW_SEARCH_DESCRIPTION =
-  'Search the interview CLI operations and inspect their JSON Schema inputs. Use this before interview_execute to find flat operation names such as interview_start, persona_record, or alignment_show. Examples: {"name":"interview_start"} inspects one operation; {"query":"start interview","limit":5} searches names and descriptions; {} lists operations. Returns JSON {"operations":[{"name":"...","description":"...","inputSchema":{...}}],"total":N,"returned":M,"truncated":false}.';
+  'Discover CLI operations before interview_execute. Inspect an exact input schema with {"name":"interview_start"}, search descriptions with {"query":"persona"}, or list with {}. Refine the search if truncated.';
 
 export const INTERVIEW_EXECUTE_DESCRIPTION =
-  'Run JavaScript in the confined PsychoScript interpreter with the interview CLI operations exposed as async functions. Discover names and schemas with interview_search first. Inside code, call an operation as await tools.<flat_name>(args), such as await tools.interview_start({subject:"brand"}), or await call("<flat_name>", args). Arguments must be JSON objects; each call runs interview call NAME with JSON on stdin in this project directory and returns its parsed JSON result. No shell, filesystem, network, timers, process, eval, imports, or arbitrary code outside the interpreter are available, and every operation is permission-checked under its own action. Use return to produce the result. Examples: const session = await tools.interview_start({subject:"brand"}); return session; or return await call("interview_start", {subject:"brand"});. Returns JSON {"ok":true,"value":<return value>,"logs":[...]} and throws on failure. Bounds: 30s runtime, 32 CLI calls per run, 4 concurrent CLI processes, 64 KiB code, 256 KiB interpreter output, 1 MiB CLI output.';
+  'Run confined PsychoScript using operations discovered with interview_search. Example: return await call("interview_list", {}); or return await tools.interview_start({title:"Brand",bounds:{max_questions:3}}); No shell or direct filesystem access. Each call is permission-checked and commits separately. Await all calls. Limit 30 seconds, 32 calls, 4 concurrent.';
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
