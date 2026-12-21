@@ -82,9 +82,10 @@
           };
           interview = pkgs.writeShellApplication {
             name = "interview";
-            runtimeInputs =
-              [ pkgs.python314 ]
-              ++ pkgs.lib.optional (playbookPackages pkgs != { }) (playbookPackages pkgs).langfuse;
+            runtimeInputs = [
+              pkgs.python314
+            ]
+            ++ pkgs.lib.optional (playbookPackages pkgs != { }) (playbookPackages pkgs).langfuse;
             text = ''exec python -P ${self}/interview/cli.py "$@"'';
           };
           interview-opencode =
