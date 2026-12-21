@@ -16,8 +16,6 @@ DEFAULT_CLASSIFIER = "ca-mode-radar"
 DEFAULT_LAYA_URL = "http://127.0.0.1:18091"
 MAX_TEXT_CHARS = 4000
 MAX_ITEMS = 2000
-MAX_SCORE_ITEMS = 10000
-MAX_GENERATIONS_PER_TRACE = 100
 MAX_RECOVERIES = 500
 MODES = frozenset({"execution", "scaffolding", "diagnosis", "support"})
 SCORE_NAMES = ("requested_mode", "delivered_mode", "mode_mismatch")
@@ -35,8 +33,9 @@ def langfuse_api(resource: str, action: str, *args: str) -> dict[str, Any]:
         raise SystemExit(f"Langfuse {resource} {action} failed: exit {result.returncode}")
     envelope = json.loads(result.stdout)
     if envelope["status"] not in (200, 201, 202):
+        suffix = "; check partial writes" if envelope["status"] == 207 else ""
         raise SystemExit(
-            f"Langfuse {resource} {action}: HTTP {envelope['status']}: {json.dumps(envelope.get('body'))}"
+            f"Langfuse {resource} {action}: HTTP {envelope['status']}{suffix}: {json.dumps(envelope.get('body'))}"
         )
     return envelope["body"]
 
@@ -57,12 +56,27 @@ def list_capped(resource: str, *args: str, limit: int = MAX_ITEMS) -> list[dict[
     return data
 
 
-def list_limited(resource: str, *args: str, limit: int) -> list[dict[str, Any]]:
-    return _list_body(resource, limit, *args).get("data", [])
+def list_paginated(resource: str, *args: str) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    cursor: str | None = None
+    seen: set[str] = set()
+    while True:
+        extra = ["--limit", "100"] + (["--cursor", cursor] if cursor else [])
+        body = langfuse_api(resource, "list", *args, *extra)
+        data = body.get("data", [])
+        if not isinstance(data, list):
+            raise SystemExit(f"Langfuse {resource} list needs a data array")
+        rows.extend(data)
+        cursor = (body.get("meta") or {}).get("cursor")
+        if not cursor:
+            return rows
+        if cursor in seen:
+            raise SystemExit(f"Repeated pagination cursor for {resource}")
+        seen.add(cursor)
 
 
 def generation_answer(trace_id: str, since: str) -> str:
-    rows = list_limited(
+    rows = list_paginated(
         "observations",
         "--name",
         GENERATION_NAME,
@@ -70,7 +84,6 @@ def generation_answer(trace_id: str, since: str) -> str:
         trace_id,
         "--from-start-time",
         since,
-        limit=MAX_GENERATIONS_PER_TRACE,
     )
     for row in sorted(rows, key=lambda item: item.get("startTime") or "", reverse=True):
         if row.get("traceId") != trace_id:
@@ -106,18 +119,17 @@ def fetch_turns(hours: int) -> list[dict[str, Any]]:
         trace_id = obs["traceId"]
         if trace_id not in answers:
             if len(answers) >= MAX_RECOVERIES:
-                break
-            try:
-                answers[trace_id] = generation_answer(trace_id, since)
-            except (Exception, SystemExit):
-                answers[trace_id] = ""
+                raise SystemExit(
+                    f"more than {MAX_RECOVERIES} generation lookups; reduce --hours"
+                )
+            answers[trace_id] = generation_answer(trace_id, since)
         if answers[trace_id]:
             obs["output"] = answers[trace_id]
     return turns
 
 
 def fetch_existing_scores(hours: int) -> set[Any]:
-    rows = list_capped(
+    rows = list_paginated(
         "scores",
         "--name",
         ",".join(SCORE_NAMES),
@@ -125,7 +137,6 @@ def fetch_existing_scores(hours: int) -> set[Any]:
         "subject",
         "--from-timestamp",
         window_start(hours),
-        limit=MAX_SCORE_ITEMS,
     )
     existing: set[Any] = set()
     for row in rows:
@@ -294,7 +305,7 @@ def run(hours: int, laya_url: str, classifier: str, dry_run: bool) -> dict[str, 
     already_scored = 0
     for obs in turns:
         present = existing_score_names(obs.get("id", ""), existing)
-        if present:
+        if len(present) == len(SCORE_NAMES):
             already_scored += 1
             continue
         state = build_state(obs)
