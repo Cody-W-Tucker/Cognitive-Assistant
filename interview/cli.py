@@ -3,14 +3,33 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import sys
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
 _INTERVIEW_DIR = Path(__file__).resolve().parent
+
+
+def _install_bundled_package() -> None:
+    init = _INTERVIEW_DIR / "__init__.py"
+    spec = importlib.util.spec_from_file_location(
+        "interview", init, submodule_search_locations=[str(_INTERVIEW_DIR)]
+    )
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load bundled interview package from {_INTERVIEW_DIR}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["interview"] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        sys.modules.pop("interview", None)
+        raise
+
+
 if __package__ in (None, ""):
-    sys.path.insert(0, str(_INTERVIEW_DIR.parent))
+    _install_bundled_package()
 
 from interview import extensions, store, tools, validation  # noqa: E402
 
