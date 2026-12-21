@@ -2,7 +2,9 @@
 
 The record is independently scored data for a frozen replay split. Candidate
 edits are assumed to come from search failure traces only; this module never
-uses held-out scores when choosing the winner.
+uses held-out scores when choosing the winner. Held-out scores are sealed: only
+"base" and the search winner may be scored on `held_out`. Any other arm there,
+including "base-repeat", is rejected.
 
 Input:
     {
@@ -31,10 +33,15 @@ has it explicitly true; a missing gate status fails it. Search candidates are
 considered in order within the iteration and spend caps. A candidate is
 promoted only from a paired-complete search comparison, after passing every
 hard gate, with mean per-task gain over base strictly above the baseline
-noise floor. The winner is the eligible candidate with the largest gain (the
-earlier candidate breaks ties). Held-out confirmation applies the same gate,
-pairing, and noise-floor test once to that winner. A confirmed result still
-requires human release.
+noise floor; gains equal within floating-point tolerance do not promote or
+break a tie. The winner is the eligible candidate with the largest gain (the
+earlier candidate breaks ties).
+
+When search promotes a winner but no held-out scores are supplied, the
+decision is "awaiting_confirmation" and held-out is not checked. Held-out
+confirmation applies the same gate, pairing, and noise-floor test once to the
+winner and yields "confirmed" or "discarded". A confirmed result still requires
+human release.
 """
 
 from __future__ import annotations
@@ -47,6 +54,7 @@ BASE_REPEAT = "base-repeat"
 SEARCH = "search"
 HELD_OUT = "held_out"
 SPLITS = (SEARCH, HELD_OUT)
+TOLERANCE = 1e-12
 
 
 def _number(value: Any, label: str) -> float:
@@ -230,7 +238,13 @@ def _describe(value: float | None) -> str:
     return "none" if value is None else f"{value:.6g}"
 
 
-def _empty_result(identifier: str, cost: float, tasks: int, reason: str) -> dict[str, Any]:
+def _exceeds(value: float | None, bound: float | None) -> bool:
+    if value is None or bound is None:
+        return False
+    return value > bound and not math.isclose(value, bound, rel_tol=TOLERANCE, abs_tol=TOLERANCE)
+
+
+def _candidate_result(identifier: str, cost: float, tasks: int) -> dict[str, Any]:
     return {
         "id": identifier,
         "cost": cost,
@@ -243,8 +257,39 @@ def _empty_result(identifier: str, cost: float, tasks: int, reason: str) -> dict
         "mean_paired_gain": None,
         "eligible": False,
         "promoted": False,
-        "reasons": [reason],
+        "reasons": [],
     }
+
+
+def _held_out_result(winner: str | None, tasks: int) -> dict[str, Any]:
+    return {
+        "winner": winner,
+        "checked": False,
+        "gates_passed": None,
+        "failed_gates": [],
+        "paired": 0,
+        "excluded": tasks,
+        "paired_complete": False,
+        "mean_paired_gain": None,
+        "confirmed": False,
+        "reasons": [],
+    }
+
+
+def _apply_comparison(
+    result: dict[str, Any],
+    comparison: dict[str, Any],
+    gates_passed: bool | None,
+    failed_gates: list[str],
+) -> None:
+    result.update({
+        "gates_passed": gates_passed,
+        "failed_gates": failed_gates,
+        "paired": comparison["paired"],
+        "excluded": comparison["excluded"],
+        "paired_complete": comparison["paired_complete"],
+        "mean_paired_gain": comparison["mean_paired_gain"],
+    })
 
 
 def _baseline(data: dict[str, Any]) -> tuple[dict[str, Any], float | None, list[str]]:
@@ -270,134 +315,110 @@ def _baseline(data: dict[str, Any]) -> tuple[dict[str, Any], float | None, list[
     return result, floor, reasons
 
 
-def _candidate(
-    data: dict[str, Any], identifier: str, cost: float, floor: float | None
-) -> dict[str, Any]:
+def _candidate(data: dict[str, Any], identifier: str, cost: float, floor: float | None) -> dict[str, Any]:
     tasks = data["splits"][SEARCH]
     gates_passed, failed_gates = _gate_result(data, SEARCH, identifier)
     comparison = _pair(data["scores"], SEARCH, tasks, BASE, identifier)
-    reasons: list[str] = []
-    if gates_passed is False:
-        reasons.append(f"failed hard gates on search: {', '.join(failed_gates)}")
     gain = comparison["mean_paired_gain"]
+    result = _candidate_result(identifier, cost, len(tasks))
+    _apply_comparison(result, comparison, gates_passed, failed_gates)
+    result["evaluated"] = True
+    if gates_passed is False:
+        result["reasons"].append(f"failed hard gates on search: {', '.join(failed_gates)}")
     if not comparison["paired_complete"]:
-        reasons.append(
+        result["reasons"].append(
             f"not paired-complete on search: {comparison['paired']} of {len(tasks)} tasks paired, "
             f"{comparison['excluded']} excluded for a missing arm"
         )
-    elif gain is not None and floor is not None and gain <= floor:
-        reasons.append(
+    elif not _exceeds(gain, floor):
+        result["reasons"].append(
             f"mean paired gain {_describe(gain)} does not exceed search noise floor {_describe(floor)}"
         )
-    eligible = gates_passed is True and comparison["paired_complete"] and floor is not None and gain is not None and gain > floor
-    return {
-        "id": identifier,
-        "cost": cost,
-        "evaluated": True,
-        "gates_passed": gates_passed,
-        "failed_gates": failed_gates,
-        "paired": comparison["paired"],
-        "excluded": comparison["excluded"],
-        "paired_complete": comparison["paired_complete"],
-        "mean_paired_gain": gain,
-        "eligible": eligible,
-        "promoted": False,
-        "reasons": reasons,
-    }
+    result["eligible"] = gates_passed is True and comparison["paired_complete"] and _exceeds(gain, floor)
+    return result
 
 
 def _search(
     data: dict[str, Any], floor: float | None
 ) -> tuple[list[dict[str, Any]], str | None, int, float, str | None]:
+    tasks = len(data["splits"][SEARCH])
     results: list[dict[str, Any]] = []
     iterations = 0
     spend = 0.0
     stop: str | None = None
     for candidate in data["candidates"]:
         identifier, cost = candidate["id"], candidate["cost"]
-        if floor is None:
-            stop = "search stopped: noise floor not established"
-            results.append(_empty_result(identifier, cost, len(data["splits"][SEARCH]), stop))
-            continue
+        if stop is None:
+            if floor is None:
+                stop = "search stopped: noise floor not established"
+            elif iterations >= data["max_iterations"]:
+                stop = "search stopped: iteration budget exhausted"
+            elif spend + cost > data["max_spend"]:
+                stop = "search stopped: spend budget exhausted"
         if stop is not None:
-            results.append(_empty_result(identifier, cost, len(data["splits"][SEARCH]), stop))
-            continue
-        if iterations >= data["max_iterations"]:
-            stop = "search stopped: iteration budget exhausted"
-            results.append(_empty_result(identifier, cost, len(data["splits"][SEARCH]), stop))
-            continue
-        if spend + cost > data["max_spend"]:
-            stop = "search stopped: spend budget exhausted"
-            results.append(_empty_result(identifier, cost, len(data["splits"][SEARCH]), stop))
+            result = _candidate_result(identifier, cost, tasks)
+            result["reasons"].append(stop)
+            results.append(result)
             continue
         iterations += 1
         spend += cost
         results.append(_candidate(data, identifier, cost, floor))
 
     winner: str | None = None
-    if floor is not None:
-        eligible = [
-            (result["mean_paired_gain"], index, result)
-            for index, result in enumerate(results)
-            if result["eligible"]
-        ]
-        if eligible:
-            _, _, chosen = max(eligible, key=lambda item: (item[0], -item[1]))
-            winner = chosen["id"]
-            for result in results:
-                if result["id"] == winner:
-                    result["promoted"] = True
-                    result["reasons"].append(
-                        f"promoted on search: mean paired gain {_describe(result['mean_paired_gain'])} "
-                        f"exceeds noise floor {_describe(floor)}"
-                    )
-                elif result["eligible"]:
-                    result["reasons"].append(
-                        f"eligible on search but not chosen; winner {winner} has the larger paired gain"
-                    )
+    best_gain: float | None = None
+    for result in results:
+        gain = result["mean_paired_gain"]
+        if result["eligible"] and (best_gain is None or _exceeds(gain, best_gain)):
+            winner = result["id"]
+            best_gain = gain
+    if winner is not None:
+        for result in results:
+            if result["id"] == winner:
+                result["promoted"] = True
+                result["reasons"].append(
+                    f"promoted on search: mean paired gain {_describe(result['mean_paired_gain'])} "
+                    f"exceeds noise floor {_describe(floor)}"
+                )
+            elif result["eligible"]:
+                result["reasons"].append(
+                    f"eligible on search but not chosen; winner {winner} has the larger paired gain"
+                )
     return results, stop, iterations, spend, winner
 
 
-def _held_out(data: dict[str, Any], winner: str | None, floor: float | None) -> tuple[dict[str, Any], str, list[str]]:
-    if floor is None:
-        return (
-            {
-                "winner": None,
-                "checked": False,
-                "gates_passed": None,
-                "failed_gates": [],
-                "paired": 0,
-                "excluded": len(data["splits"][HELD_OUT]),
-                "paired_complete": False,
-                "mean_paired_gain": None,
-                "confirmed": False,
-                "reasons": ["held-out not checked: search noise floor was not established"],
-            },
-            "stopped",
-            ["search noise floor was not established"],
+def _reject_sealed_held_out(data: dict[str, Any], winner: str | None) -> None:
+    allowed = {BASE, winner} if winner is not None else {BASE}
+    sealed = sorted(
+        arm for split, arm in data["arm_present"] if split == HELD_OUT and arm not in allowed
+    )
+    if sealed:
+        raise ValueError(
+            "held_out scores are sealed: only base and the search winner may appear there "
+            f"(found {', '.join(sealed)})"
         )
-    if winner is None:
-        return (
-            {
-                "winner": None,
-                "checked": False,
-                "gates_passed": None,
-                "failed_gates": [],
-                "paired": 0,
-                "excluded": len(data["splits"][HELD_OUT]),
-                "paired_complete": False,
-                "mean_paired_gain": None,
-                "confirmed": False,
-                "reasons": ["held-out not checked: no candidate was promoted on search"],
-            },
-            "stopped",
-            ["no candidate met every hard gate and beat the search noise floor within budget"],
-        )
+
+
+def _held_out(
+    data: dict[str, Any], winner: str | None, floor: float | None
+) -> tuple[dict[str, Any], str, list[str]]:
     tasks = data["splits"][HELD_OUT]
+    result = _held_out_result(winner, len(tasks))
+    if floor is None:
+        result["reasons"] = ["held-out not checked: search noise floor was not established"]
+        return result, "stopped", []
+    if winner is None:
+        result["reasons"] = ["held-out not checked: no candidate was promoted on search"]
+        return result, "stopped", ["no candidate met every hard gate and beat the search noise floor within budget"]
+    if not any(split == HELD_OUT for split, _ in data["arm_present"]):
+        result["reasons"] = ["held-out not checked: no held-out scores supplied"]
+        return result, "awaiting_confirmation", [f"promoted {winner} on search; awaiting held-out confirmation"]
+
+    result["checked"] = True
     gates_passed, failed_gates = _gate_result(data, HELD_OUT, winner)
     comparison = _pair(data["scores"], HELD_OUT, tasks, BASE, winner)
+    _apply_comparison(result, comparison, gates_passed, failed_gates)
     gain = comparison["mean_paired_gain"]
-    reasons: list[str] = []
+    reasons = result["reasons"]
     if gates_passed is False:
         reasons.append(f"winner {winner} failed hard gates on held_out: {', '.join(failed_gates)}")
     if not comparison["paired_complete"]:
@@ -406,40 +427,18 @@ def _held_out(data: dict[str, Any], winner: str | None, floor: float | None) -> 
             f"{comparison['paired']} of {len(tasks)} tasks paired, "
             f"{comparison['excluded']} excluded for a missing arm"
         )
-    elif gain is not None and floor is not None and gain <= floor:
+    elif not _exceeds(gain, floor):
         reasons.append(
             f"held-out mean paired gain {_describe(gain)} does not exceed the search noise floor {_describe(floor)}"
         )
-    confirmed = (
-        gates_passed is True
-        and comparison["paired_complete"]
-        and floor is not None
-        and gain is not None
-        and gain > floor
-    )
+    confirmed = gates_passed is True and comparison["paired_complete"] and _exceeds(gain, floor)
     if confirmed:
         reasons.append(
             f"winner {winner} passed hard gates and exceeded the noise floor on held_out; release requires human review"
         )
-    decision = "confirmed" if confirmed else "discarded"
-    summary = (
-        [f"confirmed {winner} on held_out; release requires human review"]
-        if confirmed
-        else [f"discarded {winner}: {reason}" for reason in reasons]
-    )
-    result = {
-        "winner": winner,
-        "checked": True,
-        "gates_passed": gates_passed,
-        "failed_gates": failed_gates,
-        "paired": comparison["paired"],
-        "excluded": comparison["excluded"],
-        "paired_complete": comparison["paired_complete"],
-        "mean_paired_gain": gain,
-        "confirmed": confirmed,
-        "reasons": reasons,
-    }
-    return result, decision, summary
+        result["confirmed"] = True
+        return result, "confirmed", [f"confirmed {winner} on held_out; release requires human review"]
+    return result, "discarded", [f"discarded {winner}: {reason}" for reason in reasons]
 
 
 def evaluate(record: dict[str, Any]) -> dict[str, Any]:
@@ -447,6 +446,7 @@ def evaluate(record: dict[str, Any]) -> dict[str, Any]:
     data = _validate(record)
     baseline, floor, baseline_reasons = _baseline(data)
     candidates, stop, iterations, spend, winner = _search(data, floor)
+    _reject_sealed_held_out(data, winner)
     held_out, decision, reasons = _held_out(data, winner, floor)
     if floor is None:
         reasons = list(baseline_reasons)

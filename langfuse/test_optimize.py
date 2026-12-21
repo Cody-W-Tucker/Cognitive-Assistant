@@ -155,6 +155,32 @@ class EvaluateTests(unittest.TestCase):
         self.assertEqual(result["decision"], "stopped")
         self.assertTrue(any("does not exceed" in reason for reason in entry["reasons"]))
 
+    def test_float_roundoff_equal_to_noise_floor_does_not_promote(self):
+        runs = baseline(
+            base={"s1": 0.0, "s2": 0.0},
+            repeat={"s1": 0.15, "s2": 0.15},
+        )
+        runs += task_runs("search", "rounded", {"s1": 0.1, "s2": 0.2})
+        result = optimize.evaluate(record(runs, [{"id": "rounded", "cost": 0.1}]))
+        entry = result["search"]["candidates"][0]
+        self.assertAlmostEqual(result["noise_floor"], 0.15)
+        self.assertAlmostEqual(entry["mean_paired_gain"], 0.15)
+        self.assertFalse(entry["eligible"])
+        self.assertEqual(result["decision"], "stopped")
+
+    def test_float_roundoff_equal_gains_keep_earlier_candidate(self):
+        runs = baseline(
+            base={"s1": 0.0, "s2": 0.0},
+            repeat={"s1": 0.0, "s2": 0.0},
+        )
+        runs += task_runs("search", "first", {"s1": 0.15, "s2": 0.15})
+        runs += task_runs("search", "second", {"s1": 0.1, "s2": 0.2})
+        result = optimize.evaluate(
+            record(runs, [{"id": "first", "cost": 0.1}, {"id": "second", "cost": 0.1}])
+        )
+        self.assertEqual(result["promoted"], "first")
+        self.assertEqual(result["decision"], "awaiting_confirmation")
+
     def test_iteration_budget_stops_search(self):
         runs = baseline(
             base={"s1": 0.0, "s2": 0.0},
@@ -255,7 +281,44 @@ class EvaluateTests(unittest.TestCase):
         self.assertEqual(result["held_out"]["failed_gates"], ["safe"])
         self.assertFalse(result["confirmed"])
 
-    def test_held_out_scores_do_not_choose_the_search_winner(self):
+    def test_winner_without_held_out_scores_awaits_confirmation(self):
+        runs = baseline(
+            base={"s1": 0.0, "s2": 0.0},
+            repeat={"s1": 0.0, "s2": 0.0},
+        )
+        runs += task_runs("search", "edit-1", {"s1": 0.5, "s2": 0.5})
+        result = optimize.evaluate(record(runs, [{"id": "edit-1", "cost": 0.1}]))
+        self.assertEqual(result["promoted"], "edit-1")
+        self.assertEqual(result["decision"], "awaiting_confirmation")
+        self.assertFalse(result["confirmed"])
+        self.assertIsNone(result["release"])
+        self.assertFalse(result["held_out"]["checked"])
+        self.assertEqual(result["held_out"]["winner"], "edit-1")
+        self.assertEqual(result["held_out"]["excluded"], 2)
+        self.assertTrue(any("awaiting held-out confirmation" in reason for reason in result["reasons"]))
+
+    def test_held_out_does_not_replace_the_search_winner(self):
+        runs = baseline(
+            base={"s1": 0.0, "s2": 0.0},
+            repeat={"s1": 0.0, "s2": 0.0},
+        )
+        runs += task_runs("search", "good", {"s1": 0.5, "s2": 0.5})
+        runs += task_runs("search", "other", {"s1": 0.4, "s2": 0.4})
+        runs += task_runs("held_out", "base", {"h1": 0.0, "h2": 0.0})
+        runs += task_runs("held_out", "good", {"h1": 0.0, "h2": 0.0})
+        result = optimize.evaluate(
+            record(
+                runs,
+                [{"id": "good", "cost": 0.1}, {"id": "other", "cost": 0.1}],
+            )
+        )
+        self.assertEqual(result["promoted"], "good")
+        self.assertEqual(result["decision"], "discarded")
+        self.assertTrue(result["held_out"]["checked"])
+        self.assertEqual(result["held_out"]["winner"], "good")
+        self.assertFalse(result["confirmed"])
+
+    def test_held_out_nonwinner_or_base_repeat_is_rejected(self):
         runs = baseline(
             base={"s1": 0.0, "s2": 0.0},
             repeat={"s1": 0.0, "s2": 0.0},
@@ -263,18 +326,18 @@ class EvaluateTests(unittest.TestCase):
         runs += task_runs("search", "good", {"s1": 0.5, "s2": 0.5})
         runs += task_runs("search", "sneaky", {"s1": 0.1, "s2": 0.1})
         runs += task_runs("held_out", "base", {"h1": 0.0, "h2": 0.0})
-        runs += task_runs("held_out", "good", {"h1": 0.5, "h2": 0.5})
-        runs += task_runs("held_out", "sneaky", {"h1": 1.0, "h2": 1.0})
-        result = optimize.evaluate(
-            record(
-                runs,
-                [{"id": "good", "cost": 0.1}, {"id": "sneaky", "cost": 0.1}],
-            )
-        )
-        self.assertEqual(result["promoted"], "good")
-        self.assertEqual(result["held_out"]["winner"], "good")
-        self.assertAlmostEqual(result["held_out"]["mean_paired_gain"], 0.5)
-        self.assertEqual(result["decision"], "confirmed")
+        for arm, held_runs in (
+            ("sneaky", task_runs("held_out", "sneaky", {"h1": 1.0, "h2": 1.0})),
+            ("base-repeat", task_runs("held_out", "base-repeat", {"h1": 0.0, "h2": 0.0})),
+        ):
+            with self.subTest(arm=arm):
+                with self.assertRaises(ValueError):
+                    optimize.evaluate(
+                        record(
+                            runs + held_runs,
+                            [{"id": "good", "cost": 0.1}, {"id": "sneaky", "cost": 0.1}],
+                        )
+                    )
 
     def test_invalid_records_raise_value_error(self):
         good = record(
