@@ -40,8 +40,10 @@ output and worker work out of the person-facing conversation.
 
 ## Independent workers and blind improvement
 
-Use `persona_worker` to list available cards, claim a card body for each fresh
-subagent, and release a stopped card for retry. Each worker uses its own author
+Choose the work that matters for this decision. Use `persona_worker` to
+inspect existing cards and issue only the missing work. Give each fresh
+subagent its own card to claim. Release a stopped card for retry only after
+confirming that worker stopped. Each worker uses its own author
 ID and writes through the CLI; never reuse a subagent across cards or stand in
 for an independent predictor, verifier or judge. Give a worker only its card
 and allowed inputs, never the producer's reasoning.
@@ -61,7 +63,7 @@ person's judgment of its usefulness; never score a desired habit as observed.
 
 The interview is bounded: default to at most three questions including
 follow-ups, then deliver the best supported result and leave the next optional
-decision. `persona_finish` records the outcome even when validation is pending
+decision. `persona_finish` summarizes the outcome even when validation is pending
 and returns the artifacts and gaps. Acceptance is separate from validation and
 publication. Only when the person explicitly decides to accept a draft whose
 validation did not pass, record their reason with `persona_override`; it is

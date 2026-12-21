@@ -105,8 +105,11 @@
                   --replace-fail 'return "interview";' 'return "${packages.interview}/bin/interview";'
                 echo 'export { default } from "./interview-plugin.mjs";' > "$dir/index.mjs"
                 ln -s ${packages.interview}/bin/interview "$out/bin/interview"
-                for skill in interview persona-interview alignment-interview; do
-                  cp -r "${self}/.agents/skills/$skill" "$out/share/skills/"
+                cp -r ${self}/.agents/skills/interview "$out/share/skills/"
+                for skill in ${self}/.agents/skills/*-interview; do
+                  consumer="$(basename "$skill" -interview)"
+                  mkdir -p "$out/share/consumers/$consumer"
+                  cp -r "$skill" "$out/share/consumers/$consumer/"
                 done
                 runHook postInstall
               '';
@@ -216,6 +219,18 @@
       formatter = forEachSupportedSystem ({ pkgs }: pkgs.nixfmt);
 
       lib = {
+        interviewOpenCode =
+          {
+            system,
+            consumers ? [ ],
+          }:
+          let
+            bundle = self.packages.${system}.interview-opencode;
+          in
+          {
+            plugins = [ "${bundle}/lib/interview-opencode" ];
+            skills = [ "${bundle}/share/skills" ] ++ map (name: "${bundle}/share/consumers/${name}") consumers;
+          };
         harness = import ./harness;
         layaClassifiers = import ./langfuse/laya-classifier.nix;
         mkArtifacts = import ./persona/artifacts.nix { inherit (nixpkgs) lib; };

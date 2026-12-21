@@ -12,6 +12,11 @@ without a local brief, use [the example](brand.md). A plain-language brief
 works too. Use only sources relevant to this subject.
 
 Discover interview operations by description and inspect their input schemas.
+The default is a generic conversation. A project can select bundled consumers
+in `.interviews/consumers.json`, for example `["persona"]` in a prompts
+repository. `CA_INTERVIEW_CONSUMERS` overrides that selection with a comma-
+separated list; an empty value selects only the generic operations. Do not
+enable a consumer just because it is installed.
 Call them through the supplied execution capability, or use `interview schema`
 and pipe one JSON object to `interview call NAME`. Check existing state before
 starting. Resume a matching interview rather than asking a question twice.
@@ -71,7 +76,7 @@ Finish the conversation even if evaluation is pending. Keep raw notes out
 of public outputs.
 
 Use the consumer's quality criterion. For independent work, give each worker
-its own scoped card, allowed inputs and expected result. Use separate workers
+its own scoped task, allowed inputs and expected result. Use separate workers
 for competing predictions and judging. Withhold answers, competing outputs
 and identifying labels where blindness requires it. Never stand in for an
 independent worker. If unavailable, report the missing evaluation.

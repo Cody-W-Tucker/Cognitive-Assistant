@@ -306,6 +306,16 @@ function scoreEntry(entry, query, terms) {
 
 export function searchSchema(schema, input = {}, limits = DEFAULT_LIMITS) {
   if (!isPlainObject(input)) throw new Error("interview_search input must be a JSON object.");
+  if (
+    input.query !== undefined &&
+    (typeof input.query !== "string" || input.query.length > limits.maxQueryChars)
+  ) {
+    throw new Error(`query must be a string up to ${limits.maxQueryChars} characters.`);
+  }
+  const limit = input.limit === undefined ? limits.defaultSearchLimit : input.limit;
+  if (!Number.isInteger(limit) || limit < 1 || limit > limits.maxSearchLimit) {
+    throw new Error(`limit must be an integer from 1 to ${limits.maxSearchLimit}.`);
+  }
   if (input.name !== undefined) {
     if (
       typeof input.name !== "string" ||
@@ -320,16 +330,6 @@ export function searchSchema(schema, input = {}, limits = DEFAULT_LIMITS) {
         ? []
         : [{ name: input.name, description: entry.description, inputSchema: entry.inputSchema }];
     return { operations, total: operations.length, returned: operations.length, truncated: false };
-  }
-  if (
-    input.query !== undefined &&
-    (typeof input.query !== "string" || input.query.length > limits.maxQueryChars)
-  ) {
-    throw new Error(`query must be a string up to ${limits.maxQueryChars} characters.`);
-  }
-  const limit = input.limit === undefined ? limits.defaultSearchLimit : input.limit;
-  if (!Number.isInteger(limit) || limit < 1 || limit > limits.maxSearchLimit) {
-    throw new Error(`limit must be an integer from 1 to ${limits.maxSearchLimit}.`);
   }
   const query = (input.query ?? "").trim().toLowerCase();
   let entries = Object.entries(schema).map(([name, entry]) => ({
@@ -370,53 +370,11 @@ export function createInterviewService({ cwd, env = process.env, limits = {} } =
   }
   const config = validateLimits({ ...DEFAULT_LIMITS, ...limits });
   const limiter = createLimiter(config.maxConcurrent);
-  let schemaKey;
-  let schemaPromise;
-
-  function currentBinary() {
-    return resolveInterviewBinary(env);
-  }
-
-  function getSchema(signal) {
-    const binary = currentBinary();
-    if (schemaPromise !== undefined && schemaKey === binary) return schemaPromise;
-    schemaKey = binary;
-    const loading = loadSchema({ binary, cwd, env, signal, config, limiter }).catch((error) => {
-      if (schemaPromise === loading) {
-        schemaPromise = undefined;
-        schemaKey = undefined;
-      }
-      throw error;
-    });
-    schemaPromise = loading;
-    return loading;
-  }
+  const binary = resolveInterviewBinary(env);
 
   async function search(input = {}, { signal } = {}) {
     if (!isPlainObject(input)) throw new Error("interview_search input must be a JSON object.");
-    if (
-      input.name !== undefined &&
-      (typeof input.name !== "string" ||
-        input.name.length === 0 ||
-        input.name.length > config.maxNameChars)
-    ) {
-      throw new Error(`name must be a non-empty string up to ${config.maxNameChars} characters.`);
-    }
-    if (
-      input.query !== undefined &&
-      (typeof input.query !== "string" || input.query.length > config.maxQueryChars)
-    ) {
-      throw new Error(`query must be a string up to ${config.maxQueryChars} characters.`);
-    }
-    if (
-      input.limit !== undefined &&
-      (!Number.isInteger(input.limit) ||
-        input.limit < 1 ||
-        input.limit > config.maxSearchLimit)
-    ) {
-      throw new Error(`limit must be an integer from 1 to ${config.maxSearchLimit}.`);
-    }
-    const schema = await getSchema(signal);
+    const schema = await loadSchema({ binary, cwd, env, signal, config, limiter });
     return searchSchema(schema, input, config);
   }
 
@@ -427,8 +385,7 @@ export function createInterviewService({ cwd, env = process.env, limits = {} } =
     if (Buffer.byteLength(code, "utf8") > config.maxCodeBytes) {
       throw new Error(`interview_execute code exceeds ${config.maxCodeBytes} bytes.`);
     }
-    const schema = await getSchema(signal);
-    const binary = currentBinary();
+    const schema = await loadSchema({ binary, cwd, env, signal, config, limiter });
     let callCount = 0;
     let permissionError;
 

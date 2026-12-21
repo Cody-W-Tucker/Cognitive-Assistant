@@ -236,10 +236,14 @@ def _generation_answer(trace_id: str, since: str) -> str:
     return ""
 
 
-def _turn_text(row: dict[str, Any]) -> tuple[str, str]:
+def _request_text(row: dict[str, Any]) -> str:
     request = _visible(row.get("input")).strip()
     if row.get("name") == "Hermes turn":
         request = request.partition("\n<memory-context>")[0].rstrip()
+    return request
+
+
+def _turn_text(row: dict[str, Any]) -> tuple[str, str]:
     reply = _visible(row.get("output")).strip()
     if row.get("name") == "Hermes turn" and reply == "NO_REPLY":
         reply = ""
@@ -258,7 +262,7 @@ def _turn_text(row: dict[str, Any]) -> tuple[str, str]:
                 subprocess.SubprocessError,
             ):
                 reply = ""
-    return request, reply
+    return _request_text(row), reply
 
 
 def _is_human_turn(row: dict[str, Any], request: str) -> bool:
@@ -492,25 +496,13 @@ def read_context(args: dict[str, Any]) -> dict[str, Any]:
                 str(item.get("id") or ""),
             )
         )
-        views = []
-        for item in rows:
-            item_request, item_reply = _turn_text(item)
-            views.append(
-                (item, item_request, item_reply, _is_human_turn(item, item_request))
-            )
-        index = next(
-            (position for position, entry in enumerate(views) if entry[0].get("id") == observation_id),
-            None,
-        )
-        if index is not None:
-            before = [entry for entry in views[:index] if entry[3]]
-            after = [entry for entry in views[index + 1:] if entry[3]]
-            prior = [_turn_view(item, req, rep) for item, req, rep, _ in before[-2:]]
-            followup_count = len(after)
-            truncated = followup_count > max_followups
-            followups = [
-                _turn_view(item, req, rep) for item, req, rep, _ in after[:max_followups]
-            ]
+        index = next(i for i, item in enumerate(rows) if item.get("id") == observation_id)
+        before = [item for item in rows[:index] if _is_human_turn(item, _request_text(item))]
+        after = [item for item in rows[index + 1:] if _is_human_turn(item, _request_text(item))]
+        prior = [_turn_view(item, *_turn_text(item)) for item in before[-2:]]
+        followup_count = len(after)
+        truncated = followup_count > max_followups
+        followups = [_turn_view(item, *_turn_text(item)) for item in after[:max_followups]]
     result: dict[str, Any] = {
         "observation_id": observation_id,
         "trace_id": trace_id,
@@ -677,13 +669,17 @@ def _plan_annotation_scores(
             raise ValueError(f"value {value!r} is not allowed by score config {name!r}")
         desired_id = _annotation_score_id(observation_id, name)
         rows = by_name[name]
-        ours = [score for score in rows if score.get("id") == desired_id or _is_ours(score)]
+        ours = [score for score in rows if score.get("source") == "API" and _is_ours(score)]
         human = [score for score in rows if score.get("source") == "ANNOTATION"]
+        if any(str(score.get("value")) != value for score in human):
+            raise ValueError(f"existing human annotation for {name!r} differs; refusing to overwrite")
         our_ids = {id(score) for score in ours}
         human_ids = {id(score) for score in human}
         others = [
             score for score in rows if id(score) not in our_ids and id(score) not in human_ids
         ]
+        if others or len(ours) > 1:
+            raise ValueError(f"conflicting scores for {name!r}; review them before writing")
         if ours:
             current = next((score for score in ours if score.get("id") == desired_id), ours[0])
             current_id = current.get("id")
@@ -705,20 +701,11 @@ def _plan_annotation_scores(
                 outcomes.append(_outcome(name, value, config, current_id, "updated"))
             continue
         if human:
-            same = [score for score in human if str(score.get("value")) == str(value)]
-            if not same:
-                raise ValueError(
-                    f"existing human annotation for {name!r} differs; refusing to overwrite"
-                )
-            current = same[0]
+            current = human[0]
             outcomes.append(
                 _outcome(name, value, config, str(current.get("id") or ""), "existing_human")
             )
             continue
-        if others:
-            raise ValueError(
-                f"existing non-interview score for {name!r} exists; refusing to duplicate"
-            )
         spec = {
             "id": desired_id,
             "name": name,
@@ -809,6 +796,8 @@ def record_annotation(args: dict[str, Any]) -> dict[str, Any]:
     interview_id = _string_arg(args, "interview_id")
     attribution = _validate_attribution(args.get("attribution"))
     observation = _fetch_observation(observation_id)
+    if not _is_human_turn(observation, _request_text(observation)):
+        raise ValueError("routing review requires a human turn")
     queue = _find_queue(queue_name)
     items = _queue_items(queue["id"])
     item = _resolve_item(items, observation_id, queue_item_id)
@@ -953,7 +942,7 @@ TOOLS: dict[str, dict[str, Any]] = {
                 "served_request": {"type": "string", "enum": list(SERVED_VALUES)},
                 "dataset_candidate": {"type": "string", "enum": list(CANDIDATE_VALUES)},
                 "comment": {"type": "string", "description": "Explanation of the expected move, stored as the score comment."},
-                "confirmed": {"type": "boolean", "description": "Must be true after explicit person confirmation."},
+                "confirmed": {"type": "boolean", "enum": [True], "description": "Must be true after explicit person confirmation."},
                 "queue": {"type": "string", "default": DEFAULT_QUEUE, "description": "Annotation queue name."},
                 "queue_item_id": {"type": "string", "description": "Optional CA routing review queue item id."},
                 "complete": {"type": "boolean", "default": True, "description": "Complete the matching queue item after recording."},
