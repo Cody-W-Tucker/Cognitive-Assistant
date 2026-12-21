@@ -9,6 +9,7 @@ from interview.store import (
     get_record,
     new_id,
     optional_nonempty,
+    owned_records,
     require_nonempty,
     snapshot,
     sorted_records,
@@ -25,7 +26,7 @@ TOOLS = {
         ["answer_id", "interpretation"],
     ),
     "interpretation_list": tool_definition(
-        "List interpretations, optionally filtered by interview or answer.",
+        "List interpretations in this directory, optionally filtered by interview or answer.",
         {"interview_id": _STRING, "answer_id": _STRING},
         [],
     ),
@@ -43,7 +44,7 @@ TOOLS = {
         ["interview_id", "quote"],
     ),
     "evidence_list": tool_definition(
-        "List evidence, optionally filtered by interview or answer.",
+        "List evidence in this directory, optionally filtered by interview or answer.",
         {"interview_id": _STRING, "answer_id": _STRING},
         [],
     ),
@@ -76,7 +77,7 @@ def handle_interpretation_add(state: dict[str, Any], args: dict[str, Any]) -> di
 
 
 def handle_interpretation_list(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
-    rows = list(state["interpretations"].values())
+    rows = owned_records(state, "interpretations")
     return {"items": _list_filter(rows, args, ("interview_id", "answer_id"))}
 
 
@@ -139,7 +140,7 @@ def handle_evidence_add(state: dict[str, Any], args: dict[str, Any]) -> dict[str
 
 
 def handle_evidence_list(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
-    rows = list(state["evidence"].values())
+    rows = owned_records(state, "evidence")
     return {"items": _list_filter(rows, args, ("interview_id", "answer_id"))}
 
 
