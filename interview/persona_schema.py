@@ -11,9 +11,8 @@ from typing import Any
 
 from interview import persona_path  # noqa: F401
 
-from core import adjustments, blind, evidence, predictions, situations, viability  # noqa: E402
+from core import adjustments, blind, evidence, situations, viability  # noqa: E402
 from core.config import list_profiles  # noqa: E402
-from core.predictions import MAIN_AGENT  # noqa: E402
 from core.situations import DIRECTIONS, STATES  # noqa: E402
 from interview.validation import tool_definition  # noqa: E402
 
@@ -280,30 +279,6 @@ _SITUATION_RECORD["anyOf"] = [
     {"required": ["set_aside"]},
 ]
 
-_PREDICTION_RECORD = _object(
-    _template_fields(
-        predictions.template(),
-        {
-            "profile": _profile(
-                nullable=True,
-                description="Optional registered profile; null takes the situation profile.",
-            ),
-            "situation": _text("Current situation id or root this prediction targets."),
-            "prediction": _text("Predictor's stated prediction, recorded before the person's answer."),
-            "author": _text("Predictor subagent author id; not the main agent."),
-            "model": {
-                "type": "string",
-                "description": "Optional model name; an empty string is treated as absent.",
-            },
-        },
-    ),
-    ["situation", "prediction", "author"],
-    description=(
-        "Prediction record with the fields shown by `python -m core prediction template` "
-        f"({', '.join(predictions.template())}); the CLI assigns id, created_at and notes_lines."
-    ),
-)
-
 _VIABILITY_RECORD = _object(
     _template_fields(
         viability.template(),
@@ -521,45 +496,6 @@ def tools() -> dict[str, dict[str, Any]]:
             {"profile": _profile(description="Registered profile.")},
             ["profile"],
         ),
-        "persona_answer": _tool(
-            "Append the person's verbatim interview answer with a tentative reading to shared notes; "
-            "optionally name situation roots it tests. Refuses when a linked root has an unchecked "
-            "issued predictor unless without_prediction is true.",
-            {
-                "question": _text("The question asked."),
-                "answer": _text("The person's words verbatim."),
-                "reading": _text("Tentative reading of the answer."),
-                "title": _text("Optional notes entry title.", default="Interview answer"),
-                "roots": {
-                    "type": "array",
-                    "items": _text("Situation id or root tested by the question."),
-                    "default": [],
-                },
-                "without_prediction": {
-                    "type": "boolean",
-                    "default": False,
-                    "description": "Append even though a predictor returned without recording.",
-                },
-            },
-            ["question", "answer", "reading"],
-        ),
-        "persona_followup": _tool(
-            "Append a follow-up question and verbatim answer to the last unfiled and uncompared interview notes entry.",
-            {
-                "question": _text("The follow-up question."),
-                "answer": _text("The person's words verbatim."),
-                "reading": _text("Tentative reading of the answer."),
-            },
-            ["question", "answer", "reading"],
-        ),
-        "persona_skip": _tool(
-            "Mark an interview notes entry as holding no evidence, with a reason.",
-            {
-                "source": _text("Notes source range NOTES:START-END."),
-                "reason": _text("Why the entry holds no evidence."),
-            },
-            ["source", "reason"],
-        ),
         "persona_evidence": _action_tool(
             "Add quote-checked evidence records, list current evidence, or re-check quotes against "
             "their sources. `add` accepts one evidence record (same fields as `python -m core evidence "
@@ -622,39 +558,29 @@ def tools() -> dict[str, dict[str, Any]]:
                 },
             },
         ),
-        "persona_prediction": _action_tool(
-            "Record an independent prediction of the person's answer, check it against an answer entry, "
-            "or list predictions. `add` takes a record shaped like `python -m core prediction template`.",
+        "persona_record_lesson": _tool(
+            "Record a held interview case in the persona ledgers: append the person's verbatim account "
+            "and each answered hypothetical to the shared interview notes, add quote-checked evidence "
+            "citing those ranges, and add one pending situation carrying the held lesson. Refuses unless "
+            "the case holds or was closed held with a person override; idempotent per case_id.",
             {
-                "add": {
-                    "description": "Record a predictor subagent's prediction for an open situation.",
-                    "properties": {"record": _PREDICTION_RECORD},
-                    "required": ["record"],
+                "case_id": _text("Interview case id returned by case_open."),
+                "profile": _profile(description="Registered profile this lesson belongs to."),
+                "roots": {
+                    "type": "array",
+                    "items": _text("Situation id or root tested by the notes entries."),
+                    "default": [],
+                    "description": "Optional existing situation roots named in the notes headings.",
                 },
-                "check": {
-                    "description": "Compare one unchecked prediction with the person's answer entry.",
-                    "properties": {
-                        "id": _text("Prediction id to check."),
-                        "source": {
-                            "type": ["string", "null"],
-                            "description": "Notes source range NOTES:START-END; required for matched or missed, null only for void with no answer entry.",
-                        },
-                        "verdict": {"type": "string", "enum": list(predictions.VERDICTS)},
-                        "learning": _text("What the answer taught."),
-                        "author": _text(
-                            "Comparing subagent author id; must differ from the predictor.",
-                            default=MAIN_AGENT,
-                        ),
-                    },
-                    "required": ["id", "verdict", "learning"],
+                "categories": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": _text("Questionnaire category for the situation record."),
+                    "description": "Optional seed categories; defaults to categories from roots or all profile seed categories.",
                 },
-                "list": {
-                    "description": "List predictions with their checks, optionally for one profile.",
-                    "properties": {
-                        "profile": _profile(description="Optional registered profile filter."),
-                    },
-                },
+                "author": _text("Author id recorded on the evidence and situation records."),
             },
+            ["case_id", "profile", "author"],
         ),
         "persona_viability": _action_tool(
             "Record an independent viability verdict or show the current viability status for a profile. "

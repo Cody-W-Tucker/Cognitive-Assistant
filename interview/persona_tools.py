@@ -167,36 +167,283 @@ def _seeds(args: dict[str, Any]) -> dict[str, Any]:
     return {"profile": profile, "categories": interview.seeds(profile)}
 
 
-def _answer(args: dict[str, Any]) -> dict[str, Any]:
-    roots = args.get("roots", [])
-    if not isinstance(roots, list) or any(not isinstance(root, str) or not root.strip() for root in roots):
-        raise ValueError("roots must be an array of situation roots")
-    title = args.get("title", "Interview answer")
-    if not isinstance(title, str) or not title.strip():
-        raise ValueError("title must be a non-empty string")
-    without_prediction = args.get("without_prediction", False)
-    if not isinstance(without_prediction, bool):
-        raise ValueError("without_prediction must be a boolean")
-    source = interview.add_entry(
-        roots, title, _required(args, "question"), _required(args, "answer"),
-        _required(args, "reading"), without_prediction,
+def _quoted_answer(answer: str) -> str:
+    return "\n".join(
+        f"> {line.rstrip()}" if line.strip() else ">"
+        for line in answer.strip().splitlines()
     )
-    return {
-        "source": source,
-        "notes_lines": predictions.notes_lines(),
-        "pending_entries": len(interview.uncovered_ranges()),
-    }
 
 
-def _followup(args: dict[str, Any]) -> dict[str, Any]:
-    source = interview.add_follow_up(_required(args, "question"), _required(args, "answer"), _required(args, "reading"))
-    return {"source": source, "notes_lines": predictions.notes_lines()}
+def _record_lesson(args: dict[str, Any]) -> dict[str, Any]:
+    from interview import tools as core_tools
 
-
-def _skip(args: dict[str, Any]) -> dict[str, Any]:
-    source = _required(args, "source")
-    interview.skip(source, _required(args, "reason"))
-    return {"skipped": source}
+    case_id = _required(args, "case_id")
+    profile = _profile(args, required=True)
+    assert profile is not None
+    author = _required(args, "author")
+    roots = args.get("roots", [])
+    if not isinstance(roots, list) or any(
+        not isinstance(root, str) or not root.strip() for root in roots
+    ):
+        raise ValueError("roots must be an array of situation roots")
+    requested_categories = args.get("categories")
+    if requested_categories is not None:
+        if (
+            not isinstance(requested_categories, list)
+            or not requested_categories
+            or any(
+                not isinstance(item, str) or not item.strip()
+                for item in requested_categories
+            )
+        ):
+            raise ValueError("categories must be a non-empty array of seed categories")
+    case = core_tools.call_core("case_get", {"case_id": case_id})
+    verdict = case.get("verdict") if isinstance(case.get("verdict"), dict) else {}
+    holds = bool(verdict.get("holds"))
+    override = (
+        case.get("status") == "closed"
+        and case.get("outcome") == "held"
+        and isinstance(case.get("override_by"), str)
+        and bool(case["override_by"].strip())
+        and isinstance(case.get("override_reason"), str)
+        and bool(case["override_reason"].strip())
+    )
+    if not holds and not override:
+        raise ValueError(
+            "case does not hold and was not closed held with a person override"
+        )
+    basis = "person_override" if override and not holds else "holds"
+    revisions = case.get("lesson_revisions") or []
+    if (
+        not revisions
+        or not isinstance(revisions[-1], dict)
+        or not isinstance(revisions[-1].get("text"), str)
+        or not revisions[-1]["text"].strip()
+    ):
+        raise ValueError("case has no lesson revision to record")
+    lesson = revisions[-1]
+    lesson_text = lesson["text"]
+    revision = lesson.get("revision", 0)
+    override_info = (
+        {
+            "by": case["override_by"].strip(),
+            "reason": case["override_reason"].strip(),
+        }
+        if override
+        else None
+    )
+    seed_categories = interview.seeds(profile)
+    if requested_categories is None:
+        categories: list[str] = []
+        if roots:
+            for row in situations.current_records():
+                if row.get("profile") in (None, profile) and (
+                    row.get("id") in roots or row.get("root") in roots
+                ):
+                    for category in row.get("categories", []):
+                        if category not in categories:
+                            categories.append(category)
+        if not categories:
+            categories = list(seed_categories)
+    else:
+        categories = list(dict.fromkeys(item.strip() for item in requested_categories))
+    unknown = [item for item in categories if item not in seed_categories]
+    if unknown:
+        raise ValueError(
+            "unknown questionnaire categories: " + ", ".join(unknown)
+        )
+    ledger = paths.ca_home() / "ledger" / "persona-lessons.jsonl"
+    with paths.ledger_lock(ledger):
+        for row in paths.read_jsonl(ledger):
+            if (
+                isinstance(row, dict)
+                and row.get("case_id") == case_id
+                and row.get("situation_id")
+                and isinstance(row.get("note_sources"), list)
+                and isinstance(row.get("evidence_ids"), list)
+            ):
+                return row
+        account_entries = [
+            row for row in case.get("account", [])
+            if isinstance(row, dict)
+            and isinstance(row.get("text"), str)
+            and row["text"].strip()
+        ]
+        answered = [
+            row for row in case.get("hypotheticals", [])
+            if isinstance(row, dict)
+            and isinstance(row.get("text"), str)
+            and row["text"].strip()
+            and isinstance(row.get("answer"), dict)
+            and isinstance(row["answer"].get("text"), str)
+            and row["answer"]["text"].strip()
+        ]
+        note_specs: list[dict[str, Any]] = []
+        for index, entry in enumerate(account_entries):
+            note_specs.append(
+                {
+                    "kind": "account",
+                    "receipt": f"persona_record_lesson:{case_id}:account:{index}",
+                    "title": "Persona account",
+                    "question": case["situation"],
+                    "answer": entry["text"],
+                    "reading": lesson_text,
+                }
+            )
+        for row in answered:
+            note_specs.append(
+                {
+                    "kind": "hypothetical",
+                    "receipt": f"persona_record_lesson:{case_id}:hypothetical:{row.get('id')}",
+                    "title": "Persona hypothetical",
+                    "question": row["text"],
+                    "answer": row["answer"]["text"],
+                    "reading": lesson_text,
+                }
+            )
+        sources = []
+        for spec in note_specs:
+            source = interview.add_entry(
+                roots,
+                spec["title"],
+                spec["question"],
+                spec["answer"],
+                spec["reading"],
+                True,
+                receipt=spec["receipt"],
+            )
+            spec["source"] = source
+            sources.append(source)
+        evidence_rows = []
+        for spec in note_specs:
+            prefix = "Account" if spec["kind"] == "account" else "Hypothetical answer"
+            claim = f"{prefix}: {' '.join(spec['answer'].split())}"
+            if len(claim) > 300:
+                claim = claim[:297].rstrip() + "..."
+            evidence_rows.append(
+                {
+                    "profile": profile,
+                    "claim": claim,
+                    "source": spec["source"],
+                    "quote": _quoted_answer(spec["answer"]),
+                    "author": author,
+                }
+            )
+        by_key = {
+            (row.get("claim"), row.get("source"), row.get("quote")): row
+            for row in evidence.current_records()
+        }
+        missing = []
+        for row in evidence_rows:
+            key = (row["claim"], row["source"], row["quote"])
+            if key not in by_key and row not in missing:
+                missing.append(row)
+        if missing:
+            for row in evidence.add(missing):
+                by_key[(row["claim"], row["source"], row["quote"])] = row
+        evidence_ids = [
+            by_key[(row["claim"], row["source"], row["quote"])]["id"]
+            for row in evidence_rows
+        ]
+        account_ids = [
+            evidence_id
+            for spec, evidence_id in zip(note_specs, evidence_ids, strict=True)
+            if spec["kind"] == "account"
+        ]
+        hypothetical_ids = [
+            evidence_id
+            for spec, evidence_id in zip(note_specs, evidence_ids, strict=True)
+            if spec["kind"] == "hypothetical"
+        ]
+        existing = next(
+            (
+                row for row in situations.current_records()
+                if row.get("case_id") == case_id
+            ),
+            None,
+        )
+        if existing is not None:
+            situation_id = existing["id"]
+            situation_root = existing["root"]
+        else:
+            situation_text = str(case.get("situation") or "").strip()
+            if not situation_text:
+                raise ValueError("case has no situation text to record")
+            account_findings = " ".join(
+                row["text"].strip() for row in account_entries
+            )
+            north = (
+                {
+                    "findings": account_findings,
+                    "evidence": account_ids,
+                    "status": "found",
+                }
+                if account_findings
+                else {"findings": "", "evidence": [], "status": "needs research"}
+            )
+            reason = (
+                f"Held interview lesson from case {case_id} "
+                f"(lesson revision {revision})."
+            )
+            if override_info:
+                reason += (
+                    f" Person override by {override_info['by']}: "
+                    f"{override_info['reason']}"
+                )
+            record = {
+                "profile": profile,
+                "summary": situation_text,
+                "translation": lesson_text,
+                "compass": {
+                    "north": north,
+                    "west": {
+                        "findings": "No recurrence across separate cases recorded yet.",
+                        "evidence": [],
+                        "status": "none found",
+                    },
+                    "east": {
+                        "findings": "No counterexample or limit recorded yet.",
+                        "evidence": [],
+                        "status": "none found",
+                    },
+                    "south": {
+                        "findings": lesson_text,
+                        "evidence": hypothetical_ids or account_ids,
+                        "status": "found",
+                    },
+                },
+                "grade": 0,
+                "grade_reason": situations.PENDING,
+                "reason": reason,
+                "model": "persona_record_lesson",
+                "categories": categories,
+                "hypothetical": (
+                    situation_text
+                    if situation_text.endswith("?")
+                    else f"How would you approach this situation: {situation_text}?"
+                ),
+                "author": author,
+                "case_id": case_id,
+            }
+            created = _situation({"action": "add", "record": record})
+            situation_id = created["id"]
+            situation_root = situation_id
+        result = {
+            "case_id": case_id,
+            "profile": profile,
+            "basis": basis,
+            "holds": holds,
+            "override": override_info,
+            "lesson_revision": revision,
+            "lesson": lesson_text,
+            "note_sources": sources,
+            "evidence_ids": evidence_ids,
+            "situation_id": situation_id,
+            "situation_root": situation_root,
+            "created_at": paths.utc_now(),
+        }
+        paths.append_jsonl(ledger, [result])
+        return result
 
 
 def _evidence(args: dict[str, Any]) -> dict[str, Any]:
@@ -307,28 +554,6 @@ def _situation(args: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(f"no current situation for root {root}")
         return {"root": root, "situation": situations._expanded(row)}
     raise ValueError("action must be add, list, or show")
-
-
-def _prediction(args: dict[str, Any]) -> dict[str, Any]:
-    action = _required(args, "action")
-    if action == "add":
-        row = predictions.add(args.get("record"))
-        return {"id": row["id"], "prediction": row}
-    if action == "check":
-        source = args.get("source")
-        if source is not None and not isinstance(source, str):
-            raise ValueError("source must be a string or null")
-        author = args.get("author", MAIN_AGENT)
-        if not isinstance(author, str) or not author.strip():
-            raise ValueError("author must be a non-empty string")
-        row = predictions.check(
-            _required(args, "id"), source, _required(args, "verdict"),
-            _required(args, "learning"), author,
-        )
-        return {"id": row["id"], "check": row}
-    if action == "list":
-        return {"predictions": predictions.predictions(_profile(args))}
-    raise ValueError("action must be add, check, or list")
 
 
 def _viability(args: dict[str, Any]) -> dict[str, Any]:
@@ -694,12 +919,9 @@ def _publish(args: dict[str, Any]) -> dict[str, Any]:
 _HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "persona_state": _state,
     "persona_seeds": _seeds,
-    "persona_answer": _answer,
-    "persona_followup": _followup,
-    "persona_skip": _skip,
     "persona_evidence": _evidence,
     "persona_situation": _situation,
-    "persona_prediction": _prediction,
+    "persona_record_lesson": _record_lesson,
     "persona_viability": _viability,
     "persona_worker": persona_workers.worker,
     "persona_compile": _compile,
@@ -717,12 +939,9 @@ _PERSONA_TOOLS = persona_schema.tools()
 TOOLS: dict[str, dict[str, Any]] = {
     "persona_state": _PERSONA_TOOLS["persona_state"],
     "persona_seeds": _PERSONA_TOOLS["persona_seeds"],
-    "persona_answer": _PERSONA_TOOLS["persona_answer"],
-    "persona_followup": _PERSONA_TOOLS["persona_followup"],
-    "persona_skip": _PERSONA_TOOLS["persona_skip"],
     "persona_evidence": _PERSONA_TOOLS["persona_evidence"],
     "persona_situation": _PERSONA_TOOLS["persona_situation"],
-    "persona_prediction": _PERSONA_TOOLS["persona_prediction"],
+    "persona_record_lesson": _PERSONA_TOOLS["persona_record_lesson"],
     "persona_viability": _PERSONA_TOOLS["persona_viability"],
     "persona_worker": persona_workers.WORKER_TOOL,
     "persona_compile": _PERSONA_TOOLS["persona_compile"],

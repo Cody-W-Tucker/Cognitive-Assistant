@@ -8,32 +8,45 @@ internal: true
 
 Use the shared `interview` skill for how to conduct the conversation. You are
 building the person's SOUL and profile skills for their public prompts
-repository. A draft is useful now from existing material; a validated SOUL
-must predict the person's decisions better than the baseline in a blind test.
+repository. Each situation is an interview case in the shared loop; a held case
+becomes persona evidence and a situation record. Over many held lessons, the
+compiled SOUL and skills must beat the control baseline in the blind test. A
+draft is useful now from existing material.
 
 Discover the persona operations by description through the supplied execution
 capability or with `interview schema` and `interview call NAME` (pipe one JSON
-object). Keep tool
-output and worker work out of the person-facing conversation.
+object). Keep tool output and worker work out of the person-facing conversation.
 
 ## Work from the evidence
 
 1. Check existing state with `persona_state` and read the relevant questionnaires
    with `persona_seeds`; resume matching work instead of repeating questions.
-   Never edit interview notes by hand.
+   Pick the next situation from unseeded categories, evidence gaps, or open
+   situations in `persona_state`. Never edit interview notes by hand.
 2. Reconstruct historical decisions as in the shared interview guidance.
-   Distinguish a preference expressed today from a remembered decision.
-   Ask one concrete question at a time and save each answer verbatim with its
-   tentative reading through `persona_answer` (or `persona_followup`). Record
-   evidence with `persona_evidence` and situations, predictions and viability
-   with `persona_situation`, `persona_prediction` and `persona_viability`.
-   Use the returned `source` as the `record_id` in `interview_answer_reference`
-   with consumer `persona`. Keep observed
-   habits separate from explicitly desired changes. When they diverge, show
-   what the person usually does and how they want the agent to help them grow.
-   Honor skips with `persona_skip`. Never copy held-out answers into evidence,
-   notes or predictor context.
-3. Produce a draft now from existing material when no answer would change it:
+   Distinguish a preference expressed today from a remembered decision. Ask one
+   concrete question at a time. Run each situation through the shared loop:
+   open the case with `case_open`, save the person's words verbatim with
+   `case_account`, draft the rule with `lesson_draft`, add hypotheticals with
+   `hypothetical_add`, get an independent predictor's answer from
+   `predictor_card` and `prediction_add`, record the person's verbatim answer
+   with `hypothetical_answer`, and have a different independent judge record
+   `comparison_add`. On a miss, revise the lesson; on matches, check `case_get`
+   for the computed verdict and close with `case_close`. Never predict yourself
+   or show the prediction to the person.
+3. When a case holds, or the person explicitly overrides a non-holding case and
+   you close it `held` with `override_reason` and `override_by`, call
+   `persona_record_lesson` with its `case_id`, profile, optional `roots` and
+   `categories`, and `author`. It appends the verbatim account and each answered
+   hypothetical to the shared interview notes, creates quote-checked evidence
+   citing those note ranges, and adds one pending situation carrying the held
+   lesson. Rerunning it returns the existing records. Use `persona_evidence` and
+   `persona_situation` only for manual ledger maintenance or compass compilation.
+   Keep observed habits separate from explicitly desired changes. When they
+   diverge, show what the person usually does and how they want the agent to
+   help them grow. Never copy held-out answers into evidence, notes or predictor
+   context.
+4. Produce a draft now from existing material when no answer would change it:
    `persona_draft` with `prompt` prepares draft prompts from current ledgers
    without readiness gates. Synthesize actionable guidance from the prompts
    and current interview notes. Pass it as `content` to `soul` for a labeled draft under
@@ -51,29 +64,33 @@ subagent across cards or stand in for an independent predictor, verifier or
 judge. Give a worker only its claimed body and allowed inputs, never the
 producer's reasoning.
 
-`persona_compile` prepares and synthesizes profiles once viable. `persona_blind`
-runs the blinded predictive test against the control baseline: start a run,
-have separate workers write cases, predict for the soul and control arms, and
-judge blinded. Record held-out answers only after both predictions exist.
-Check `persona_blind` `show` for soul versus baseline and regressions; use
-`persona_adjustment` to record and review representation corrections from
-misses. Replay must pass before held-out cases, and only the person's words are
-answers. Report predictive fidelity separately from support for a stated
-aspiration. Show one concrete choice the aspiration would change and use the
-person's judgment of its usefulness; never score a desired habit as observed.
+`persona_compile` prepares and synthesizes profiles once viable. Have
+independent compass-compile workers grade pending situations before viability.
+`persona_blind` runs the blinded predictive test against the control baseline
+over the collected held lessons: start a run, have separate workers write
+cases, predict for the soul and control arms, and judge blinded. Record
+held-out answers only after both predictions exist. Check `persona_blind`
+`show` for soul versus baseline and regressions; use `persona_adjustment` to
+record and review representation corrections from misses. Replay must pass
+before held-out cases, and only the person's words are answers. Treat the blind
+test as the gate: repeat the shared loop and record held lessons until the
+compiled outputs pass it. Report predictive fidelity separately from support
+for a stated aspiration. Show one concrete choice the aspiration would change
+and use the person's judgment of its usefulness; never score a desired habit as
+observed.
 
 ## Finish, override, publish
 
-Bound questions with the shared `interview_start` question budget and record
-them through `interview_ask`; `persona_finish` enforces no separate budget.
-Then deliver the best supported result and leave the next optional decision.
-`persona_finish` summarizes the outcome, without recording it, even when validation is pending
-and returns the artifacts and gaps. Acceptance is separate from validation and
-publication. Only when the person explicitly decides to accept a draft whose
-validation did not pass, record their reason with `persona_override`; it is
-stored separately and preserves the original verdict. `persona_publish` writes
-the built SOUL and skills to the prompts repository only after validation or a
-recorded acceptance of that exact build, never from accepting a private draft.
-It keeps the existing safeguard that refuses to overwrite a
-file edited outside the build. The legacy `ca-workflow plan` path remains
-available and unchanged.
+Bound questions with the shared interview skill's case loop and close cases
+with `case_close`; `persona_finish` enforces no separate budget. Then deliver
+the best supported result and leave the next optional decision.
+`persona_finish` summarizes the outcome, without recording it, even when
+validation is pending and returns the artifacts and gaps. Acceptance is
+separate from validation and publication. Only when the person explicitly
+decides to accept a draft whose validation did not pass, record their reason
+with `persona_override`; it is stored separately and preserves the original
+verdict. `persona_publish` writes the built SOUL and skills to the prompts
+repository only after validation or a recorded acceptance of that exact build,
+never from accepting a private draft. It keeps the existing safeguard that
+refuses to overwrite a file edited outside the build. The legacy
+`ca-workflow plan` path remains available and unchanged.
