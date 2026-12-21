@@ -60,7 +60,7 @@ def _current_revision(case: dict[str, Any]) -> int:
 
 def _verdict(state: dict[str, Any], case: dict[str, Any]) -> dict[str, Any]:
     revision = _current_revision(case)
-    needed = case.get("holds_after", 2)
+    needed = case.get("holds_after", 1)
     compared = [
         row for row in _hypotheticals(state, case)
         if isinstance(row.get("comparison"), dict)
@@ -158,14 +158,14 @@ TOOLS = {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 12,
-                "default": 6,
+                "default": 3,
                 "description": "Maximum hypotheticals allowed for the case.",
             },
             "holds_after": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 5,
-                "default": 2,
+                "default": 1,
                 "description": "Consecutive matched comparisons on the current lesson needed to hold.",
             },
         },
@@ -278,8 +278,8 @@ def handle_case_open(state: dict[str, Any], args: dict[str, Any]) -> dict[str, A
     subject = require_nonempty(args["subject"], "subject")
     situation = require_nonempty(args["situation"], "situation")
     source = optional_nonempty(args.get("source"), "source")
-    max_hypotheticals = _int_arg(args, "max_hypotheticals", 6, 1, 12)
-    holds_after = _int_arg(args, "holds_after", 2, 1, 5)
+    max_hypotheticals = _int_arg(args, "max_hypotheticals", 3, 1, 12)
+    holds_after = _int_arg(args, "holds_after", 1, 1, 5)
     now = utc_now()
     case_id = new_id(state, "case", "cases")
     record = {

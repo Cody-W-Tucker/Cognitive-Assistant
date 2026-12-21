@@ -61,10 +61,10 @@ one open question that would change the lesson. For example: "Were the builds
 slow for another reason, or did you not yet know the cache was what made
 them fast?"
 
-Write the lesson as the rule an agent should have followed. Hypotheticals test
-that rule on situations likely to recur: where it applies, where the person
-would want the agent to just act, and where they would bend it. Keep going
-until the case holds or the budget runs out.
+Write the lesson as the way an agent should work with the person, not as a
+fact about the case's topic, and save topic facts to the harness's memory. If
+their account doesn't already show where the lesson stops, test its opposite
+edge once, as the shared loop describes, then stop.
 
 Then record the result with `alignment_record_correction`, `case_id`,
 `reviewer: "person"` and `confirmed: true`. The lesson and whether it holds

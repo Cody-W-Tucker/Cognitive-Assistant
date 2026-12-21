@@ -1,13 +1,14 @@
 ---
 name: interview
-description: Learn how a person thinks about a situation until a lesson predicts their choices, then write it where it will be used. Use for project, brand or design interviews, or alongside a specialized interview skill.
+description: Turn a situation into a lasting lesson about how agents should work with the person, test only where it stops applying, and write it where it will be used. Use for project, brand or design interviews, or alongside a specialized interview skill.
 ---
 
 # Interview
 
-An interview turns the person's account of a situation into a lesson that
-another agent can apply. A lesson is done when an independent worker, given
-only the lesson, predicts the person's choice in situations it has not seen.
+An interview turns one situation into a lasting lesson about how agents and
+the person work together, and writes it where the long-term system will use
+it. Most situations deserve a lesson and no questions at all. Spend the
+person's attention only on where a lesson stops applying.
 
 Name the destination first: a Langfuse correction, persona evidence, a
 section of `BRAND.md`, an instructions file. Use the matching consumer skill or
@@ -28,35 +29,40 @@ before opening a new one.
 2. **Account.** Ask one open question about what they saw and wanted. Save
    their words with `case_account`. Never ask them to restate the exchange,
    pick a field value, answer yes or no or approve a draft.
-3. **Lesson.** Write the rule their account implies with `lesson_draft`: what
-   an agent should notice and do, in one to three sentences. Don't show it to
-   them for approval.
-4. **Hypotheticals.** Add situations with `hypothetical_add` that change one
-   fact the lesson depends on: where it should apply, where it should not, and
-   where the person might bend it. Prefer situations likely to come up again.
-5. **Predict blind.** For each hypothetical, give a fresh worker only the
-   `predictor_card` and have it record `prediction_add`. Never predict
-   yourself, and never pass the account or earlier answers.
+3. **Lesson.** Write the lesson with `lesson_draft` at the level of the working
+   relationship, not the case's topic. "Verify a stated fact before removing a
+   safeguard and name the trade-off in one sentence" is a lesson; "keep lint in
+   the flake check" is a fact about one repository. Save facts like that to the
+   harness's memory instead.
+4. **Find the limit.** Every lesson overcorrects somewhere. "Challenge me when
+   I'm wrong" becomes nagging; "just do it" becomes skipping a real risk. Add
+   one hypothetical with `hypothetical_add` that sits on that opposite edge,
+   preferably from a different domain than the case. Do not test variations
+   of the case's own topic, and do not invent constraints that force a
+   workaround.
+5. **Predict blind.** Give a fresh worker only the `predictor_card` and have it
+   record `prediction_add`. Never predict yourself.
 6. **Ask.** Show the person the hypothetical, not the prediction. Save their
    words with `hypothetical_answer`.
-7. **Compare.** A different fresh worker compares the prediction with the
-   answer and records `comparison_add`. On a miss, revise the lesson; earlier
-   matches no longer count. On a match, continue.
-8. **Hold.** The case holds when the latest predictions from the current
-   lesson matched; `case_get` shows the verdict. Then write the result to its
-   destination and close with `case_close`. If the hypothetical budget runs
-   out first, close it as `budget` and deliver the best lesson, labeled as
-   not yet holding. Record `held` without holding only on the person's own
-   decision, with their reason.
+7. **Compare.** A different fresh worker records `comparison_add`. A match
+   means the lesson, including its limit, predicts the person: it holds. Stop
+   there. On a miss, rewrite the lesson's limit from their answer and try one
+   more edge at most.
+8. **Close.** Write the lesson to its destination and close with
+   `case_close`. If the person says the case isn't worth more time, close it
+   at once: `held` with their words as the override reason if their account
+   already settled the lesson, otherwise `abandoned`.
+
+When the person's account already shows where the limit is, skip the
+hypothetical: record the lesson and close it as `held` with their words as
+the reason. When a prediction already worked in the original situation, that
+is the evidence; don't re-prove it.
 
 Ask one thing at a time. If the person challenges a hypothetical's premise,
-answer the challenge; that reply is not their answer. If you then reword the
-situation, add the reworded version as a new hypothetical with its own blind
-prediction, and save their answer against the version they actually answered.
-If you think a judge misread an answer, say so and revise the lesson; never
-record a comparison yourself. If an answer already settles a hypothetical you
-planned, drop it. Never spend a turn restating what they said. Honor skips
-and corrections.
+answer the challenge; that reply is not their answer. A reworded situation is
+a new hypothetical with its own blind prediction. If you think a judge
+misread an answer, say so and revise the lesson; never record a comparison
+yourself. Never spend a turn restating what they said.
 
 ## Reconstruct a past decision before asking about it
 

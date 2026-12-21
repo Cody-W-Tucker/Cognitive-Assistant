@@ -26,14 +26,9 @@ object). Keep tool output and worker work out of the person-facing conversation.
 2. Reconstruct historical decisions as in the shared interview guidance.
    Distinguish a preference expressed today from a remembered decision. Ask one
    concrete question at a time. Run each situation through the shared loop:
-   open the case with `case_open`, save the person's words verbatim with
-   `case_account`, draft the rule with `lesson_draft`, add hypotheticals with
-   `hypothetical_add`, get an independent predictor's answer from
-   `predictor_card` and `prediction_add`, record the person's verbatim answer
-   with `hypothetical_answer`, and have a different independent judge record
-   `comparison_add`. On a miss, revise the lesson; on matches, check `case_get`
-   for the computed verdict and close with `case_close`. Never predict yourself
-   or show the prediction to the person.
+   the lesson describes how the person works, and the only hypothetical
+   tests where that lesson stops applying. Stop at the first match. Never
+   predict yourself or show the prediction to the person.
 3. When a case holds, or the person explicitly overrides a non-holding case and
    you close it `held` with `override_reason` and `override_by`, call
    `persona_record_lesson` with its `case_id`, profile, optional `roots` and
