@@ -181,11 +181,18 @@ def row_versions(row: dict[str, Any]) -> dict[str, int]:
 
 def versions_by_trace(since: datetime, end: datetime | None = None) -> dict[str, dict[str, int]]:
     found: dict[str, dict[str, int]] = {}
-    rows = observations(since, VERSION_FIELDS, ("name", "=", GENERATION), end=end)
-    for row in sorted(rows, key=lambda item: item.get("startTime") or ""):
-        versions = row_versions(row)
-        if versions:
-            found.setdefault(row["traceId"], {}).update(versions)
+    stop = end or now()
+    # Fold each day's high-volume generation metadata before fetching the next.
+    while since < stop:
+        until = min(since + WINDOW, stop)
+        rows = observations(since, VERSION_FIELDS, ("name", "=", GENERATION), end=until)
+        for row in sorted(rows, key=lambda item: item.get("startTime") or ""):
+            versions = row_versions(row)
+            if versions:
+                found.setdefault(row["traceId"], {}).update(versions)
+                if len(found) > MAX_ROWS:
+                    raise Failure("Too many versioned traces; narrow the window")
+        since = until
     return found
 
 
@@ -227,6 +234,8 @@ def _turn(row: dict[str, Any], generation_versions: dict[str, dict[str, int]],
     if missing_session:
         session_id = trace_id
     input_text, output_text = plain(row.get("input")), plain(row.get("output"))
+    if output_text.strip() == "NO_REPLY" and row.get("name") == "Hermes turn":
+        output_text = ""
     recovered = False
     if not output_text and row.get("name") == OPENCODE_TURN:
         if trace_id not in answers:

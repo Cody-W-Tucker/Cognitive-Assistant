@@ -26,6 +26,14 @@ class PlainTests(unittest.TestCase):
 
 
 class PaginationTests(unittest.TestCase):
+    def test_version_history_folds_daily_batches_without_losing_later_revision(self):
+        def page(query):
+            revision = 1 if query["fromStartTime"] == START.isoformat() else 2
+            return {"data": [{"traceId": "one", "promptName": "root", "promptVersion": revision}]}
+
+        with patch.object(evidence, "fetch", side_effect=page), patch.object(evidence, "MAX_ROWS", 1):
+            self.assertEqual(evidence.versions_by_trace(START, END + timedelta(days=1)), {"one": {"root": 2}})
+
     def test_bad_response_is_not_an_empty_population(self):
         with patch.object(evidence, "fetch", return_value={"error": "unavailable"}):
             with self.assertRaises(evidence.Failure):

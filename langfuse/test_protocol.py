@@ -38,7 +38,10 @@ class ProtocolTests(unittest.TestCase):
             "trace_id": "mixed-scheduled", "time": "2026-12-01T00:01:00Z",
             "input": "[IMPORTANT: You are running as a scheduled cron job. needle", "output": "needle",
         })
+        evaluator = session("evaluation", "copied request")
+        evaluator["turns"][0]["name"] = "Execute evaluator: case"
         rows = [
+            evaluator,
             session("human", "ask needle"),
             mixed,
             session("ses_nightly_201_abc", "Overnight flake update #201 needle"),
@@ -55,7 +58,7 @@ class ProtocolTests(unittest.TestCase):
                          clue=None, seed=1, sample=10)
         packet = protocol.sample(rows, args)
         self.assertEqual(packet["population"]["excluded"], {
-            "nightly_session": 1, "shell_probe": 3, "scheduled_envelope": 2,
+            "nightly_session": 1, "shell_probe": 3, "scheduled_envelope": 2, "evaluation": 1,
         })
         ids = packet["groups"]["ordinary"]["ids"]
         self.assertIn("human", ids)

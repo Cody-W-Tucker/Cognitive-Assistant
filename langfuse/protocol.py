@@ -93,11 +93,15 @@ def sample(rows: list[dict], args: Namespace) -> dict:
         reasons = set()
         for turn in session["turns"]:
             excerpt, reason = signal(turn["input"])
+            if turn.get("name", "").startswith(("experiment-item-run", "Execute evaluator:")):
+                excerpt, reason = "", "evaluation"
             turns.append({**turn, "request": excerpt})
             if reason:
                 reasons.add(reason)
         if args.population == "requests" and not any(t["request"] for t in turns):
-            if "shell_probe" in reasons:
+            if "evaluation" in reasons:
+                excluded["evaluation"] += 1
+            elif "shell_probe" in reasons:
                 excluded["shell_probe"] += 1
             elif "scheduled_envelope" in reasons:
                 excluded["scheduled_envelope"] += 1
