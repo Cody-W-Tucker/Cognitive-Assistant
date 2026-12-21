@@ -4,19 +4,15 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from interview import lifecycle, records, store, work
+from interview import loop, store
 from interview.validation import validate_tool_definitions
 
-_MODULES = (lifecycle, records, work)
+_MODULES = (loop,)
 
 CORE_READS = frozenset({
-    "interview_list",
-    "interview_get",
-    "interpretation_list",
-    "evidence_list",
-    "defer_list",
-    "artifact_get",
-    "artifact_list",
+    "case_list",
+    "case_get",
+    "predictor_card",
 })
 
 
