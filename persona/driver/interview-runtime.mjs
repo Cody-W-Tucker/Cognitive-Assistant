@@ -371,10 +371,11 @@ export function createInterviewService({ cwd, env = process.env, limits = {} } =
   const config = validateLimits({ ...DEFAULT_LIMITS, ...limits });
   const limiter = createLimiter(config.maxConcurrent);
   const binary = resolveInterviewBinary(env);
+  const getSchema = (signal) => loadSchema({ binary, cwd, env, signal, config, limiter });
 
   async function search(input = {}, { signal } = {}) {
     if (!isPlainObject(input)) throw new Error("interview_search input must be a JSON object.");
-    const schema = await loadSchema({ binary, cwd, env, signal, config, limiter });
+    const schema = await getSchema(signal);
     return searchSchema(schema, input, config);
   }
 
@@ -385,7 +386,7 @@ export function createInterviewService({ cwd, env = process.env, limits = {} } =
     if (Buffer.byteLength(code, "utf8") > config.maxCodeBytes) {
       throw new Error(`interview_execute code exceeds ${config.maxCodeBytes} bytes.`);
     }
-    const schema = await loadSchema({ binary, cwd, env, signal, config, limiter });
+    const schema = await getSchema(signal);
     let callCount = 0;
     let permissionError;
 
@@ -506,11 +507,7 @@ export function createInterviewService({ cwd, env = process.env, limits = {} } =
     search,
     execute,
     getSchema,
-    get binary() {
-      return currentBinary();
-    },
-    get cwd() {
-      return cwd;
-    },
+    binary,
+    cwd,
   };
 }
