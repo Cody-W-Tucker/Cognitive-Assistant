@@ -9,6 +9,42 @@ Name the decision the evidence would change, the affected tasks and the
 outcome the person cares about. Start at the question asked. Read the linked
 methods as you reach them.
 
+## Shared protocol
+
+Explore empirically by default with the `langfuse` skill and `ca-research`.
+Do not decide from instructions or introspection alone. Keep packets, datasets,
+evaluations and scores in Langfuse or command output, and cite trace and
+session IDs instead of copying private transcripts. If access or a needed
+signal is missing, name the gap and how to resolve it.
+
+- **Sample.** Start from an ordinary random sample. Run
+  `ca-research discover --window 30d --sample 30 --seed 42 [--clue TEXT] [--application boundary|capability] > packet.json`.
+  Record the window, seed, sample size and packet. Use `--clue` for separate
+  enrichment; estimate prevalence from the ordinary sample alone.
+- **Contrast counterfactuals.** Compare a specific session with the packet:
+  `ca-research contrast --candidate SESSION_ID < packet.json`. Ask what would
+  have had to change for a different result. Check the counterfactual against
+  successes and counterexamples. Include successful limits: a blocked or
+  refused action can be the desired result.
+- **Check decisions.** Write options as JSON and validate their structure with
+  `ca-research validate --application boundary|capability < options.json`.
+  Each option needs string `action`, `unlock`, `verification`, `uncertainty`,
+  `mechanism` and `limit`, plus `evidence` as a nonempty list of trace IDs.
+  Validation returns `review: pending`; it never proves a claim is true.
+- **Review progressively.** Ask an independent reviewer to challenge the
+  question, selection, measurement and candidate interpretation as each
+  appears, not only at the end. Check arithmetic and claims against linked
+  traces. Call a result inconclusive when uncertainty, missing outcomes or
+  confounding leaves the decision open.
+- **Freeze evaluations.** Define the decision rule, measures, split and
+  stopping point before outcomes. Pipe the manifest to
+  `ca-research freeze`; inspect the preview, then add `--publish` to freeze it
+  in Langfuse. After outcomes, pipe paired replay scores JSON to
+  `ca-research evaluate`. Never tune on held-out cases or rerun them to seek
+  confirmation.
+
+## Routes
+
 - **Explore:** "Where am I doing work the agent could have done?"
   [Select evidence](references/evidence-selection.md) and
   [discover patterns](references/discovery.md). Return candidates and
@@ -20,7 +56,8 @@ methods as you reach them.
   and [validate it independently](references/evaluator-validation.md).
 - **Compare:** "Would we do as well without retrieval?"
   [Design a comparison](references/experimental-design.md) using validated
-  measures and [assess the intervention](references/intervention-assessment.md).
+  measures, freeze the evaluation before outcomes, and
+  [assess the intervention](references/intervention-assessment.md).
   For multi-candidate iterative search over prompt or skill edits on a replayable
   Langfuse dataset, follow
   [iterative search](references/experimental-design.md#iterative-search-on-a-replay-dataset).
@@ -36,8 +73,7 @@ methods as you reach them.
   judgment or behavior patterns.
 
 Use the `langfuse` skill for trace access, datasets, annotation, scores and
-replays. Keep evidence there. Cite IDs instead of copying private transcripts
-into files. If access or a needed signal is missing, name the gap and how to
-resolve it. Distinguish a proposed study from one you ran.
+replays. Keep evidence there. Distinguish a proposed study from one you ran.
 
-Finish each route with a [research review](references/research-review.md).
+Finish each route with a [research review](references/research-review.md) and
+the decision the evidence supports.
