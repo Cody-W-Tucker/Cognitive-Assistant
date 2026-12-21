@@ -18,8 +18,9 @@ exported as `lib.harness.experiment` and `lib.harness.langfuse`;
 manual); `lib.mkContext` exposes `context.nix`.
 `experiment` takes the prompts repository path for experiment records and
 installs the `experiment` command. It counts patterns in Langfuse and records
-before-and-after changes. The [experiment](../.agents/skills/experiment/SKILL.md)
-and [research](../.agents/skills/research/SKILL.md) skills belong to the
+before-and-after changes. The [experiment](../.agents/skills/experiment/SKILL.md),
+[research](../.agents/skills/research/SKILL.md) and
+[boundary](../.agents/skills/boundary/SKILL.md) skills belong to the
 checkout so agents use the methods from the branch they are working on.
 
 `langfuse.nix` takes the packaged Claude Code Langfuse plugin and enables

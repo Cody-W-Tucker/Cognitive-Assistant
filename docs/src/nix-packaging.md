@@ -3,8 +3,10 @@
 The root flake exposes Cognitive-Assistant's own outputs:
 
 - `lib.harness.experiment` takes a records directory and returns a Home Manager
-  module for the `experiment` command. The checkout supplies the `experiment`
-  and `research` skills in `.agents/skills/`.
+  module for the `experiment` command. The checkout supplies the `boundary`,
+  `experiment` and `research` skills in `.agents/skills/`. Ask `boundary`
+  to find what becomes possible by changing a relationship across a limit;
+  it is stateless and neither `research` nor `experiment` gates a small try.
   Ask `research` to discover recurring friction, investigate a claim, compare
   agents with and without a capability, or iteratively optimize a prompt or
   skill over many candidates on a replay dataset. It uses Langfuse for
