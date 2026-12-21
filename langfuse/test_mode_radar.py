@@ -92,6 +92,31 @@ class ModeRadarTests(unittest.TestCase):
             "USER:\nfix it\n\nASSISTANT:\nfixed the bug",
         )
 
+    def test_fetch_turns_generation_lookup_failure_does_not_abort(self) -> None:
+        def fake_api(resource: str, action: str, *args: str) -> dict:
+            name = args[args.index("--name") + 1] if "--name" in args else ""
+            if name == "opencode.generation":
+                raise SystemExit("generation lookup failed")
+            if name == "opencode.turn":
+                return {"data": [{
+                    "id": "obs-1", "traceId": "tr-1", "name": "opencode.turn",
+                    "input": "fix it", "output": "",
+                }]}
+            return {"data": []}
+
+        with patch.object(mode_radar, "langfuse_api", side_effect=fake_api):
+            turns = mode_radar.fetch_turns(24)
+        self.assertEqual(turns[0]["output"], "")
+        self.assertIsNone(mode_radar.build_state(turns[0]))
+
+    def test_fetch_existing_scores_allows_more_than_turn_cap(self) -> None:
+        rows = {"data": [
+            {"id": f"s-{i}", "name": "requested_mode"} for i in range(3000)
+        ]}
+        with patch.object(mode_radar, "langfuse_api", return_value=rows):
+            existing = mode_radar.fetch_existing_scores(24)
+        self.assertEqual(len(existing), 3000)
+
     def test_run_dry_run_skips_writes(self) -> None:
         turns = [
             {"id": "obs-1", "traceId": "tr-1", "input": "do x", "output": "planned x"},
@@ -127,6 +152,26 @@ class ModeRadarTests(unittest.TestCase):
         self.assertEqual(summary["scored"], 1)
         mock_write.assert_called_once()
         self.assertEqual(len(mock_write.call_args.args[0]), 3)
+
+    def test_run_skips_partially_scored_turn_without_splicing(self) -> None:
+        turns = [
+            {"id": "obs-1", "traceId": "tr-1", "input": "do x", "output": "done x"},
+            {"id": "obs-2", "traceId": "tr-2", "input": "do y", "output": "done y"},
+        ]
+        existing = {mode_radar.score_id("obs-1", "requested_mode")}
+        with (
+            patch.object(mode_radar, "fetch_turns", return_value=turns),
+            patch.object(mode_radar, "fetch_existing_scores", return_value=existing),
+            patch.object(mode_radar, "classify_turn", return_value=("scaffolding", "scaffolding")),
+            patch.object(mode_radar, "write_scores") as mock_write,
+        ):
+            summary = mode_radar.run(24, "http://127.0.0.1:18091", "ca-mode-radar", dry_run=False)
+        self.assertEqual(summary["already_scored"], 1)
+        self.assertEqual(summary["scored"], 1)
+        mock_write.assert_called_once()
+        written = mock_write.call_args.args[0]
+        self.assertEqual({s["observationId"] for s in written}, {"obs-2"})
+        self.assertEqual(len(written), 3)
 
     def test_run_counts_per_turn_failure_and_continues(self) -> None:
         turns = [

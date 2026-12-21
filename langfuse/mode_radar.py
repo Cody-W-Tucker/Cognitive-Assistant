@@ -16,6 +16,9 @@ DEFAULT_CLASSIFIER = "ca-mode-radar"
 DEFAULT_LAYA_URL = "http://127.0.0.1:18091"
 MAX_TEXT_CHARS = 4000
 MAX_ITEMS = 2000
+MAX_SCORE_ITEMS = 10000
+MAX_GENERATIONS_PER_TRACE = 100
+MAX_RECOVERIES = 500
 MODES = frozenset({"execution", "scaffolding", "diagnosis", "support"})
 SCORE_NAMES = ("requested_mode", "delivered_mode", "mode_mismatch")
 
@@ -42,12 +45,40 @@ def window_start(hours: int) -> str:
     return (datetime.now(UTC) - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def list_capped(resource: str, *args: str) -> list[dict[str, Any]]:
-    body = langfuse_api(resource, "list", *args, "--all", "--max-items", str(MAX_ITEMS))
+def _list_body(resource: str, limit: int, *args: str) -> dict[str, Any]:
+    return langfuse_api(resource, "list", *args, "--all", "--max-items", str(limit))
+
+
+def list_capped(resource: str, *args: str, limit: int = MAX_ITEMS) -> list[dict[str, Any]]:
+    body = _list_body(resource, limit, *args)
     data = body.get("data", [])
-    if len(data) >= MAX_ITEMS or (body.get("meta") or {}).get("cursor"):
+    if len(data) >= limit or (body.get("meta") or {}).get("cursor"):
         raise SystemExit(f"Too many {resource}; reduce --hours")
     return data
+
+
+def list_limited(resource: str, *args: str, limit: int) -> list[dict[str, Any]]:
+    return _list_body(resource, limit, *args).get("data", [])
+
+
+def generation_answer(trace_id: str, since: str) -> str:
+    rows = list_limited(
+        "observations",
+        "--name",
+        GENERATION_NAME,
+        "--trace-id",
+        trace_id,
+        "--from-start-time",
+        since,
+        limit=MAX_GENERATIONS_PER_TRACE,
+    )
+    for row in sorted(rows, key=lambda item: item.get("startTime") or "", reverse=True):
+        if row.get("traceId") != trace_id:
+            continue
+        text = visible_text(row.get("output"))
+        if text:
+            return text
+    return ""
 
 
 def fetch_turns(hours: int) -> list[dict[str, Any]]:
@@ -70,23 +101,18 @@ def fetch_turns(hours: int) -> list[dict[str, Any]]:
         and obs.get("traceId")
         and not visible_text(obs.get("output"))
     ]
-    if missing:
-        generations = list_capped(
-            "observations",
-            "--name",
-            GENERATION_NAME,
-            "--from-start-time",
-            since,
-        )
-        by_trace: dict[str, str] = {}
-        for row in sorted(generations, key=lambda item: item.get("startTime") or ""):
-            text = visible_text(row.get("output"))
-            trace_id = row.get("traceId")
-            if text and trace_id:
-                by_trace[trace_id] = text
-        for obs in missing:
-            if obs["traceId"] in by_trace:
-                obs["output"] = by_trace[obs["traceId"]]
+    answers: dict[str, str] = {}
+    for obs in missing:
+        trace_id = obs["traceId"]
+        if trace_id not in answers:
+            if len(answers) >= MAX_RECOVERIES:
+                break
+            try:
+                answers[trace_id] = generation_answer(trace_id, since)
+            except (Exception, SystemExit):
+                answers[trace_id] = ""
+        if answers[trace_id]:
+            obs["output"] = answers[trace_id]
     return turns
 
 
@@ -95,8 +121,11 @@ def fetch_existing_scores(hours: int) -> set[Any]:
         "scores",
         "--name",
         ",".join(SCORE_NAMES),
+        "--fields",
+        "subject",
         "--from-timestamp",
         window_start(hours),
+        limit=MAX_SCORE_ITEMS,
     )
     existing: set[Any] = set()
     for row in rows:
@@ -265,7 +294,7 @@ def run(hours: int, laya_url: str, classifier: str, dry_run: bool) -> dict[str, 
     already_scored = 0
     for obs in turns:
         present = existing_score_names(obs.get("id", ""), existing)
-        if len(present) == len(SCORE_NAMES):
+        if present:
             already_scored += 1
             continue
         state = build_state(obs)
@@ -278,12 +307,8 @@ def run(hours: int, laya_url: str, classifier: str, dry_run: bool) -> dict[str, 
             if not req_mode or not del_mode:
                 skipped += 1
                 continue
-            scores = [
-                item
-                for item in build_scores(obs, req_mode, del_mode)
-                if item["name"] not in present
-            ]
-            if not dry_run and scores:
+            scores = build_scores(obs, req_mode, del_mode)
+            if not dry_run:
                 write_scores(scores)
         except (Exception, SystemExit):
             failed += 1
