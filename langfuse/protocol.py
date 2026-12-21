@@ -1,5 +1,6 @@
 """Population selection and reviewable, outcome-neutral intervention search."""
 
+import json
 import re
 from argparse import Namespace
 from collections import Counter
@@ -7,20 +8,73 @@ from collections import Counter
 import methods
 
 
+NIGHTLY_PREFIX = "ses_nightly_"
 # These are observable envelope markers, not a claim of human authorship.
-AUTOMATION = ("Workspace boundary (important):", "CONTEXT:", "[ASYNC DELEGATION",
-              "[Background process ", "[IMPORTANT: You are running as a scheduled",
-              "Review the conversation above and consider saving to memory",
-              "[IMPORTANT: The user has invoked", "<background-result", "<system-update>")
+SCHEDULED = ("[IMPORTANT: You are running as a scheduled",
+             "You are running as a scheduled")
+AUTOMATION = SCHEDULED + (
+    "Workspace boundary (important):", "CONTEXT:", "[ASYNC DELEGATION",
+    "[Background process ", "Review the conversation above and consider saving to memory",
+    "[IMPORTANT: The user has invoked", "<background-result", "<system-update>")
 INJECTION = re.compile(r"<(memory-context|deja-recall|hindsight_pages|hindsight_page_refresh)>.*?</\1>", re.S)
+# Only explicit test-probe templates; ordinary requests that mention a shell are preserved.
+SHELL_PROBE = re.compile(
+    r"^(?:"
+    r"Run exactly this shell command\b"
+    r"|Run these [^\n]{0,40}?shell commands, one tool call each\b"
+    r"|Run the shell command: [^\n]+?\. Then tell me exactly what happened\.?$"
+    r"|Load (?:the )?[\w-]+ skill with the skill tool, then run [^\n]+? in the shell, "
+    r"then reply with the single word [\w-]+\.?$"
+    r")",
+    re.I,
+)
+
+
+def _visible(text: str) -> str:
+    """Unwrap the observed JSON state.input envelope, if present."""
+    current = text
+    for _ in range(3):
+        stripped = current.strip()
+        if not stripped.startswith("{"):
+            break
+        try:
+            parsed = json.loads(stripped)
+        except ValueError:
+            break
+        if not isinstance(parsed, dict):
+            break
+        state = parsed.get("state")
+        if not isinstance(state, dict) or "input" not in state:
+            break
+        payload = state["input"]
+        if isinstance(payload, str):
+            current = payload
+        elif isinstance(payload, list) and payload and all(
+            isinstance(item, dict) and item.get("type") == "input_text"
+            and isinstance(item.get("text"), str) for item in payload
+        ):
+            current = "\n".join(item["text"] for item in payload)
+        else:
+            break
+    return current
+
+
+def signal(text: str) -> tuple[str, str | None]:
+    """Return the request excerpt and an observable exclusion reason when empty."""
+    visible = INJECTION.sub("", _visible(text)).strip()
+    if visible.startswith(SCHEDULED):
+        return "", "scheduled_envelope"
+    if visible.startswith(AUTOMATION):
+        return "", "automation_envelope"
+    excerpt = re.split(r"<(?:memory-context|deja-recall|hindsight_pages|hindsight_page_refresh)>|"
+                       r"\n\[Note: this (?:message is a delegation|is a voice)", visible, maxsplit=1)[0].strip()
+    if SHELL_PROBE.match(excerpt):
+        return "", "shell_probe"
+    return excerpt, None if excerpt else "empty"
 
 
 def request(text: str) -> str:
-    visible = INJECTION.sub("", text).strip()
-    if visible.startswith(AUTOMATION):
-        return ""
-    return re.split(r"<(?:memory-context|deja-recall|hindsight_pages|hindsight_page_refresh)>|"
-                    r"\n\[Note: this (?:message is a delegation|is a voice)", visible, maxsplit=1)[0].strip()
+    return signal(text)[0]
 
 
 def sample(rows: list[dict], args: Namespace) -> dict:
@@ -31,9 +85,24 @@ def sample(rows: list[dict], args: Namespace) -> dict:
         if args.harness and not set(session["harnesses"]).issubset(args.harness):
             excluded["outside_harnesses"] += 1
             continue
-        turns = [{**t, "request": request(t["input"])} for t in session["turns"]]
+        if (args.population == "requests" and isinstance(session.get("id"), str)
+                and session["id"].startswith(NIGHTLY_PREFIX)):
+            excluded["nightly_session"] += 1
+            continue
+        turns = []
+        reasons = set()
+        for turn in session["turns"]:
+            excerpt, reason = signal(turn["input"])
+            turns.append({**turn, "request": excerpt})
+            if reason:
+                reasons.add(reason)
         if args.population == "requests" and not any(t["request"] for t in turns):
-            excluded["no_request_signal"] += 1
+            if "shell_probe" in reasons:
+                excluded["shell_probe"] += 1
+            elif "scheduled_envelope" in reasons:
+                excluded["scheduled_envelope"] += 1
+            else:
+                excluded["no_request_signal"] += 1
             continue
         selected.append({**session, "turns": turns})
         strata[tuple(session["harnesses"])] += 1
@@ -43,7 +112,9 @@ def sample(rows: list[dict], args: Namespace) -> dict:
         "source_sessions": len(rows), "excluded": dict(excluded), "mode": args.population,
         "harnesses": sorted(set(args.harness or [])),
         "strata": [{"harnesses": list(k), "eligible": n} for k, n in sorted(strata.items())],
-        "signal": "Nonempty input after known automation/context markers; author unverified.",
+        "signal": ("Nonempty request after known automation/context markers; excludes "
+                   "ses_nightly_ session ids, scheduled envelopes and explicit shell probes in "
+                   "requests mode; audit all mode includes them; author unverified."),
     }
     return packet
 
