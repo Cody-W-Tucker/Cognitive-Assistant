@@ -49,7 +49,12 @@ before opening a new one.
    not yet holding. Record `held` without holding only on the person's own
    decision, with their reason.
 
-Ask one thing at a time. If an answer already settles a hypothetical you
+Ask one thing at a time. If the person challenges a hypothetical's premise,
+answer the challenge; that reply is not their answer. If you then reword the
+situation, add the reworded version as a new hypothetical with its own blind
+prediction, and save their answer against the version they actually answered.
+If you think a judge misread an answer, say so and revise the lesson; never
+record a comparison yourself. If an answer already settles a hypothetical you
 planned, drop it. Never spend a turn restating what they said. Honor skips
 and corrections.
 
