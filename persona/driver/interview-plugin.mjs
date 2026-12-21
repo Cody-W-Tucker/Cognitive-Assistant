@@ -5,7 +5,7 @@ export const INTERVIEW_SEARCH_SCHEMA = {
   properties: {
     name: {
       type: "string",
-      description: "Exact flat operation name to inspect, for example interview_start.",
+      description: "Exact flat operation name to inspect, for example case_open.",
     },
     query: {
       type: "string",
@@ -35,10 +35,10 @@ export const INTERVIEW_EXECUTE_SCHEMA = {
 };
 
 export const INTERVIEW_SEARCH_DESCRIPTION =
-  'Discover CLI operations before interview_execute. Inspect an exact input schema with {"name":"interview_start"}, search descriptions with {"query":"persona"}, or list with {}. Refine the search if truncated.';
+  'Discover CLI operations before interview_execute. Inspect an exact input schema with {"name":"case_open"}, search descriptions with {"query":"persona"}, or list with {}. Refine the search if truncated.';
 
 export const INTERVIEW_EXECUTE_DESCRIPTION =
-  'Run confined PsychoScript using operations discovered with interview_search. Example: return await call("interview_list", {}); or return await tools.interview_start({title:"Brand",bounds:{max_questions:3}}); No shell or direct filesystem access. Each call is permission-checked and commits separately. Await all calls. Limits: 90 seconds per call, 180 seconds per program, 32 calls, 4 concurrent.';
+  'Run confined PsychoScript using operations discovered with interview_search. Example: return await call("case_list", {}); or return await tools.case_open({subject:"alignment",situation:"Reviewing a routing mismatch"}); No shell or direct filesystem access. Each call is permission-checked and commits separately. Await all calls. Limits: 90 seconds per call, 180 seconds per program, 32 calls, 4 concurrent.';
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);

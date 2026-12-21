@@ -42,7 +42,7 @@ function validateOperationName(name) {
     RESERVED_NAMES.has(name)
   ) {
     throw new Error(
-      `Invalid interview operation name ${JSON.stringify(name)}; expected a flat name such as interview_start.`,
+      `Invalid interview operation name ${JSON.stringify(name)}; expected a flat name such as case_open.`,
     );
   }
   return name;
