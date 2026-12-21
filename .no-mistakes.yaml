@@ -16,6 +16,10 @@ review:
         Run `nix run --inputs-from . playbook#playbook-docs -- rules` from the project root.
         Judge prose against the full output. Report a failure to load it. Leave writing to the document step.
         Do not request test coverage for prose.
+    - path: "checks/playbook.yml"
+      instructions: |
+        Check whether any rule switched off with `playbook-rules off` carries a reason that holds for this project.
+        When a rule is wrong for every project rather than this one, suggest offering the change through `playbook-request-feature`.
 
 test:
   instructions: |
