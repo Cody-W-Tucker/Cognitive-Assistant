@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import hashlib
-from pathlib import Path
 from typing import Any
 
 from interview.store import (
     ToolError,
+    current_directory,
     get_record,
     new_id,
     optional_nonempty,
+    owned_records,
     require_nonempty,
     require_object,
     snapshot,
@@ -29,7 +30,7 @@ _OUTCOMES = ["completed", "abandoned"]
 
 TOOLS = {
     "interview_start": tool_definition(
-        "Start a bounded interview with a finite question budget.",
+        "Start a bounded interview in this directory with a finite question budget.",
         {
             "title": _STRING,
             "purpose": _STRING,
@@ -43,7 +44,7 @@ TOOLS = {
         [],
     ),
     "interview_get": tool_definition(
-        "Return an interview with counts and, on request, its questions and verbatim answers.",
+        "Return an interview in this directory with counts and, on request, its questions and verbatim answers.",
         {"interview_id": _STRING, "transcript": {"type": "boolean"}},
         ["interview_id"],
     ),
@@ -77,6 +78,17 @@ TOOLS = {
         {"question_id": _STRING, "answer": _STRING, "author": _STRING},
         ["question_id", "answer"],
     ),
+    "interview_answer_reference": tool_definition(
+        "Close an open question by referencing a verbatim answer kept in a consumer's own record, "
+        "without copying its text into this interview.",
+        {
+            "question_id": _STRING,
+            "consumer": _STRING,
+            "record_id": _STRING,
+            "locator": _STRING,
+        },
+        ["question_id", "consumer", "record_id"],
+    ),
 }
 
 
@@ -85,27 +97,31 @@ def _interview(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
 
 
 def _count_for(state: dict[str, Any], collection: str, interview_id: str) -> int:
-    return sum(1 for row in state[collection].values() if row.get("interview_id") == interview_id)
+    return sum(
+        1 for row in owned_records(state, collection)
+        if row.get("interview_id") == interview_id
+    )
 
 
 def _counts(state: dict[str, Any], interview_id: str) -> dict[str, int]:
-    questions = [row for row in state["questions"].values() if row["interview_id"] == interview_id]
-    cards = [row for row in state["cards"].values() if row["interview_id"] == interview_id]
-    deferrals = [row for row in state["deferrals"].values() if row["interview_id"] == interview_id]
+    questions = [
+        row for row in owned_records(state, "questions")
+        if row.get("interview_id") == interview_id
+    ]
+    deferrals = [
+        row for row in owned_records(state, "deferrals")
+        if row.get("interview_id") == interview_id
+    ]
     return {
         "questions": len(questions),
         "open_questions": sum(1 for row in questions if row["status"] == "open"),
         "answers": _count_for(state, "answers", interview_id),
+        "answer_references": sum(1 for row in questions if row["status"] == "referenced"),
         "interpretations": _count_for(state, "interpretations", interview_id),
         "evidence": _count_for(state, "evidence", interview_id),
         "deferrals_open": sum(1 for row in deferrals if row["status"] == "open"),
         "deferrals_resolved": sum(1 for row in deferrals if row["status"] == "resolved"),
-        "cards_open": sum(1 for row in cards if row["status"] == "open"),
-        "cards_claimed": sum(1 for row in cards if row["status"] == "claimed"),
-        "cards_completed": sum(1 for row in cards if row["status"] == "completed"),
         "artifacts": _count_for(state, "artifacts", interview_id),
-        "evaluations": _count_for(state, "evaluations", interview_id),
-        "overrides": _count_for(state, "overrides", interview_id),
     }
 
 
@@ -121,7 +137,7 @@ def handle_start(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
     record = {
         "id": interview_id,
         "title": title,
-        "directory": str(Path.cwd()),
+        "directory": current_directory(),
         "purpose": purpose,
         "bounds": {"max_questions": max_questions},
         "status": "active",
@@ -138,11 +154,10 @@ def handle_start(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
 
 
 def handle_list(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
-    directory = str(Path.cwd())
     return {"interviews": [
         {key: row[key] for key in ("id", "title", "status", "updated_at")}
-        for row in state["interviews"].values()
-        if row.get("directory") == directory and row["status"] in ("active", "paused")
+        for row in owned_records(state, "interviews")
+        if row["status"] in ("active", "paused")
     ]}
 
 
@@ -151,11 +166,23 @@ def handle_get(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
     result = snapshot(record)
     result["counts"] = _counts(state, record["id"])
     if args.get("transcript"):
-        result["transcript"] = [
-            {**question, "answer": state["answers"].get(question["answer_id"])}
-            for question in sorted(state["questions"].values(), key=lambda row: row["created_at"])
-            if question["interview_id"] == record["id"]
-        ]
+        transcript = []
+        questions = sorted(
+            (
+                row for row in owned_records(state, "questions")
+                if row.get("interview_id") == record["id"]
+            ),
+            key=lambda row: row.get("created_at", ""),
+        )
+        for question in questions:
+            view = snapshot(question)
+            answer_id = question.get("answer_id")
+            view["answer"] = (
+                snapshot(state["answers"].get(answer_id)) if answer_id is not None else None
+            )
+            view.setdefault("reference", None)
+            transcript.append(view)
+        result["transcript"] = transcript
     return result
 
 
@@ -193,8 +220,8 @@ def handle_close(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
     reason = optional_nonempty(args.get("reason"), "reason")
     if outcome == "completed":
         open_questions = [
-            row for row in state["questions"].values()
-            if row["interview_id"] == record["id"] and row["status"] == "open"
+            row for row in owned_records(state, "questions")
+            if row.get("interview_id") == record["id"] and row["status"] == "open"
         ]
         if open_questions:
             raise ToolError(f"cannot complete interview with {len(open_questions)} unanswered question(s)")
@@ -228,6 +255,7 @@ def handle_ask(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
         "created_at": now,
         "answered_at": None,
         "answer_id": None,
+        "reference": None,
     }
     state["questions"][question_id] = question
     record["updated_at"] = now
@@ -274,6 +302,25 @@ def handle_answer(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]
     return snapshot(answer)
 
 
+def handle_answer_reference(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
+    interview, question = _open_question(state, args)
+    consumer = require_nonempty(args["consumer"], "consumer")
+    record_id = require_nonempty(args["record_id"], "record_id")
+    locator = optional_nonempty(args.get("locator"), "locator")
+    now = utc_now()
+    question["status"] = "referenced"
+    question["answered_at"] = now
+    question["answer_id"] = None
+    question["reference"] = {
+        "consumer": consumer,
+        "record_id": record_id,
+        "locator": locator,
+        "created_at": now,
+    }
+    interview["updated_at"] = now
+    return snapshot(question)
+
+
 HANDLERS = {
     "interview_list": handle_list,
     "interview_skip": handle_skip,
@@ -284,4 +331,5 @@ HANDLERS = {
     "interview_close": handle_close,
     "interview_ask": handle_ask,
     "interview_answer": handle_answer,
+    "interview_answer_reference": handle_answer_reference,
 }

@@ -1,9 +1,10 @@
-"""Private state under CA_HOME, serialized by a file lock and atomic replace."""
+"""Directory-scoped private interview state under CA_HOME, atomically replaced."""
 
 from __future__ import annotations
 
 import copy
 import fcntl
+import hashlib
 import json
 import os
 import tempfile
@@ -13,7 +14,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
-STATE_VERSION = 1
+STATE_VERSION = 2
+LEGACY_STATE_VERSION = 1
 COLLECTIONS = (
     "interviews",
     "questions",
@@ -21,10 +23,7 @@ COLLECTIONS = (
     "interpretations",
     "evidence",
     "deferrals",
-    "cards",
     "artifacts",
-    "evaluations",
-    "overrides",
 )
 
 
@@ -41,8 +40,31 @@ def ca_home() -> Path:
     return Path(base) / "cognitive-assistant"
 
 
-def state_path() -> Path:
-    """Location of the standalone interview state document."""
+def current_directory() -> str:
+    """Canonical working directory that owns the current interview sessions."""
+    return os.path.realpath(os.getcwd())
+
+
+def same_directory(value: Any, directory: str | None = None) -> bool:
+    """Whether a stored path names the given directory, if any."""
+    if not isinstance(value, str) or not value:
+        return False
+    return os.path.realpath(value) == (directory or current_directory())
+
+
+def directory_key(directory: str | None = None) -> str:
+    """Stable private key for one working directory's session state."""
+    canonical = os.path.realpath(directory) if directory else current_directory()
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def state_path(directory: str | None = None) -> Path:
+    """Location of the current directory's interview session state document."""
+    return ca_home() / "interview" / "sessions" / directory_key(directory) / "state.json"
+
+
+def legacy_state_path() -> Path:
+    """Location of the former universal interview state document."""
     return ca_home() / "interview" / "state.json"
 
 
@@ -56,18 +78,53 @@ def new_state() -> dict[str, Any]:
     return {"version": STATE_VERSION, **{name: {} for name in COLLECTIONS}}
 
 
-def _load(path: Path) -> dict[str, Any]:
+def _read_document(path: Path, version: int) -> dict[str, Any] | None:
     if not path.exists():
-        return new_state()
+        return None
     try:
         state = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         raise ToolError(f"cannot read interview state at {path}: {error}") from error
-    if not isinstance(state, dict) or state.get("version") != STATE_VERSION:
+    if not isinstance(state, dict) or state.get("version") != version:
         raise ToolError(f"unsupported interview state format at {path}")
     for name in COLLECTIONS:
         if not isinstance(state.get(name), dict):
             raise ToolError(f"corrupt interview state: {name} must be an object")
+    return state
+
+
+def _scope(state: dict[str, Any] | None, directory: str) -> dict[str, Any]:
+    scoped = new_state()
+    if state is None:
+        return scoped
+    for identifier, record in state.get("interviews", {}).items():
+        if (
+            isinstance(identifier, str)
+            and isinstance(record, dict)
+            and same_directory(record.get("directory"), directory)
+        ):
+            scoped["interviews"][identifier] = copy.deepcopy(record)
+    owned = set(scoped["interviews"])
+    for name in COLLECTIONS[1:]:
+        for identifier, record in state.get(name, {}).items():
+            if (
+                isinstance(identifier, str)
+                and isinstance(record, dict)
+                and record.get("interview_id") in owned
+            ):
+                scoped[name][identifier] = copy.deepcopy(record)
+    return scoped
+
+
+def _load() -> dict[str, Any]:
+    directory = current_directory()
+    legacy = _read_document(legacy_state_path(), LEGACY_STATE_VERSION)
+    current = _read_document(state_path(), STATE_VERSION)
+    state = _scope(legacy, directory)
+    if current is not None:
+        owned = _scope(current, directory)
+        for name in COLLECTIONS:
+            state[name].update(owned[name])
     return state
 
 
@@ -91,6 +148,12 @@ def _save(path: Path, state: dict[str, Any]) -> None:
 
 
 @contextmanager
+def read() -> Iterator[dict[str, Any]]:
+    """Load the current directory's state without creating or changing files."""
+    yield _load()
+
+
+@contextmanager
 def transaction() -> Iterator[dict[str, Any]]:
     """Lock, load, yield mutable state, then atomically save it on success."""
     path = state_path()
@@ -98,19 +161,38 @@ def transaction() -> Iterator[dict[str, Any]]:
     lock_path = path.with_name(".state.lock")
     with open(lock_path, "a+", encoding="utf-8") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        state = _load(path)
+        state = _load()
         yield state
         _save(path, state)
+
+
+def owns(state: dict[str, Any], collection: str, record: dict[str, Any]) -> bool:
+    """Whether a record belongs to an interview owned by the current directory."""
+    if collection == "interviews":
+        return same_directory(record.get("directory"))
+    interview = state.get("interviews", {}).get(record.get("interview_id"))
+    return isinstance(interview, dict) and same_directory(interview.get("directory"))
+
+
+def owned_records(state: dict[str, Any], collection: str) -> list[dict[str, Any]]:
+    """Return records from one collection that belong to the current directory."""
+    rows = state.get(collection, {})
+    if not isinstance(rows, dict):
+        return []
+    return [
+        row for row in rows.values()
+        if isinstance(row, dict) and owns(state, collection, row)
+    ]
 
 
 def get_record(
     state: dict[str, Any], collection: str, identifier: Any, label: str
 ) -> dict[str, Any]:
-    """Return an existing record or fail with a clear invariant error."""
+    """Return a record in the current directory or fail with a clear invariant error."""
     if not isinstance(identifier, str) or not identifier:
         raise ToolError(f"{label} id must be a non-empty string")
     record = state[collection].get(identifier)
-    if record is None:
+    if record is None or not isinstance(record, dict) or not owns(state, collection, record):
         raise ToolError(f"{label} not found: {identifier}")
     return record
 
