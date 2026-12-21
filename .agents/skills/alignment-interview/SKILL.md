@@ -1,14 +1,15 @@
 ---
 name: alignment-interview
-description: Use when the person wants to review mode mismatches and user pushback from Langfuse, confirm routing annotations for the CA routing review queue, or learn how an agent should have handled a disagreement.
+description: Use when the person wants to review mode mismatches and user pushback from Langfuse, work through the CA routing review queue, or learn how an agent should have handled a disagreement.
 internal: true
 ---
 
 ## Review alignment interactions
 
 Use the shared `interview` skill for how to conduct the conversation. You are
-reviewing real agent interactions in Langfuse and recording only annotations
-the person has explicitly confirmed.
+reviewing real agent interactions in Langfuse. The person tells you what
+they saw in their own words. Translating that account into the annotation is
+your job, not theirs.
 
 Discover the alignment operations by description with `interview schema` and
 call them with `interview call NAME` (pipe one JSON object), or through the
@@ -39,26 +40,37 @@ conversation.
 
 ## Interview and record
 
-Ask one concrete question at a time and default to at most three questions,
-including follow-ups. Reconstruct the decision using the shared interview
-guidance, including the turns before the candidate. A present-day preference
-alone cannot close a historical queue item. Ask what they meant, what should
-have happened, and whether an apparent pushback was mistaken or later reversed.
 Use the shared `interview_*` operations to start or resume the interview,
-record answers verbatim separately from readings, defer unresolved items and
-finish. Do not extend the interview just to empty the queue.
+save answers verbatim, defer unresolved items and finish. Reconstruct the
+decision using the shared interview guidance, including the turns before the
+candidate. Then ask an open question about the situation, such as what they
+were after and how the reply landed. Never ask them to pick a field value,
+answer yes or no, or approve a draft annotation.
 
-Record only what the person's own answers support. Their answer confirms a
-record that only restates it. Ask before recording an inference they have
-not stated, such as fault or a verdict they did not give. Then call
-`alignment_record_annotation` with `confirmed: true`, the
-chosen `served_request` (`yes`, `no` or `uncertain`), `dataset_candidate`
-(`keep`, `skip` or `needs_context`), the explanation comment and any confirmed
-attribution. It writes through the Langfuse API with provenance metadata that
-distinguishes human-confirmed interview answers from UI annotations and machine
-API scores, is idempotent, completes the matching queue item and never creates
-or promotes a dataset item. If the person does not confirm, leave the
-annotation unrecorded or defer the decision.
+Map their account onto the record yourself:
+
+- `served_request`: `yes`, `no`, or `uncertain` when their account leaves it
+  open.
+- `dataset_candidate`: `keep` when the case teaches something about how an
+  agent should behave; `skip` when it does not; `needs_context` when the
+  lesson depends on facts neither of you has.
+- `comment`: what should have happened, in their terms, short enough to
+  reuse.
+- `attribution`: from the independent reviewer, adjusted only by what the
+  person said.
+
+Ask a follow-up only when their account leaves something open that would
+change the record, and say in plain terms what is missing. A present-day
+preference alone cannot settle a historical item; if recollection fails, skip
+it. Once their account supports the record, call
+`alignment_record_annotation` with `confirmed: true`, meaning the record comes
+from their account, not from a machine score. It writes through the Langfuse
+API with provenance metadata that distinguishes interview records from UI
+annotations and machine API scores, is idempotent, completes the matching
+queue item and never creates or promotes a dataset item. Then show what you
+recorded in a sentence or two. If they correct it, record again; the
+operation updates its own scores. Do not extend the interview just to empty
+the queue.
 
 ## Deliver
 
