@@ -130,8 +130,13 @@ def _corrections_block(profile_name: str) -> str:
 
 def synthesize(profile_name: str, run_id: str | None = None) -> Path:
     profile = get_profile(profile_name)
-    if run_id:
-        run = runs_root(profile_name) / run_id
+    if run_id is not None:
+        if not isinstance(run_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", run_id):
+            raise ValueError(f"invalid compile run id: {run_id!r}")
+        root = runs_root(profile_name).resolve()
+        run = (root / run_id).resolve()
+        if run.parent != root:
+            raise ValueError(f"compile run id escapes profile runs: {run_id!r}")
         if not run.is_dir():
             raise ValueError(f"no compile run {run_id} for {profile_name}")
     else:

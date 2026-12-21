@@ -42,12 +42,14 @@ output and worker work out of the person-facing conversation.
 ## Independent workers and blind improvement
 
 Choose the work that matters for this decision. Use `persona_worker` to
-inspect existing cards and issue only the missing work. Give each fresh
-subagent its own card to claim. Release a stopped card for retry only after
-confirming that worker stopped. Each worker uses its own author
-ID and writes through the CLI; never reuse a subagent across cards or stand in
-for an independent predictor, verifier or judge. Give a worker only its card
-and allowed inputs, never the producer's reasoning.
+inspect existing cards and issue only the missing work. Claim each card
+yourself and keep its token; hand the returned claimed body to a fresh
+subagent. Release a stopped card with that token only after confirming its
+subagent stopped; an unreleased claim recovers as stale after 30 minutes.
+Each worker uses its own author ID and writes through the CLI; never reuse a
+subagent across cards or stand in for an independent predictor, verifier or
+judge. Give a worker only its claimed body and allowed inputs, never the
+producer's reasoning.
 
 `persona_compile` prepares and synthesizes profiles once viable. `persona_blind`
 runs the blinded predictive test against the control baseline: start a run,
@@ -62,9 +64,10 @@ person's judgment of its usefulness; never score a desired habit as observed.
 
 ## Finish, override, publish
 
-The interview is bounded: default to at most three questions including
-follow-ups, then deliver the best supported result and leave the next optional
-decision. `persona_finish` summarizes the outcome, without recording it, even when validation is pending
+Bound questions with the shared `interview_start` question budget and record
+them through `interview_ask`; `persona_finish` enforces no separate budget.
+Then deliver the best supported result and leave the next optional decision.
+`persona_finish` summarizes the outcome, without recording it, even when validation is pending
 and returns the artifacts and gaps. Acceptance is separate from validation and
 publication. Only when the person explicitly decides to accept a draft whose
 validation did not pass, record their reason with `persona_override`; it is

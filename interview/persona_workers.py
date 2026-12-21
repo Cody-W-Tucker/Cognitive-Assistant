@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
+import os
 from typing import Any
 
-from core import cards
-from core.config import list_profiles
+from interview import persona_path  # noqa: F401
+
+from core import cards  # noqa: E402
+from core.config import list_profiles  # noqa: E402
 
 PROFILES = list_profiles()
 
 
 def _origin() -> str:
-    return f"persona_worker:{Path.cwd()}"
+    return f"persona_worker:{os.path.realpath(os.getcwd())}"
 
 
 def _required(args: dict[str, Any], key: str) -> str:
@@ -132,8 +134,9 @@ def worker(args: dict[str, Any]) -> dict[str, Any]:
 WORKER_TOOL: dict[str, Any] = {
     "description": (
         "Inspect existing model-issued worker cards, issue a scoped independent worker card with an "
-        "explicit role and self-contained prompt, claim one card exclusively for a fresh subagent "
-        "(recovering a claim older than 30 minutes), or release only your own stopped claim with its token."
+        "explicit role and self-contained prompt, claim one card yourself and keep its token (give "
+        "the returned body to a fresh subagent; an un-released claim recovers as stale after 30 "
+        "minutes), or release a stopped claim with the token from your claim."
     ),
     "inputSchema": {
         "type": "object",
@@ -145,7 +148,10 @@ WORKER_TOOL: dict[str, Any] = {
             "scope": {"type": "string", "description": "Work scope identifying the card for issue or a list filter."},
             "profile": {"type": "string", "enum": PROFILES, "description": "Optional profile for issue or a list filter."},
             "commands": {"type": "array", "items": {"type": "string"}, "description": "Optional CLI commands printed with the issued card."},
-            "token": {"type": "string", "description": "Claim token returned by claim, required to release that claim."},
+            "token": {
+                "type": "string",
+                "description": "Claim token kept from claim, required to release a stopped card.",
+            },
         },
         "required": ["action"],
         "oneOf": [
