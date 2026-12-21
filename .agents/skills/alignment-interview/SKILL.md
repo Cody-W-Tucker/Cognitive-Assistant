@@ -12,10 +12,7 @@ the person has explicitly confirmed.
 
 Discover the alignment operations by description with `interview schema` and
 call them with `interview call NAME` (pipe one JSON object), or through the
-execution capability supplied by the harness. In OpenCode, the
-`interview-opencode` plugin bundles the shared `interview` skill and this skill,
-discovers the operations with `interview_search`, and runs them in PsychoScript
-with `interview_execute`; call the same operations through those tools. Keep
+execution capability supplied by the harness. Keep
 tool output, attribution work and queue details out of the person-facing
 conversation.
 
@@ -59,5 +56,9 @@ annotation unrecorded or defer the decision.
 
 ## Deliver
 
-Show what was recorded and the remaining pending or deferred decisions. Do not
+Show what was recorded and the remaining pending or deferred decisions. For a
+confirmed reusable lesson, link the answer and observation as evidence. Use
+`defer_add` to name the destination and next decision: a persona preference
+to test, a classifier counterexample, a skill revision or a research question.
+Keep project-specific facts out of personal preferences. Do not
 promote anything to a dataset automatically; that remains a separate decision.

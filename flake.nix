@@ -198,6 +198,7 @@
                 nativeBuildInputs = [
                   bundle
                   pkgs.jq
+                  pkgs.nodejs_24
                 ];
               }
               ''
@@ -208,7 +209,17 @@
                     any(keys[]; startswith($prefix + "_"))
                   ' schema.json > /dev/null
                 done
-                test -s ${bundle}/lib/interview-opencode/interview-plugin.mjs
+                node --input-type=module <<'JS'
+                import plugin from "${bundle}/lib/interview-opencode/index.mjs";
+                import { createInterviewService } from "${bundle}/lib/interview-opencode/interview-runtime.mjs";
+                if (typeof plugin.setup !== "function") throw Error("Missing plugin setup");
+                const service = createInterviewService({ cwd: process.cwd() });
+                const { value } = await service.execute({ code: `
+                  const record = await tools.interview_start({ title: "Brand", bounds: { max_questions: 1 } });
+                  return (await tools.interview_close({ interview_id: record.id, outcome: "completed" })).outcome;
+                ` });
+                if (value !== "completed") throw Error("Interview did not close");
+                JS
                 touch "$out"
               '';
           langfuse =
