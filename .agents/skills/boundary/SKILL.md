@@ -14,10 +14,9 @@ trying a small bridge.
 ## Find the crossing
 
 1. **Sense both sides.** Follow a concrete task from intent through action,
-   result and later recovery. Run
-   `ca-research discover --window 30d --sample 30 --seed 42 --application boundary [--clue TEXT] > packet.json`
-   and use `ca-research contrast --candidate SESSION_ID < packet.json` to
-   compare stalled and successful handoffs. Look for repeated explanations,
+   result and later recovery. Use research's sample and contrast steps with
+   `--application boundary` to compare stalled and successful handoffs.
+   Look for repeated explanations,
    work someone finished by hand, unexpected uses and successful outputs
    nobody could use. Seek independent evidence from the other side: their
    words, workarounds, decisions or actual constraints.
@@ -47,14 +46,9 @@ trying a small bridge.
 Rank the strongest crossing first and number each distinct intervention so the
 person can reply "do 1 2 7". Every numbered option must be executable on its
 own without requiring another option, with a named actor and concrete next
-action. Write the options as JSON and check them with
-`ca-research validate --application boundary`; use keys `action`, `unlock`,
-`evidence`, `verification`, `uncertainty`, `mechanism` and `limit`, with all
-fields strings except `evidence`, a nonempty list of trace IDs. Validation
-only checks structure and
-leaves `review: pending`, so have an independent reviewer check the semantics
-against the cited traces. If no useful crossing is supported, say why and give
-a `reason`.
+action. Use research's decision check and independent review. If no useful
+crossing is supported, say why. Do not turn an exploratory request into
+authorization to implement the options.
 
 Keep this method stateless: leave traces in Langfuse and implementations and
 private records downstream. For each numbered option report:

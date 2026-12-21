@@ -17,11 +17,9 @@ or unproven parts.
 1. **Name the outcome and baseline.** State the new end-to-end outcome and
    what people do instead today. Define the affected tasks and how the new
    outcome would be verified against the current manual or partial workaround.
-2. **Sample and contrast.** Run
-   `ca-research discover --window 30d --sample 30 --seed 42 --application capability [--clue TEXT] > packet.json`.
+2. **Sample and contrast.** Follow research with `--application capability`.
    Read full traces for components that demonstrably worked, near misses,
-   manual recovery and the current workaround. Use
-   `ca-research contrast --candidate SESSION_ID < packet.json` to test whether
+   manual recovery and the current workaround. Use contrast to test whether
    a candidate really needs one intervention rather than several.
 3. **Establish one intervention away.** Name each demonstrated component and
    cite the trace that proves it works. State what exists today and the single
@@ -32,12 +30,8 @@ or unproven parts.
    each distinct option so the person can reply "do 1 2 7". Each option must
    be executable on its own without requiring another option, with a named
    actor and concrete next action.
-5. **Validate and review.** Write options as JSON and check them with
-   `ca-research validate --application capability`; use keys `action`,
-   `unlock`, `evidence`, `verification`, `uncertainty`, `mechanism` and
-   `limit`, with all fields strings except `evidence`, a nonempty list of
-   trace IDs. Validation only checks structure and leaves `review: pending`.
-   Have an independent reviewer check
+5. **Validate and review.** Use research's decision check and have an
+   independent reviewer check
    that the components are demonstrated, the mechanism is plausible, the
    outcome is genuinely new and the verification compares against the current
    baseline. If none is supported, say why with a `reason` and an empty
