@@ -109,6 +109,16 @@ def fetch_turns(hours: int) -> list[dict[str, Any]]:
                 since,
             )
         )
+    seen_ids: set[str] = set()
+    unique_turns: list[dict[str, Any]] = []
+    for obs in turns:
+        obs_id = obs.get("id")
+        if isinstance(obs_id, str) and obs_id:
+            if obs_id in seen_ids:
+                continue
+            seen_ids.add(obs_id)
+        unique_turns.append(obs)
+    turns = unique_turns
     missing = [
         obs
         for obs in turns
@@ -177,7 +187,7 @@ def visible_text(value: Any) -> str:
         return next(
             (
                 visible_text(value[key])
-                for key in ("content", "text", "message", "output", "result", "request")
+                for key in ("content", "text")
                 if value.get(key)
             ),
             "",
@@ -324,6 +334,7 @@ def run(hours: int, laya_url: str, classifier: str, dry_run: bool) -> dict[str, 
             scores = build_scores(obs, req_mode, del_mode)
             if not dry_run:
                 write_scores(scores)
+                existing.update(score["id"] for score in scores)
         except (Exception, SystemExit):
             failed += 1
             continue
@@ -349,6 +360,8 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     summary = run(args.hours, args.laya_url, args.classifier, args.dry_run)
     print(json.dumps(summary, ensure_ascii=True))
+    if summary["failed"]:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

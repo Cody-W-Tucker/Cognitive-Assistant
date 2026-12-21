@@ -1,5 +1,7 @@
 """Unit tests for mode_radar.py."""
 
+import contextlib
+import io
 import json
 import unittest
 from unittest.mock import patch
@@ -25,6 +27,18 @@ class ModeRadarTests(unittest.TestCase):
         encoded = json.dumps({"role": "assistant", "content": output})
         state = mode_radar.build_state({"input": "fix it", "output": encoded})
         self.assertEqual(state, "USER:\nfix it\n\nASSISTANT:\nfixed the bug")
+
+    def test_visible_text_matches_plain_dict_semantics(self) -> None:
+        self.assertIsNone(
+            mode_radar.build_state({"input": "hi", "output": {"content": "", "output": "tool stdout"}})
+        )
+        self.assertIsNone(
+            mode_radar.build_state({"input": "hi", "output": {"message": {"content": "nested"}}})
+        )
+        state = mode_radar.build_state(
+            {"input": "hi", "output": {"content": "real work", "output": "tool stdout"}}
+        )
+        self.assertEqual(state, "USER:\nhi\n\nASSISTANT:\nreal work")
 
     def test_build_state_treats_hermes_no_reply_as_empty(self) -> None:
         self.assertIsNone(
@@ -217,6 +231,22 @@ class ModeRadarTests(unittest.TestCase):
             existing = mode_radar.fetch_existing_scores(24)
         self.assertEqual(len(existing), 3000)
 
+    def test_fetch_turns_dedups_by_observation_id(self) -> None:
+        def fake_api(resource: str, action: str, *args: str) -> dict:
+            name = args[args.index("--name") + 1] if "--name" in args else ""
+            if name == "opencode.turn":
+                return {"data": [
+                    {"id": "obs-1", "name": "opencode.turn", "input": "a", "output": "first"},
+                    {"id": "obs-1", "name": "opencode.turn", "input": "a", "output": "second"},
+                    {"id": "obs-2", "name": "opencode.turn", "input": "b", "output": "done b"},
+                ]}
+            return {"data": []}
+
+        with patch.object(mode_radar, "langfuse_api", side_effect=fake_api):
+            turns = mode_radar.fetch_turns(24)
+        self.assertEqual([t["id"] for t in turns], ["obs-1", "obs-2"])
+        self.assertEqual(turns[0]["output"], "first")
+
     def test_run_dry_run_skips_writes(self) -> None:
         turns = [
             {"id": "obs-1", "traceId": "tr-1", "input": "do x", "output": "planned x"},
@@ -314,6 +344,41 @@ class ModeRadarTests(unittest.TestCase):
             summary = mode_radar.run(24, "http://127.0.0.1:18091", "ca-mode-radar", dry_run=False)
         self.assertEqual(summary["failed"], 1)
         self.assertEqual(summary["scored"], 1)
+
+    def test_run_duplicate_turn_written_once_counts_once(self) -> None:
+        turn = {"id": "obs-1", "traceId": "tr-1", "input": "do x", "output": "done x"}
+        turns = [dict(turn), dict(turn)]
+        with (
+            patch.object(mode_radar, "fetch_turns", return_value=turns),
+            patch.object(mode_radar, "fetch_existing_scores", return_value=set()),
+            patch.object(
+                mode_radar, "classify_turn", return_value=("execution", "scaffolding")
+            ) as mock_classify,
+            patch.object(mode_radar, "write_scores") as mock_write,
+        ):
+            summary = mode_radar.run(24, "http://127.0.0.1:18091", "ca-mode-radar", dry_run=False)
+        self.assertEqual(summary["scored"], 1)
+        self.assertEqual(summary["already_scored"], 1)
+        self.assertEqual(summary["mismatches"], 1)
+        mock_classify.assert_called_once()
+        mock_write.assert_called_once()
+
+    def test_main_exits_nonzero_when_any_turn_failed(self) -> None:
+        summary = {"turns": 1, "scored": 0, "mismatches": 0, "skipped": 0, "failed": 1, "already_scored": 0}
+        out = io.StringIO()
+        with patch.object(mode_radar, "run", return_value=summary):
+            with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as caught:
+                mode_radar.main([])
+        self.assertEqual(caught.exception.code, 1)
+        self.assertEqual(json.loads(out.getvalue()), summary)
+
+    def test_main_exits_zero_without_failures(self) -> None:
+        summary = {"turns": 1, "scored": 1, "mismatches": 0, "skipped": 0, "failed": 0, "already_scored": 0}
+        out = io.StringIO()
+        with patch.object(mode_radar, "run", return_value=summary):
+            with contextlib.redirect_stdout(out):
+                mode_radar.main([])
+        self.assertEqual(json.loads(out.getvalue()), summary)
 
     def test_run_skips_invalid_labels(self) -> None:
         turns = [{"id": "obs-1", "traceId": "tr-1", "input": "do x", "output": "done x"}]
