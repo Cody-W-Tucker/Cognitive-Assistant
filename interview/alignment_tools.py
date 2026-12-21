@@ -60,6 +60,8 @@ def _api(resource: str, action: str, *args: str) -> dict[str, Any]:
         return mode_radar.langfuse_api(resource, action, *args)
     except SystemExit as error:
         raise RuntimeError(str(error)) from error
+    except (subprocess.SubprocessError, OSError) as error:
+        raise RuntimeError(f"Langfuse {resource} {action} failed: {error}") from error
 
 
 def _api_pages(
@@ -69,7 +71,11 @@ def _api_pages(
     data = body.get("data") if isinstance(body, dict) else None
     if not isinstance(data, list):
         raise ValueError(f"Langfuse {resource} {action} needs a data array")
-    if len(data) >= max_items:
+    meta = body.get("meta") if isinstance(body, dict) else None
+    truncated = isinstance(meta, dict) and (
+        meta.get("truncated") is True or bool(meta.get("cursor"))
+    )
+    if truncated or len(data) > max_items:
         raise ValueError(f"Too many {resource} rows; narrow the query")
     return [row for row in data if isinstance(row, dict)]
 
@@ -181,29 +187,41 @@ def _item_view(item: dict[str, Any] | None) -> dict[str, Any] | None:
     }
 
 
+def _fetch_observations(observation_ids: list[str]) -> dict[str, dict[str, Any]]:
+    unique = list(dict.fromkeys(observation_ids))
+    if not unique:
+        return {}
+    found: dict[str, dict[str, Any]] = {}
+    for start in range(0, len(unique), 100):
+        chunk = unique[start:start + 100]
+        filt = json.dumps(
+            [{"type": "stringOptions", "column": "id", "operator": "any of", "value": chunk}]
+        )
+        rows = _api_pages(
+            "observations",
+            "list",
+            "--filter",
+            filt,
+            "--fields",
+            "core,basic,io,metadata,trace_context",
+            "--limit",
+            str(len(chunk)),
+            max_items=len(chunk),
+        )
+        for row in rows:
+            observation_id = row.get("id")
+            if isinstance(observation_id, str) and observation_id in chunk:
+                found[observation_id] = row
+    missing = [observation_id for observation_id in unique if observation_id not in found]
+    if len(missing) == 1:
+        raise ValueError(f"observation {missing[0]!r} not found")
+    if missing:
+        raise ValueError(f"observations not found: {', '.join(repr(item) for item in missing)}")
+    return found
+
+
 def _fetch_observation(observation_id: str) -> dict[str, Any]:
-    filt = json.dumps(
-        [{"type": "string", "column": "id", "operator": "=", "value": observation_id}]
-    )
-    body = _api(
-        "observations",
-        "list",
-        "--filter",
-        filt,
-        "--fields",
-        "core,basic,io,metadata,trace_context",
-        "--limit",
-        "2",
-    )
-    data = body.get("data") if isinstance(body, dict) else None
-    rows = (
-        [row for row in data if isinstance(row, dict) and row.get("id") == observation_id]
-        if isinstance(data, list)
-        else []
-    )
-    if len(rows) != 1:
-        raise ValueError(f"observation {observation_id!r} not found")
-    return rows[0]
+    return _fetch_observations([observation_id])[observation_id]
 
 
 def _visible(value: Any) -> str:
@@ -396,7 +414,7 @@ def review_pending(args: dict[str, Any]) -> dict[str, Any]:
 
 def discover_mismatches(args: dict[str, Any]) -> dict[str, Any]:
     queue_name = _string_arg(args, "queue", default=DEFAULT_QUEUE) or DEFAULT_QUEUE
-    limit = _int_arg(args, "limit", 20, 1, 100)
+    limit = _int_arg(args, "limit", 10, 1, 25)
     include_queued = _bool_arg(args, "include_queued", False)
     queue = _find_queue(queue_name)
     items = _queue_items(queue["id"])
@@ -438,9 +456,10 @@ def discover_mismatches(args: dict[str, Any]) -> dict[str, Any]:
         picked.append((observation_id, score, queued))
         if len(picked) >= limit:
             break
+    fetched = _fetch_observations([observation_id for observation_id, _, _ in picked])
     candidates = []
     for observation_id, score, queued in picked:
-        row = _fetch_observation(observation_id)
+        row = fetched[observation_id]
         request, reply = _turn_text(row)
         item = _preferred_item(queued)
         candidates.append(
@@ -896,13 +915,14 @@ TOOLS: dict[str, dict[str, Any]] = {
     "alignment_discover_mismatches": {
         "description": (
             "Discover turns scored mode_mismatch=true in Langfuse, optionally excluding those "
-            "already in the CA routing review queue. Read-only; no queue or dataset writes."
+            "already in the CA routing review queue. Read-only; no queue or dataset writes. "
+            "Default limit 10, maximum 25."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "queue": {"type": "string", "default": DEFAULT_QUEUE, "description": "Annotation queue name."},
-                "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 25, "default": 10},
                 "include_queued": {"type": "boolean", "default": False},
             },
             "required": [],

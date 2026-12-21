@@ -12,7 +12,8 @@ the person has explicitly confirmed.
 
 Discover the alignment operations by description with `interview schema` and
 call them with `interview call NAME` (pipe one JSON object), or through the
-execution capability supplied by the harness. Keep
+execution capability supplied by the harness. The execute runtime allows 90
+seconds per operation and 180 seconds per program. Keep
 tool output, attribution work and queue details out of the person-facing
 conversation.
 
@@ -20,8 +21,9 @@ conversation.
 
 1. Check existing state before asking anything: `alignment_review_pending` lists
    pending items in the CA routing review queue; `alignment_discover_mismatches`
-   finds turns scored `mode_mismatch=true` that are not already queued (pass
-   `include_queued: true` only when the person asks to revisit queued turns).
+   finds turns scored `mode_mismatch=true` that are not already queued (default
+   10 candidates, maximum 25; pass `include_queued: true` only when the person
+   asks to revisit queued turns).
    `alignment_read_context` returns the request, reply, existing scores with
    provenance, queue item and same-session human followups. If `truncated`,
    increase `max_followups` up to 50 and flag any remaining gap in coverage.
