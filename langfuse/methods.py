@@ -151,12 +151,30 @@ def _collect(sessions: list[dict]) -> tuple[
     return eligible, exclusions, counts, excluded, exclusions_truncated, duplicate_turns
 
 
-def _matches_clue(turns: list[dict[str, Any]], clue: str) -> bool:
+def _matches_clue(turns: list[dict[str, Any]], clue: str, scope: str) -> bool:
     needle = clue.casefold()
-    return any(
-        needle in turn["input"].casefold() or needle in turn["output"].casefold()
-        for turn in turns
-    )
+    fields = ("input", "output") if scope == "all" else ("request",)
+    return any(needle in turn[field].casefold() for turn in turns for field in fields)
+
+
+def _draw(ids: list[str], eligible: dict, count: int, seed: int | str, balanced: bool) -> list[str]:
+    rng = random.Random(seed)
+    if not balanced:
+        return rng.sample(ids, min(count, len(ids)))
+    groups: dict[tuple, list[str]] = {}
+    for sid in ids:
+        key = tuple(eligible[sid]["raw"]["harnesses"])
+        groups.setdefault(key, []).append(sid)
+    for pool in groups.values():
+        rng.shuffle(pool)
+    chosen = []
+    while groups and len(chosen) < count:
+        # Randomize the partial round so small budgets do not favor the first harness.
+        for key in rng.sample(list(groups), min(len(groups), count - len(chosen))):
+            chosen.append(groups[key].pop())
+            if not groups[key]:
+                del groups[key]
+    return chosen
 
 
 def _pack_session(
@@ -176,7 +194,7 @@ def _pack_session(
         for key, value in turn.items():
             if key in REQUIRED_TURN_FIELDS:
                 continue
-            bounded, cut = _bounded_value(value)
+            bounded, cut = _clip(value, MAX_FIELD_CHARS) if key == "request" and isinstance(value, str) else _bounded_value(value)
             packed_turn[key] = bounded
             if cut:
                 truncated_fields.append(f"{trace_id}.{key}")
@@ -318,7 +336,8 @@ def _build_provenance(stats: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def discover(sessions: list[dict], sample: int, seed: int, clue: str | None) -> dict:
+def discover(sessions: list[dict], sample: int, seed: int, clue: str | None, *,
+             balanced: bool = False, scope: str = "all") -> dict:
     """Build a reproducible, bounded evidence packet from session records."""
     if not isinstance(sessions, list):
         raise ValueError("sessions must be a list")
@@ -332,22 +351,16 @@ def discover(sessions: list[dict], sample: int, seed: int, clue: str | None) -> 
     eligible, exclusions, exclusion_counts, excluded_total, exclusions_truncated, duplicate_turns = _collect(sessions)
     effective = min(sample, MAX_SAMPLE)
     eligible_ids = sorted(eligible)
-    ordinary_count = min(effective, len(eligible_ids))
-    ordinary_list = random.Random(seed).sample(eligible_ids, ordinary_count) if ordinary_count else []
+    ordinary_list = _draw(eligible_ids, eligible, effective, seed, balanced)
     ordinary_ids = set(ordinary_list)
     matching_ids = (
-        [sid for sid in eligible_ids if _matches_clue(eligible[sid]["turns"], clue_text)]
+        [sid for sid in eligible_ids if _matches_clue(eligible[sid]["turns"], clue_text, scope)]
         if clue_text is not None
         else []
     )
     overlap_ids = [sid for sid in matching_ids if sid in ordinary_ids]
     available = [sid for sid in matching_ids if sid not in ordinary_ids]
-    enriched_count = min(effective, len(available))
-    enriched_list = (
-        random.Random(f"{seed}:{ENRICHED}").sample(available, enriched_count)
-        if clue_text is not None and enriched_count
-        else []
-    )
+    enriched_list = _draw(available, eligible, effective, f"{seed}:{ENRICHED}", balanced)
     enriched_ids = set(enriched_list)
     packet_sessions, omitted_total, truncated_total, metadata_total = _pack_selected(
         eligible, ordinary_ids, enriched_ids
@@ -368,9 +381,18 @@ def discover(sessions: list[dict], sample: int, seed: int, clue: str | None) -> 
         "omitted_turns": omitted_total, "truncated_fields": truncated_total,
         "metadata_truncated": metadata_total,
     }
+    provenance = _build_provenance(stats)
+    provenance.update(clue_scope=scope, stratified=balanced)
+    rules = provenance["rules"]
+    if balanced:
+        rules[ORDINARY] = "Randomized round robin across harness combinations, without replacement."
+        rules[ENRICHED] = "Same draw over literal clue matches outside the ordinary sample."
+        rules["prevalence"] = "Do not pool strata without weighting for the sampling design."
+    if scope == "request":
+        rules[ENRICHED] = "Request excerpts only, excluding ordinary IDs; same draw as ordinary."
     return {
         "schema": PACKET_SCHEMA, "sessions": packet_sessions, "groups": _build_groups(stats),
-        "provenance": _build_provenance(stats), "coverage": _build_coverage(stats),
+        "provenance": provenance, "coverage": _build_coverage(stats),
         "gaps": _discover_gaps(stats), "exclusions": exclusions,
     }
 
@@ -508,11 +530,13 @@ def _prompt_text(turn: Any) -> tuple[str, str, str, str]:
     return str(turn.get("trace_id", "")), str(turn.get("time", "")), values[0], values[1]
 
 
-def _pick_turn(session: dict[str, Any], clue: str | None) -> Any:
+def _pick_turn(session: dict[str, Any], clue: str | None, request_only: bool) -> Any:
     turns = session.get("turns")
     if not isinstance(turns, list):
         return None
     valid = [turn for turn in turns if isinstance(turn, dict)]
+    if request_only:
+        valid = [{**turn, "input": turn["request"]} for turn in valid if turn.get("request")]
     if not valid:
         return None
     if clue is not None:
@@ -520,16 +544,18 @@ def _pick_turn(session: dict[str, Any], clue: str | None) -> Any:
         for turn in valid:
             if any(
                 isinstance(turn.get(field), str) and needle in turn[field].casefold()
-                for field in ("input", "output")
+                for field in (("input",) if request_only else ("input", "output"))
             ):
                 return turn
     return valid[0]
 
 
 def _counterfactual_prompt(
-    candidate: dict[str, Any], control: dict[str, Any], matched: dict[str, Any], clue: str | None
+    candidate: dict[str, Any], control: dict[str, Any], matched: dict[str, Any], clue: str | None,
+    request_only: bool,
 ) -> str | None:
-    candidate_turn, control_turn = _pick_turn(candidate, clue), _pick_turn(control, clue)
+    candidate_turn = _pick_turn(candidate, clue, request_only)
+    control_turn = _pick_turn(control, clue, request_only)
     if candidate_turn is None or control_turn is None:
         return None
     c_trace, c_time, c_input, c_output = _prompt_text(candidate_turn)
@@ -639,7 +665,8 @@ def contrast(packet: dict, candidate: str) -> dict:
         control_session = lookup.get(control["id"])
         if control_session is None:
             continue
-        prompt = _counterfactual_prompt(candidate_session, control_session, control["matched"], clue)
+        prompt = _counterfactual_prompt(candidate_session, control_session, control["matched"], clue,
+                                        packet.get("provenance", {}).get("clue_scope") == "request")
         if prompt is not None:
             prompts.append(prompt)
     stats = {
@@ -650,6 +677,7 @@ def contrast(packet: dict, candidate: str) -> dict:
     }
     return {
         "schema": CONTRAST_SCHEMA, "candidate": candidate,
+        "review": {c["id"]: {"include": None, "reason": ""} for c in positive_controls + negative_controls},
         "candidate_group": candidate_session.get("group"), "clue": clue,
         "positive_controls": positive_controls, "negative_controls": negative_controls,
         "counterfactual_prompts": prompts,

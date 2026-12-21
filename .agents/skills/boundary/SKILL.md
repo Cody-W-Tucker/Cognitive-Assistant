@@ -31,11 +31,18 @@ trying a small bridge.
    knowledge, different meanings, missing audience context, unavailable
    capabilities or intentional governance. Respect permissions and protective
    stops.
-4. **Translate both ways.** Give the recipient a concrete example in their
+4. **Generate alternatives before ranking.** Pipe a JSON object containing
+   `contrast` (the contrast result), `decisions` (its completed review map),
+   `actor`, `recipient`, `output` and `goal` (verb phrase) to
+   `ca-research alternatives`. Compare the baseline with at least two distinct
+   probes. For each, design an actual handoff or record why it cannot work.
+   Discard speculative transfers and preserve the option of no change.
+   Rank by evidence, attainable new outcome and cost to verify.
+5. **Translate both ways.** Give the recipient a concrete example in their
    terms that stands alone without private context. Preserve the original
    claim and its uncertainty. Bring their need back as a decision the
    builder can make, including when it contradicts the proposed solution.
-5. **Integrate the response.** Try the smallest authorized action in the
+6. **Integrate the response.** Try the smallest authorized action in the
    downstream project. For outreach, give the person a draft to review and
    publish themselves. Bring back what the recipient actually did, challenged
    or added. Revise the proposed connection, pursue it or drop it. Say which

@@ -11,6 +11,7 @@ import evidence
 import freeze
 import methods
 import optimize
+import protocol
 
 
 APPLICATIONS = {
@@ -55,7 +56,7 @@ def discover(args: argparse.Namespace) -> dict[str, Any]:
         raise ValueError("--until needs an explicit timezone")
     end = end.astimezone(UTC)
     start = end - timedelta(days=int(args.window[:-1]))
-    packet = methods.discover(evidence.sessions(start, end), args.sample, args.seed, args.clue)
+    packet = protocol.sample(evidence.sessions(start, end), args)
     packet["window"] = {"start": start.isoformat(), "end": end.isoformat()}
     if args.application:
         packet["application"] = args.application
@@ -75,6 +76,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         raise ValueError("expected a JSON object")
     if args.command == "contrast":
         return methods.contrast(document, args.candidate)
+    if args.command == "alternatives":
+        return protocol.alternatives(document)
     if args.command == "validate":
         return validate(document, args.application)
     if args.command == "freeze":
@@ -100,6 +103,15 @@ def main() -> None:
     scan.add_argument("--sample", type=int, default=10)
     scan.add_argument("--seed", type=int, default=42)
     scan.add_argument("--clue", help="separate enrichment term")
+    scan.add_argument("--population", choices=("requests", "all"), default="requests",
+                      help="requests excludes sessions with only known automation or empty inputs")
+    scan.add_argument("--harness", action="append", help="repeat to allow multiple harnesses")
+    scan.add_argument("--stratify", action="store_true", help="balance samples across harness combinations")
+    scan.add_argument("--clue-scope", choices=("request", "all"), default="request",
+                      help="match request excerpts or full inputs and outputs")
+    commands.add_parser("alternatives", help="review matches and generate unranked intervention probes",
+                        description="Supply contrast output under contrast, decisions keyed by control ID "
+                        "with include (boolean) and reason, plus actor, recipient, output and goal (verb phrase).")
     commands.add_parser("contrast", help="compare a session against packet on stdin").add_argument("--candidate", required=True)
     commands.add_parser("validate", help="check options on stdin").add_argument("--application", choices=APPLICATIONS, required=True)
     manifest = commands.add_parser("freeze", help="preview replay manifest on stdin",
