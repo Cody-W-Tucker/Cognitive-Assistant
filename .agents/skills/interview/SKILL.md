@@ -33,8 +33,12 @@ Choose operations according to the evidence, not a fixed sequence.
 - Ask one question at a time. Show the concrete situation and ask what
   mattered. When two interpretations imply different actions, vary one fact
   in a hypothetical that separates them. Avoid suggesting the right answer.
-- Save each answer verbatim, separately from your reading. Check consequential
-  inferences with the person. Honor skips, pauses and corrections. Defer
+- Save each answer verbatim, separately from your reading. Never spend a
+  question restating what the person just said or asking them to choose
+  between readings their answer already settles. Ask a follow-up only for
+  something they have not said that would change the result, and say what is
+  unresolved and why it matters. Show your record in the closing message
+  instead of asking for approval. Honor skips, pauses and corrections. Defer
   unresolved questions with the decision they would affect. Do not extend the
   interview to exhaust a queue, finish a test or resolve every uncertainty.
 

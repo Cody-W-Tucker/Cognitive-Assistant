@@ -48,8 +48,10 @@ Use the shared `interview_*` operations to start or resume the interview,
 record answers verbatim separately from readings, defer unresolved items and
 finish. Do not extend the interview just to empty the queue.
 
-Record only what the person explicitly confirms. Check consequential inferences
-with them, then call `alignment_record_annotation` with `confirmed: true`, the
+Record only what the person's own answers support. Their answer confirms a
+record that only restates it. Ask before recording an inference they have
+not stated, such as fault or a verdict they did not give. Then call
+`alignment_record_annotation` with `confirmed: true`, the
 chosen `served_request` (`yes`, `no` or `uncertain`), `dataset_candidate`
 (`keep`, `skip` or `needs_context`), the explanation comment and any confirmed
 attribution. It writes through the Langfuse API with provenance metadata that
