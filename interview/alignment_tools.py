@@ -1,0 +1,975 @@
+"""Langfuse alignment review tools for the generic interview CLI."""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+DEFAULT_QUEUE = "CA routing review"
+TURN_NAMES = ("Hermes turn", "opencode.turn", "Conversational Turn")
+SERVED_SCORE = "ca_served_request"
+CANDIDATE_SCORE = "ca_dataset_candidate"
+SERVED_VALUES = ("yes", "no", "uncertain")
+CANDIDATE_VALUES = ("keep", "skip", "needs_context")
+SCORE_NAMES = (SERVED_SCORE, CANDIDATE_SCORE)
+PROVENANCE = "human_confirmed_interview"
+MAX_ITEMS = 5000
+MAX_TEXT = 4000
+SNIPPET = 600
+MAX_COMMENT = 5000
+MAX_ATTRIBUTION = 8000
+BOOL_ATTRIBUTION_KEYS = (
+    "user_pushback",
+    "mode_related",
+    "agent_at_fault",
+    "recovered",
+    "mistaken_user",
+    "later_reversal",
+    "independent",
+)
+STR_ATTRIBUTION_KEYS = (
+    "target_observation_id",
+    "target_trace_id",
+    "correction_type",
+    "evidence",
+    "source",
+)
+
+
+def _load_sibling(name: str) -> ModuleType:
+    path = Path(__file__).resolve().parent.parent / "langfuse" / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(f"ca_alignment_{name}", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load sibling module {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+mode_radar = _load_sibling("mode_radar")
+
+
+def _api(resource: str, action: str, *args: str) -> dict[str, Any]:
+    try:
+        return mode_radar.langfuse_api(resource, action, *args)
+    except SystemExit as error:
+        raise RuntimeError(str(error)) from error
+
+
+def _api_pages(
+    resource: str, action: str, *args: str, max_items: int = MAX_ITEMS
+) -> list[dict[str, Any]]:
+    body = _api(resource, action, *args, "--all", "--max-items", str(max_items))
+    data = body.get("data") if isinstance(body, dict) else None
+    if not isinstance(data, list):
+        raise ValueError(f"Langfuse {resource} {action} needs a data array")
+    if len(data) >= max_items:
+        raise ValueError(f"Too many {resource} rows; narrow the query")
+    return [row for row in data if isinstance(row, dict)]
+
+
+def _time_key(value: Any) -> tuple[int, str]:
+    if not isinstance(value, str) or not value:
+        return (1, "")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return (0, value)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return (0, parsed.astimezone(timezone.utc).isoformat())
+
+
+def _string_arg(args: dict[str, Any], key: str, *, default: str | None = None) -> str | None:
+    value = args.get(key, default)
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{key} must be a non-empty string")
+    return value.strip()
+
+
+def _required_string(args: dict[str, Any], key: str) -> str:
+    value = _string_arg(args, key)
+    if value is None:
+        raise ValueError(f"{key} is required")
+    return value
+
+
+def _int_arg(args: dict[str, Any], key: str, default: int, low: int, high: int) -> int:
+    value = args.get(key, default)
+    if type(value) is not int or not low <= value <= high:
+        raise ValueError(f"{key} must be an integer between {low} and {high}")
+    return value
+
+
+def _bool_arg(args: dict[str, Any], key: str, default: bool) -> bool:
+    value = args.get(key, default)
+    if type(value) is not bool:
+        raise ValueError(f"{key} must be a boolean")
+    return value
+
+
+def _enum_arg(args: dict[str, Any], key: str, allowed: tuple[str, ...]) -> str:
+    value = args.get(key)
+    if not isinstance(value, str) or value not in allowed:
+        raise ValueError(f"{key} must be one of: {', '.join(allowed)}")
+    return value
+
+
+def _find_queue(name: str) -> dict[str, Any]:
+    queues = _api_pages("annotation-queues", "list", max_items=1000)
+    matches = [queue for queue in queues if queue.get("name") == name]
+    if len(matches) != 1:
+        raise ValueError(f"expected one Langfuse annotation queue named {name!r}; found {len(matches)}")
+    queue = matches[0]
+    if not isinstance(queue.get("id"), str) or not queue["id"]:
+        raise ValueError(f"Langfuse annotation queue {name!r} has no id")
+    return queue
+
+
+def _queue_items(
+    queue_id: str, *, status: str | None = None, max_items: int = 1000
+) -> list[dict[str, Any]]:
+    args = [queue_id]
+    if status:
+        args.extend(["--status", status])
+    return _api_pages("annotation-queues", "list-items", *args, max_items=max_items)
+
+
+def _preferred_item(items: list[dict[str, Any]]) -> dict[str, Any] | None:
+    if not items:
+        return None
+    pending = [item for item in items if item.get("status") == "PENDING"]
+    if pending:
+        return pending[0]
+    completed = [item for item in items if item.get("status") == "COMPLETED"]
+    if completed:
+        return completed[0]
+    return items[0]
+
+
+def _queued_status(items: list[dict[str, Any]]) -> str | None:
+    if not items:
+        return None
+    if any(item.get("status") == "PENDING" for item in items):
+        return "pending"
+    if any(item.get("status") == "COMPLETED" for item in items):
+        return "completed"
+    status = items[0].get("status")
+    return status.lower() if isinstance(status, str) and status else None
+
+
+def _item_view(item: dict[str, Any] | None) -> dict[str, Any] | None:
+    if item is None:
+        return None
+    return {
+        "id": item.get("id"),
+        "queue_id": item.get("queueId"),
+        "observation_id": item.get("objectId"),
+        "object_type": item.get("objectType"),
+        "status": item.get("status"),
+        "created_at": item.get("createdAt"),
+        "completed_at": item.get("completedAt"),
+        "updated_at": item.get("updatedAt"),
+    }
+
+
+def _fetch_observation(observation_id: str) -> dict[str, Any]:
+    filt = json.dumps(
+        [{"type": "string", "column": "id", "operator": "=", "value": observation_id}]
+    )
+    body = _api(
+        "observations",
+        "list",
+        "--filter",
+        filt,
+        "--fields",
+        "core,basic,io,metadata,trace_context",
+        "--limit",
+        "2",
+    )
+    data = body.get("data") if isinstance(body, dict) else None
+    rows = (
+        [row for row in data if isinstance(row, dict) and row.get("id") == observation_id]
+        if isinstance(data, list)
+        else []
+    )
+    if len(rows) != 1:
+        raise ValueError(f"observation {observation_id!r} not found")
+    return rows[0]
+
+
+def _visible(value: Any) -> str:
+    try:
+        return mode_radar.visible_text(value)
+    except RecursionError:
+        return ""
+
+
+def _generation_answer(trace_id: str, since: str) -> str:
+    rows = _api_pages(
+        "observations",
+        "list",
+        "--name",
+        mode_radar.GENERATION_NAME,
+        "--trace-id",
+        trace_id,
+        "--from-start-time",
+        since,
+        "--fields",
+        "core,basic,io",
+        max_items=1000,
+    )
+    for row in sorted(rows, key=lambda item: _time_key(item.get("startTime")), reverse=True):
+        if row.get("traceId") != trace_id:
+            continue
+        text = _visible(row.get("output")).strip()
+        if text:
+            return text
+    return ""
+
+
+def _turn_text(row: dict[str, Any]) -> tuple[str, str]:
+    request = _visible(row.get("input")).strip()
+    reply = _visible(row.get("output")).strip()
+    if row.get("name") == "Hermes turn" and reply == "NO_REPLY":
+        reply = ""
+    if not reply and row.get("name") == "opencode.turn":
+        trace_id = row.get("traceId")
+        start = row.get("startTime")
+        if isinstance(trace_id, str) and trace_id and isinstance(start, str) and start:
+            try:
+                reply = _generation_answer(trace_id, start).strip()
+            except (
+                ValueError,
+                OSError,
+                KeyError,
+                TypeError,
+                RuntimeError,
+                subprocess.SubprocessError,
+            ):
+                reply = ""
+    return request, reply
+
+
+def _is_human_turn(row: dict[str, Any], request: str) -> bool:
+    if row.get("name") not in TURN_NAMES:
+        return False
+    metadata = row.get("metadata")
+    if isinstance(metadata, dict):
+        if metadata.get("parentSessionID"):
+            return False
+        if metadata.get("attributes.langfuse.internal.is_app_root") is False:
+            return False
+    text = request.lstrip()
+    if not text:
+        return False
+    return not text.startswith(
+        ("You are a subagent spawned", "Review the conversation above", "[IMPORTANT:")
+    )
+
+
+def _turn_view(
+    row: dict[str, Any], request: str, reply: str, *, snippet: int | None = None
+) -> dict[str, Any]:
+    limit = MAX_TEXT if snippet is None else snippet
+    return {
+        "observation_id": row.get("id"),
+        "trace_id": row.get("traceId"),
+        "session_id": row.get("sessionId"),
+        "name": row.get("name"),
+        "time": row.get("startTime"),
+        "request": mode_radar.truncate_middle(request, limit) if request else "",
+        "reply": mode_radar.truncate_middle(reply, limit) if reply else "",
+    }
+
+
+def _session_turns(session_id: str) -> list[dict[str, Any]]:
+    found: dict[str, dict[str, Any]] = {}
+    for name in TURN_NAMES:
+        rows = _api_pages(
+            "observations",
+            "list",
+            "--session-id",
+            session_id,
+            "--name",
+            name,
+            "--fields",
+            "core,basic,io,metadata,trace_context",
+            max_items=MAX_ITEMS,
+        )
+        for row in rows:
+            observation_id = row.get("id")
+            if isinstance(observation_id, str) and observation_id:
+                found[observation_id] = row
+    return sorted(
+        found.values(),
+        key=lambda row: (
+            _time_key(row.get("startTime")),
+            str(row.get("traceId") or ""),
+            str(row.get("id") or ""),
+        ),
+    )
+
+
+def _observation_scores(observation_id: str, trace_id: str | None) -> list[dict[str, Any]]:
+    args = ["--fields", "details,subject,annotation"]
+    if isinstance(trace_id, str) and trace_id:
+        args.extend(["--trace-id", trace_id, "--observation-id", observation_id])
+    rows = _api_pages("scores", "list", *args, max_items=2000)
+    found: list[dict[str, Any]] = []
+    for row in rows:
+        subject = row.get("subject")
+        if isinstance(subject, dict):
+            if subject.get("kind") == "observation" and subject.get("id") == observation_id:
+                found.append(row)
+        elif row.get("observationId") == observation_id:
+            found.append(row)
+    return found
+
+
+def _provenance(source: Any, metadata: Any) -> str:
+    if source == "ANNOTATION":
+        return "human_annotation"
+    if source == "EVAL":
+        return "evaluator"
+    if isinstance(metadata, dict) and metadata.get("provenance") == PROVENANCE:
+        return "human_confirmed_via_api"
+    return "api"
+
+
+def _score_view(score: dict[str, Any]) -> dict[str, Any]:
+    metadata = score.get("metadata") if isinstance(score.get("metadata"), dict) else {}
+    source = score.get("source")
+    provenance = _provenance(source, metadata)
+    return {
+        "id": score.get("id"),
+        "name": score.get("name"),
+        "value": score.get("value"),
+        "data_type": score.get("dataType"),
+        "source": source,
+        "provenance": provenance,
+        "human_confirmed": provenance in ("human_annotation", "human_confirmed_via_api"),
+        "timestamp": score.get("timestamp"),
+        "comment": score.get("comment"),
+        "metadata": metadata,
+        "config_id": score.get("configId"),
+        "queue_id": score.get("queueId"),
+        "author_user_id": score.get("authorUserId"),
+    }
+
+
+def review_pending(args: dict[str, Any]) -> dict[str, Any]:
+    queue_name = _string_arg(args, "queue", default=DEFAULT_QUEUE) or DEFAULT_QUEUE
+    limit = _int_arg(args, "limit", 20, 1, 100)
+    queue = _find_queue(queue_name)
+    items = _queue_items(queue["id"], status="PENDING")
+    items.sort(
+        key=lambda item: (_time_key(item.get("createdAt")), str(item.get("id") or "")),
+        reverse=True,
+    )
+    page = items[:limit]
+    return {
+        "queue": {"id": queue["id"], "name": queue["name"]},
+        "pending": len(items),
+        "returned": len(page),
+        "items": [_item_view(item) for item in page],
+    }
+
+
+def discover_mismatches(args: dict[str, Any]) -> dict[str, Any]:
+    queue_name = _string_arg(args, "queue", default=DEFAULT_QUEUE) or DEFAULT_QUEUE
+    limit = _int_arg(args, "limit", 20, 1, 100)
+    include_queued = _bool_arg(args, "include_queued", False)
+    queue = _find_queue(queue_name)
+    items = _queue_items(queue["id"])
+    by_observation: dict[str, list[dict[str, Any]]] = {}
+    for item in items:
+        observation_id = item.get("objectId")
+        if item.get("objectType") == "OBSERVATION" and isinstance(observation_id, str):
+            by_observation.setdefault(observation_id, []).append(item)
+    scores = _api_pages(
+        "scores",
+        "list",
+        "--name",
+        "mode_mismatch",
+        "--data-type",
+        "BOOLEAN",
+        "--value",
+        "true",
+        "--fields",
+        "details,subject,annotation",
+        max_items=2000,
+    )
+    scores.sort(
+        key=lambda score: (_time_key(score.get("timestamp")), str(score.get("id") or "")),
+        reverse=True,
+    )
+    picked: list[tuple[str, dict[str, Any], list[dict[str, Any]]]] = []
+    seen: set[str] = set()
+    for score in scores:
+        subject = score.get("subject")
+        if not isinstance(subject, dict) or subject.get("kind") != "observation":
+            continue
+        observation_id = subject.get("id")
+        if not isinstance(observation_id, str) or not observation_id or observation_id in seen:
+            continue
+        seen.add(observation_id)
+        queued = by_observation.get(observation_id, [])
+        if queued and not include_queued:
+            continue
+        picked.append((observation_id, score, queued))
+        if len(picked) >= limit:
+            break
+    candidates = []
+    for observation_id, score, queued in picked:
+        row = _fetch_observation(observation_id)
+        request, reply = _turn_text(row)
+        item = _preferred_item(queued)
+        candidates.append(
+            {
+                "observation_id": observation_id,
+                "trace_id": row.get("traceId"),
+                "session_id": row.get("sessionId"),
+                "name": row.get("name"),
+                "time": row.get("startTime"),
+                "human_turn": _is_human_turn(row, request),
+                "request": mode_radar.truncate_middle(request, SNIPPET) if request else "",
+                "reply": mode_radar.truncate_middle(reply, SNIPPET) if reply else "",
+                "queue_status": _queued_status(queued),
+                "queue_item_id": item.get("id") if item else None,
+                "mode_mismatch": True,
+                "score_id": score.get("id"),
+                "score_source": score.get("source"),
+                "score_timestamp": score.get("timestamp"),
+            }
+        )
+    return {
+        "queue": {"id": queue["id"], "name": queue["name"]},
+        "returned": len(candidates),
+        "candidates": candidates,
+    }
+
+
+def read_context(args: dict[str, Any]) -> dict[str, Any]:
+    observation_id = _required_string(args, "observation_id")
+    queue_name = _string_arg(args, "queue", default=DEFAULT_QUEUE) or DEFAULT_QUEUE
+    max_followups = _int_arg(args, "max_followups", 10, 1, 50)
+    blind = _bool_arg(args, "blind", False)
+    row = _fetch_observation(observation_id)
+    trace_id = row.get("traceId")
+    session_id = row.get("sessionId")
+    if not isinstance(session_id, str) or not session_id:
+        session_id = trace_id
+    request, reply = _turn_text(row)
+    candidate = _turn_view(row, request, reply)
+    candidate["human_turn"] = _is_human_turn(row, request)
+    prior: list[dict[str, Any]] = []
+    followups: list[dict[str, Any]] = []
+    followup_count = 0
+    truncated = False
+    if isinstance(session_id, str) and session_id:
+        rows = _session_turns(session_id)
+        if not any(item.get("id") == observation_id for item in rows):
+            rows.append(row)
+        rows.sort(
+            key=lambda item: (
+                _time_key(item.get("startTime")),
+                str(item.get("traceId") or ""),
+                str(item.get("id") or ""),
+            )
+        )
+        views = []
+        for item in rows:
+            item_request, item_reply = _turn_text(item)
+            views.append(
+                (item, item_request, item_reply, _is_human_turn(item, item_request))
+            )
+        index = next(
+            (position for position, entry in enumerate(views) if entry[0].get("id") == observation_id),
+            None,
+        )
+        if index is not None:
+            before = [entry for entry in views[:index] if entry[3]]
+            after = [entry for entry in views[index + 1:] if entry[3]]
+            prior = [_turn_view(item, req, rep) for item, req, rep, _ in before[-2:]]
+            followup_count = len(after)
+            truncated = followup_count > max_followups
+            followups = [
+                _turn_view(item, req, rep) for item, req, rep, _ in after[:max_followups]
+            ]
+    result: dict[str, Any] = {
+        "observation_id": observation_id,
+        "trace_id": trace_id,
+        "session_id": session_id,
+        "blind": blind,
+        "candidate": candidate,
+        "prior_human_turns": prior,
+        "human_followups": followups,
+        "human_followup_count": followup_count,
+        "truncated": truncated,
+    }
+    if not blind:
+        result["scores"] = [
+            _score_view(score)
+            for score in _observation_scores(
+                observation_id, trace_id if isinstance(trace_id, str) else None
+            )
+        ]
+        queue = _find_queue(queue_name)
+        items = _queue_items(queue["id"])
+        match = next(
+            (
+                item
+                for item in items
+                if item.get("objectType") == "OBSERVATION"
+                and item.get("objectId") == observation_id
+            ),
+            None,
+        )
+        result["queue"] = {"id": queue["id"], "name": queue["name"]}
+        result["queue_item"] = _item_view(match)
+    return result
+
+
+def _category_labels(config: dict[str, Any]) -> set[str]:
+    labels: set[str] = set()
+    categories = config.get("categories")
+    if not isinstance(categories, list):
+        return labels
+    for category in categories:
+        if isinstance(category, dict) and isinstance(category.get("label"), str):
+            labels.add(category["label"])
+    return labels
+
+
+def _score_configs() -> dict[str, dict[str, Any]]:
+    rows = _api_pages("score-configs", "list", max_items=1000)
+    found: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        name = row.get("name")
+        if name not in SCORE_NAMES or row.get("isArchived"):
+            continue
+        if name in found:
+            raise ValueError(f"ambiguous Langfuse score config named {name!r}")
+        found[name] = row
+    for name in SCORE_NAMES:
+        if name not in found:
+            raise ValueError(f"missing Langfuse score config {name!r}")
+        config = found[name]
+        if config.get("dataType") != "CATEGORICAL":
+            raise ValueError(f"Langfuse score config {name!r} must be CATEGORICAL")
+        if not isinstance(config.get("id"), str) or not config["id"]:
+            raise ValueError(f"Langfuse score config {name!r} has no id")
+        expected = set(SERVED_VALUES if name == SERVED_SCORE else CANDIDATE_VALUES)
+        labels = _category_labels(config)
+        if not expected <= labels:
+            missing = ", ".join(sorted(expected - labels))
+            raise ValueError(f"Langfuse score config {name!r} is missing categories: {missing}")
+    return found
+
+
+def _annotation_score_id(observation_id: str, name: str) -> str:
+    seed = f"alignment-interview:{observation_id}:{name}".encode()
+    return f"ai-{hashlib.sha256(seed).hexdigest()[:24]}"
+
+
+def _is_ours(score: dict[str, Any]) -> bool:
+    metadata = score.get("metadata")
+    return isinstance(metadata, dict) and metadata.get("provenance") == PROVENANCE
+
+
+def _metadata_matches(existing: Any, desired: dict[str, Any]) -> bool:
+    if not isinstance(existing, dict):
+        return False
+    return (
+        existing.get("provenance") == desired.get("provenance")
+        and existing.get("recorded_via") == desired.get("recorded_via")
+        and existing.get("human_confirmed") is True
+        and existing.get("pushback_attribution") == desired.get("pushback_attribution")
+        and existing.get("interview_id") == desired.get("interview_id")
+    )
+
+
+def _score_matches(
+    score: dict[str, Any], value: str, comment: str | None, metadata: dict[str, Any]
+) -> bool:
+    if str(score.get("value")) != str(value):
+        return False
+    if (score.get("comment") or None) != (comment or None):
+        return False
+    return _metadata_matches(score.get("metadata"), metadata)
+
+
+def _score_payload(
+    observation_id: str,
+    observation: dict[str, Any],
+    config: dict[str, Any],
+    spec: dict[str, Any],
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "id": spec["id"],
+        "observationId": observation_id,
+        "name": spec["name"],
+        "value": spec["value"],
+        "dataType": "CATEGORICAL",
+        "configId": config["id"],
+        "source": "API",
+        "metadata": spec["metadata"],
+    }
+    trace_id = observation.get("traceId")
+    if isinstance(trace_id, str) and trace_id:
+        payload["traceId"] = trace_id
+    if spec.get("comment"):
+        payload["comment"] = spec["comment"]
+    if spec.get("queue_id"):
+        payload["queueId"] = spec["queue_id"]
+    if spec.get("timestamp"):
+        payload["timestamp"] = spec["timestamp"]
+    return payload
+
+
+def _outcome(
+    name: str, value: str, config: dict[str, Any], score_id: str, status: str
+) -> dict[str, Any]:
+    return {
+        "name": name,
+        "value": value,
+        "config_id": config["id"],
+        "id": score_id,
+        "status": status,
+        "source": "API",
+        "human_confirmed": True,
+    }
+
+
+def _plan_annotation_scores(
+    observation_id: str,
+    observation: dict[str, Any],
+    configs: dict[str, dict[str, Any]],
+    existing: list[dict[str, Any]],
+    request: dict[str, Any],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    by_name: dict[str, list[dict[str, Any]]] = {name: [] for name in SCORE_NAMES}
+    for score in existing:
+        name = score.get("name")
+        if name in by_name:
+            by_name[name].append(score)
+    outcomes: list[dict[str, Any]] = []
+    writes: list[dict[str, Any]] = []
+    values = ((SERVED_SCORE, request["served"]), (CANDIDATE_SCORE, request["candidate"]))
+    for name, value in values:
+        config = configs[name]
+        if value not in _category_labels(config):
+            raise ValueError(f"value {value!r} is not allowed by score config {name!r}")
+        desired_id = _annotation_score_id(observation_id, name)
+        rows = by_name[name]
+        ours = [score for score in rows if score.get("id") == desired_id or _is_ours(score)]
+        human = [score for score in rows if score.get("source") == "ANNOTATION"]
+        our_ids = {id(score) for score in ours}
+        human_ids = {id(score) for score in human}
+        others = [
+            score for score in rows if id(score) not in our_ids and id(score) not in human_ids
+        ]
+        if ours:
+            current = next((score for score in ours if score.get("id") == desired_id), ours[0])
+            current_id = current.get("id")
+            if not isinstance(current_id, str) or not current_id:
+                current_id = desired_id
+            if _score_matches(current, value, request["comment"], request["metadata"]):
+                outcomes.append(_outcome(name, value, config, current_id, "unchanged"))
+            else:
+                spec = {
+                    "id": current_id,
+                    "name": name,
+                    "value": value,
+                    "comment": request["comment"],
+                    "metadata": request["metadata"],
+                    "queue_id": request["queue_id"],
+                    "timestamp": current.get("timestamp"),
+                }
+                writes.append(_score_payload(observation_id, observation, config, spec))
+                outcomes.append(_outcome(name, value, config, current_id, "updated"))
+            continue
+        if human:
+            same = [score for score in human if str(score.get("value")) == str(value)]
+            if not same:
+                raise ValueError(
+                    f"existing human annotation for {name!r} differs; refusing to overwrite"
+                )
+            current = same[0]
+            outcomes.append(
+                _outcome(name, value, config, str(current.get("id") or ""), "existing_human")
+            )
+            continue
+        if others:
+            raise ValueError(
+                f"existing non-interview score for {name!r} exists; refusing to duplicate"
+            )
+        spec = {
+            "id": desired_id,
+            "name": name,
+            "value": value,
+            "comment": request["comment"],
+            "metadata": request["metadata"],
+            "queue_id": request["queue_id"],
+            "timestamp": None,
+        }
+        writes.append(_score_payload(observation_id, observation, config, spec))
+        outcomes.append(_outcome(name, value, config, desired_id, "created"))
+    return outcomes, writes
+
+
+def _validate_attribution(value: Any) -> dict[str, Any] | None:
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise ValueError("attribution must be an object")
+    for key in BOOL_ATTRIBUTION_KEYS:
+        if key in value and type(value[key]) is not bool:
+            raise ValueError(f"attribution.{key} must be a boolean")
+    for key in STR_ATTRIBUTION_KEYS:
+        if key in value and (not isinstance(value[key], str) or not value[key].strip()):
+            raise ValueError(f"attribution.{key} must be a non-empty string")
+    encoded = json.dumps(value, ensure_ascii=True, sort_keys=True)
+    if len(encoded) > MAX_ATTRIBUTION:
+        raise ValueError("attribution is too large")
+    return dict(value)
+
+
+def _optional_comment(args: dict[str, Any]) -> str | None:
+    value = args.get("comment")
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("comment must be a string")
+    if len(value) > MAX_COMMENT:
+        raise ValueError(f"comment exceeds {MAX_COMMENT} characters")
+    stripped = value.strip()
+    return stripped or None
+
+
+def _annotation_metadata(
+    attribution: dict[str, Any] | None, interview_id: str | None
+) -> dict[str, Any]:
+    metadata: dict[str, Any] = {
+        "provenance": PROVENANCE,
+        "recorded_via": "langfuse_api",
+        "human_confirmed": True,
+    }
+    if attribution is not None:
+        metadata["pushback_attribution"] = attribution
+    if interview_id:
+        metadata["interview_id"] = interview_id
+    return metadata
+
+
+def _resolve_item(
+    items: list[dict[str, Any]], observation_id: str, queue_item_id: str | None
+) -> dict[str, Any] | None:
+    if queue_item_id:
+        matches = [item for item in items if item.get("id") == queue_item_id]
+        if len(matches) != 1:
+            raise ValueError(f"queue item {queue_item_id!r} not found")
+        item = matches[0]
+        if item.get("objectType") != "OBSERVATION" or item.get("objectId") != observation_id:
+            raise ValueError("queue item does not match observation")
+        return item
+    matches = [
+        item
+        for item in items
+        if item.get("objectType") == "OBSERVATION" and item.get("objectId") == observation_id
+    ]
+    return _preferred_item(matches)
+
+
+def record_annotation(args: dict[str, Any]) -> dict[str, Any]:
+    if args.get("confirmed") is not True:
+        raise ValueError("confirmed must be true after explicit person confirmation")
+    observation_id = _required_string(args, "observation_id")
+    served = _enum_arg(args, "served_request", SERVED_VALUES)
+    candidate = _enum_arg(args, "dataset_candidate", CANDIDATE_VALUES)
+    comment = _optional_comment(args)
+    queue_name = _string_arg(args, "queue", default=DEFAULT_QUEUE) or DEFAULT_QUEUE
+    queue_item_id = _string_arg(args, "queue_item_id")
+    complete = _bool_arg(args, "complete", True)
+    interview_id = _string_arg(args, "interview_id")
+    attribution = _validate_attribution(args.get("attribution"))
+    observation = _fetch_observation(observation_id)
+    queue = _find_queue(queue_name)
+    items = _queue_items(queue["id"])
+    item = _resolve_item(items, observation_id, queue_item_id)
+    configs = _score_configs()
+    metadata = _annotation_metadata(attribution, interview_id)
+    trace_id = observation.get("traceId")
+    existing = _observation_scores(
+        observation_id, trace_id if isinstance(trace_id, str) else None
+    )
+    request = {
+        "served": served,
+        "candidate": candidate,
+        "comment": comment,
+        "metadata": metadata,
+        "queue_id": queue["id"] if item else None,
+    }
+    outcomes, writes = _plan_annotation_scores(
+        observation_id, observation, configs, existing, request
+    )
+    if writes:
+        _api("scores", "create", "--body-json", json.dumps(writes, ensure_ascii=True))
+    completed_now = False
+    final_item = item
+    if item and complete and item.get("status") != "COMPLETED":
+        item_id = str(item.get("id") or "")
+        _api(
+            "annotation-queues",
+            "update-item",
+            queue["id"],
+            item_id,
+            "--body-json",
+            json.dumps({"status": "COMPLETED"}),
+        )
+        verified = _api("annotation-queues", "get-item", queue["id"], item_id)
+        if not isinstance(verified, dict) or verified.get("status") != "COMPLETED":
+            raise RuntimeError("Langfuse queue item did not complete")
+        final_item = verified
+        completed_now = True
+    return {
+        "observation_id": observation_id,
+        "trace_id": observation.get("traceId"),
+        "queue": {"id": queue["id"], "name": queue["name"]},
+        "queue_item": _item_view(final_item),
+        "completed": bool(final_item and final_item.get("status") == "COMPLETED"),
+        "completed_now": completed_now,
+        "scores": outcomes,
+        "provenance": {
+            "source": "API",
+            "provenance": PROVENANCE,
+            "human_confirmed": True,
+            "recorded_via": "langfuse_api",
+        },
+        "dataset_promoted": False,
+    }
+
+
+_ATTRIBUTION_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "description": (
+        "Independent pushback attribution from a worker blind to mode scores and "
+        "prior annotations, including mistaken user and later reversal cases."
+    ),
+    "properties": {
+        "user_pushback": {"type": "boolean", "description": "Whether a same-session human followup pushes back on the candidate reply."},
+        "target_observation_id": {"type": "string", "description": "Observation the pushback concerns."},
+        "target_trace_id": {"type": "string", "description": "Trace the pushback concerns."},
+        "correction_type": {"type": "string", "description": "Short category such as genuine_correction, outdated_assumption, disagreement, changed_requirement, clarification, infrastructure_failure, appropriate_resistance or normal_progression."},
+        "mode_related": {"type": "boolean"},
+        "agent_at_fault": {"type": "boolean"},
+        "recovered": {"type": "boolean"},
+        "mistaken_user": {"type": "boolean", "description": "True when the user's pushback rested on a mistaken assumption."},
+        "later_reversal": {"type": "boolean", "description": "True when the user later reversed the earlier pushback or decision in the same session."},
+        "independent": {"type": "boolean", "description": "True when a separate worker produced this without seeing mode scores or prior annotations."},
+        "evidence": {"type": "string", "description": "Verbatim followup quote supporting the attribution."},
+        "source": {"type": "string", "description": "Where the attribution came from, such as independent_worker or interview."},
+    },
+    "additionalProperties": True,
+}
+
+TOOLS: dict[str, dict[str, Any]] = {
+    "alignment_review_pending": {
+        "description": (
+            "List pending items in the CA routing review annotation queue without writing. "
+            "Use before interviewing the person about a queued observation."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "queue": {"type": "string", "default": DEFAULT_QUEUE, "description": "Annotation queue name."},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
+            },
+            "required": [],
+            "additionalProperties": False,
+        },
+    },
+    "alignment_discover_mismatches": {
+        "description": (
+            "Discover turns scored mode_mismatch=true in Langfuse, optionally excluding those "
+            "already in the CA routing review queue. Read-only; no queue or dataset writes."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "queue": {"type": "string", "default": DEFAULT_QUEUE, "description": "Annotation queue name."},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
+                "include_queued": {"type": "boolean", "default": False},
+            },
+            "required": [],
+            "additionalProperties": False,
+        },
+    },
+    "alignment_read_context": {
+        "description": (
+            "Read one observation's request, reply, existing scores with provenance, review queue "
+            "item, and same-session human followups including later reversals. Set blind=true to "
+            "omit mode scores and prior judgments for independent pushback attribution."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "observation_id": {"type": "string", "description": "Langfuse observation id."},
+                "queue": {"type": "string", "default": DEFAULT_QUEUE, "description": "Annotation queue name."},
+                "max_followups": {"type": "integer", "minimum": 1, "maximum": 50, "default": 10},
+                "blind": {"type": "boolean", "default": False},
+            },
+            "required": ["observation_id"],
+            "additionalProperties": False,
+        },
+    },
+    "alignment_record_annotation": {
+        "description": (
+            "Record a human-confirmed routing annotation (ca_served_request and "
+            "ca_dataset_candidate) through the Langfuse API with provenance metadata "
+            "distinguishing human-confirmed interview answers from UI annotations and machine "
+            "API scores, then complete the matching CA routing review queue item. Idempotent; "
+            "never promotes to a dataset."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "observation_id": {"type": "string", "description": "Langfuse observation id."},
+                "served_request": {"type": "string", "enum": list(SERVED_VALUES)},
+                "dataset_candidate": {"type": "string", "enum": list(CANDIDATE_VALUES)},
+                "comment": {"type": "string", "description": "Explanation of the expected move, stored as the score comment."},
+                "confirmed": {"type": "boolean", "description": "Must be true after explicit person confirmation."},
+                "queue": {"type": "string", "default": DEFAULT_QUEUE, "description": "Annotation queue name."},
+                "queue_item_id": {"type": "string", "description": "Optional CA routing review queue item id."},
+                "complete": {"type": "boolean", "default": True, "description": "Complete the matching queue item after recording."},
+                "interview_id": {"type": "string", "description": "Optional shared interview id for provenance metadata."},
+                "attribution": _ATTRIBUTION_SCHEMA,
+            },
+            "required": ["observation_id", "served_request", "dataset_candidate", "confirmed"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+
+def call(name: str, args: dict[str, Any]) -> Any:
+    if not isinstance(args, dict):
+        raise ValueError("args must be a JSON object")
+    if name == "alignment_review_pending":
+        return review_pending(args)
+    if name == "alignment_discover_mismatches":
+        return discover_mismatches(args)
+    if name == "alignment_read_context":
+        return read_context(args)
+    if name == "alignment_record_annotation":
+        return record_annotation(args)
+    raise ValueError(f"unknown alignment tool: {name}")
