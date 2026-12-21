@@ -28,7 +28,6 @@ def match(document: dict) -> dict:
     capabilities = _index(document["capabilities"], "provides")
     results = []
     for name, (required, sources) in needs.items():
-        # Do not let a need serve as its own evidence of supply.
         parts = {key: tags & required for key, (tags, refs) in capabilities.items()
                  if tags & required and sources.isdisjoint(refs)}
         singles = sorted(key for key, tags in parts.items() if tags == required)

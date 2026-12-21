@@ -42,7 +42,7 @@ class EvaluateTests(unittest.TestCase):
             repeat={"s1": 0.6, "s2": 0.4, "s3": 0.5, "s4": 0.6},
         )
         runs += task_runs("search", "edit-1", {"s1": 0.7, "s2": 0.8, "s3": 0.8, "s4": 0.8})
-        runs.append(run("search", "edit-1", "s1", 0.9))  # retry averages to 0.8
+        runs.append(run("search", "edit-1", "s1", 0.9))
         runs += task_runs("search", "edit-2", {"s1": 0.9, "s2": 0.9, "s3": 0.9, "s4": 0.9})
         runs += task_runs("held_out", "base", {"h1": 0.5, "h2": 0.5})
         runs += task_runs("held_out", "edit-2", {"h1": 0.8, "h2": 0.7})

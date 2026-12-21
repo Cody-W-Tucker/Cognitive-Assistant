@@ -6,7 +6,7 @@ import copy
 import json
 import unittest
 import urllib.parse
-from typing import Any
+from typing import Any, cast
 from unittest import mock
 
 import freeze
@@ -216,7 +216,7 @@ class FreezeTest(unittest.TestCase):
                 mutation(manifest)
                 self.invalid(manifest)
         with self.assertRaises(freeze.Failure):
-            freeze.freeze(self.manifest(), publish=1)  # type: ignore[arg-type]
+            freeze.freeze(self.manifest(), publish=cast(bool, 1))
 
     def test_dry_run_builds_separate_splits_and_verifies_packet(self) -> None:
         with mock.patch.object(freeze, "Client", side_effect=AssertionError("network used")):

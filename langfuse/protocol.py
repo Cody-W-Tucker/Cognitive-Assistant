@@ -9,7 +9,6 @@ import methods
 
 
 NIGHTLY_PREFIX = "ses_nightly_"
-# These are observable envelope markers, not a claim of human authorship.
 SCHEDULED = ("[IMPORTANT: You are running as a scheduled",
              "You are running as a scheduled")
 AUTOMATION = SCHEDULED + (
@@ -17,7 +16,6 @@ AUTOMATION = SCHEDULED + (
     "[Background process ", "Review the conversation above and consider saving to memory",
     "[IMPORTANT: The user has invoked", "<background-result", "<system-update>")
 INJECTION = re.compile(r"<(memory-context|deja-recall|hindsight_pages|hindsight_page_refresh)>.*?</\1>", re.S)
-# Only explicit test-probe templates; ordinary requests that mention a shell are preserved.
 SHELL_PROBE = re.compile(
     r"^(?:"
     r"Run exactly this shell command\b"

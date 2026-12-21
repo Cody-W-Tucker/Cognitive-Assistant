@@ -182,7 +182,6 @@ def row_versions(row: dict[str, Any]) -> dict[str, int]:
 def versions_by_trace(since: datetime, end: datetime | None = None) -> dict[str, dict[str, int]]:
     found: dict[str, dict[str, int]] = {}
     stop = end or now()
-    # Fold each day's high-volume generation metadata before fetching the next.
     while since < stop:
         until = min(since + WINDOW, stop)
         rows = observations(since, VERSION_FIELDS, ("name", "=", GENERATION), end=until)

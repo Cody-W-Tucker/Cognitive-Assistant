@@ -169,7 +169,6 @@ def _draw(ids: list[str], eligible: dict, count: int, seed: int | str, balanced:
         rng.shuffle(pool)
     chosen = []
     while groups and len(chosen) < count:
-        # Randomize the partial round so small budgets do not favor the first harness.
         for key in rng.sample(list(groups), min(len(groups), count - len(chosen))):
             chosen.append(groups[key].pop())
             if not groups[key]:
