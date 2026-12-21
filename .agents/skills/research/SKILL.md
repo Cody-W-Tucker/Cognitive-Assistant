@@ -63,6 +63,18 @@ signal is missing, name the gap and how to resolve it.
 
 ## Routes
 
+- **Resume a question:** Read the downstream frontier, if available, before
+  proposing explanations. Look for later evidence that resolves the gap or
+  overturns a prior rejection. Use `ca-research frontier --help` to prepare
+  a dated update; save the result privately downstream, never over the input
+  by shell redirection. Report what changed and what evidence would end it.
+- **Reopen an ambition:** Find an explicit deferral, the missing condition
+  and a later demonstration that changes it. Check for completion, deliberate
+  abandonment and changes of preference. Silence alone is not a blocker.
+  Use the capability skill for the smallest end-to-end demonstration.
+- **Find external opportunities:** Record observed workarounds in recipients'
+  terms before examining supply. Use the boundary skill to test possible
+  connections and return a concrete handoff, not inferred demand.
 - **Explore:** "Where am I doing work the agent could have done?"
   [Select evidence](references/evidence-selection.md) and
   [discover patterns](references/discovery.md). Return candidates and

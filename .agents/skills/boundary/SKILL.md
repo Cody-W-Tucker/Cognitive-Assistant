@@ -20,6 +20,13 @@ trying a small bridge.
    work someone finished by hand, unexpected uses and successful outputs
    nobody could use. Seek independent evidence from the other side: their
    words, workarounds, decisions or actual constraints.
+   For external discovery, independently inventory needs and demonstrated
+   capabilities. Give `ca-research match` a JSON object with `needs` and
+   `capabilities` arrays. Each row needs `id`, `evidence` (source IDs) and
+   `requires` or `provides` respectively (shared, observable task labels).
+   Compare single solutions with pairs and the current workaround. Check
+   compatibility, prior use and independent sources; label matches alone
+   establish neither feasibility nor demand. Preserve unmatched needs.
 2. **Take the other perspective.** State what each side is trying to do,
    what it already knows and what it would recognize as useful. Predict
    where their interpretations diverge. Mark guesses and invite correction;

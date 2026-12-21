@@ -10,6 +10,7 @@ from typing import Any
 import evidence
 import freeze
 import methods
+import opportunities
 import optimize
 import protocol
 
@@ -78,6 +79,12 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         return methods.contrast(document, args.candidate)
     if args.command == "alternatives":
         return protocol.alternatives(document)
+    if args.command == "match":
+        return opportunities.match(document)
+    if args.command == "frontier":
+        import frontier
+
+        return frontier.update(document)
     if args.command == "validate":
         return validate(document, args.application)
     if args.command == "freeze":
@@ -109,6 +116,12 @@ def main() -> None:
     scan.add_argument("--stratify", action="store_true", help="balance samples across harness combinations")
     scan.add_argument("--clue-scope", choices=("request", "all"), default="request",
                       help="match request excerpts or full inputs and outputs")
+    commands.add_parser("match", help="find candidate single abilities and pairs for observed needs",
+                        description="Provide needs and capabilities arrays. Each row has id and evidence IDs, "
+                        "plus requires (needs) or provides (capabilities) as arrays of exact task labels.")
+    commands.add_parser("frontier", help="merge dated updates into downstream research questions",
+                        description="Provide questions and updates arrays. Each entry has id, question, date, "
+                        "evidence and rejected arrays, uncertainty, next_action, stop_rule, status (open or resolved).")
     commands.add_parser("alternatives", help="review matches and generate unranked intervention probes",
                         description="Supply contrast output under contrast, decisions keyed by control ID "
                         "with include (boolean) and reason, plus actor, recipient, output and goal (verb phrase).")
