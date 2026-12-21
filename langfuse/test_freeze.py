@@ -342,7 +342,6 @@ class FreezeTest(unittest.TestCase):
             lambda c: c.items["task-1"]["expectedOutput"].update({"answer": "9"}),
             lambda c: c.items["task-1"]["metadata"].update({"split": "held_out"}),
             lambda c: c.items["task-1"].update({"status": "ARCHIVED"}),
-            lambda c: c.items.pop("task-2"),
             lambda c: c.items.update({
                 "task-extra": {
                     **copy.deepcopy(c.items["task-1"]),
@@ -376,7 +375,7 @@ class FreezeTest(unittest.TestCase):
         self.assertEqual(client.datasets, {})
         self.assertEqual([call for call in client.calls if call["method"] == "POST"], [])
 
-    def test_partial_write_fails_closed_on_retry(self) -> None:
+    def test_partial_write_completes_on_retry(self) -> None:
         client = FakeClient()
         client.fail_item_id = "task-2"
         with self.assertRaises(freeze.Failure) as error:
@@ -392,9 +391,38 @@ class FreezeTest(unittest.TestCase):
         self.assertNotIn("task-3", client.items)
         client.fail_item_id = None
         client.calls.clear()
+        result = self.publish(self.manifest(), client)
+        self.assertEqual(result["status"], "completed")
+        self.assertTrue(result["published"])
+        self.assertTrue(result["wrote"])
+        self.assertEqual(set(client.items), {"task-1", "task-2", "task-3", "task-4"})
+        self.assertEqual(
+            [call for call in client.calls if call["method"] == "POST" and call["path"] == freeze.DATASETS],
+            [],
+        )
+        self.assertEqual(
+            [call["body"]["id"] for call in client.calls if call["method"] == "POST" and call["path"] == freeze.ITEMS],
+            ["task-2", "task-3", "task-4"],
+        )
+        self.assertEqual(set(result["provenance"]["langfuse"]["item_versions"]), set(client.items))
+        client.calls.clear()
+        again = self.publish(self.manifest(), client)
+        self.assertEqual(again["status"], "existing")
+        self.assertFalse(again["wrote"])
+        self.assertEqual([call for call in client.calls if call["method"] == "POST"], [])
+
+    def test_partial_write_with_tampered_present_item_fails_closed(self) -> None:
+        client = FakeClient()
+        client.fail_item_id = "task-2"
+        with self.assertRaises(freeze.Failure):
+            self.publish(self.manifest(), client)
+        client.fail_item_id = None
+        client.items["task-1"]["input"]["prompt"] = "tampered"
+        client.calls.clear()
         with self.assertRaises(freeze.Failure):
             self.publish(self.manifest(), client)
         self.assertEqual([call for call in client.calls if call["method"] == "POST"], [])
+        self.assertNotIn("task-2", client.items)
 
 
 if __name__ == "__main__":

@@ -105,5 +105,7 @@ signal is missing, name the gap and how to resolve it.
 Use the `langfuse` skill for trace access, datasets, annotation, scores and
 replays. Keep evidence there. Distinguish a proposed study from one you ran.
 
-Finish each route with a [research review](references/research-review.md) and
-the decision the evidence supports.
+Finish each route with a [research review](references/research-review.md), the
+decision the evidence supports, and, for routes that produce options, those
+options as numbered, independently executable interventions, ranked
+strongest first.

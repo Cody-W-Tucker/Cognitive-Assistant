@@ -333,8 +333,8 @@ def verify_item(
     return remote
 
 
-def check_item_ids(client: Client, prepared: dict[str, Any]) -> None:
-    for item in prepared["cases"]:
+def check_item_ids(client: Client, items: list[dict[str, Any]]) -> None:
+    for item in items:
         identifier = item["case"]["id"]
         found = client.request("GET", f"{ITEMS}/{segment(identifier)}", missing_ok=True)
         if found is not None:
@@ -363,9 +363,10 @@ def create_items(
     prepared: dict[str, Any],
     dataset: dict[str, Any],
     metadata: dict[str, dict[str, Any]],
+    items: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
     rows = []
-    for item in prepared["cases"]:
+    for item in items:
         case = item["case"]
         identifier = case["id"]
         body = {
@@ -386,24 +387,20 @@ def verify_existing_items(
     prepared: dict[str, Any],
     dataset: dict[str, Any],
     metadata: dict[str, dict[str, Any]],
-) -> None:
+) -> list[dict[str, Any]]:
     by_id = {row["id"]: row for row in rows}
     expected_ids = {item["case"]["id"] for item in prepared["cases"]}
-    missing = sorted(expected_ids - set(by_id))
     extra = sorted(set(by_id) - expected_ids)
-    if missing or extra:
-        details = []
-        if missing:
-            details.append(f"missing {', '.join(missing)}")
-        if extra:
-            details.append(f"extra {', '.join(extra)}")
+    if extra:
         raise Failure(
-            f"dataset {prepared['name']!r} items differ from the frozen manifest ({'; '.join(details)}); "
+            f"dataset {prepared['name']!r} items differ from the frozen manifest (extra {', '.join(extra)}); "
             "refusing to modify it"
         )
     for item in prepared["cases"]:
         identifier = item["case"]["id"]
-        verify_item(by_id[identifier], item, dataset["id"], metadata[identifier], prepared["name"])
+        if identifier in by_id:
+            verify_item(by_id[identifier], item, dataset["id"], metadata[identifier], prepared["name"])
+    return [item for item in prepared["cases"] if item["case"]["id"] not in by_id]
 
 
 def langfuse_provenance(client: Client, dataset: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -434,13 +431,21 @@ def freeze(manifest: dict[str, Any], publish: bool = False) -> dict[str, Any]:
         if existing is not None:
             dataset = verify_dataset(existing, prepared, expected_dataset)
             rows = list_items(client, prepared["name"])
-            verify_existing_items(rows, prepared, dataset, meta)
-            status = "existing"
+            missing = verify_existing_items(rows, prepared, dataset, meta)
+            if missing:
+                check_item_ids(client, missing)
+                create_items(client, prepared, dataset, meta, missing)
+                rows = list_items(client, prepared["name"])
+                if verify_existing_items(rows, prepared, dataset, meta):
+                    raise Failure(f"dataset {prepared['name']!r} is still incomplete after completing it")
+                status = "completed"
+            else:
+                status = "existing"
             langfuse = langfuse_provenance(client, dataset, rows)
         else:
-            check_item_ids(client, prepared)
+            check_item_ids(client, prepared["cases"])
             dataset = create_dataset(client, prepared, expected_dataset)
-            rows = create_items(client, prepared, dataset, meta)
+            rows = create_items(client, prepared, dataset, meta, prepared["cases"])
             status = "created"
             langfuse = langfuse_provenance(client, dataset, rows)
     provenance = {
@@ -458,7 +463,7 @@ def freeze(manifest: dict[str, Any], publish: bool = False) -> dict[str, Any]:
         "schema": SCHEMA,
         "status": status,
         "published": publish,
-        "wrote": status == "created",
+        "wrote": status in {"created", "completed"},
         "version": prepared["manifest_sha256"],
         "manifest_sha256": prepared["manifest_sha256"],
         "packet_sha256": packet_sha256,
