@@ -375,7 +375,7 @@ class ModeRadarTests(unittest.TestCase):
     def test_run_counts_fetch_failures_in_failed_total(self) -> None:
         turns = [{"id": "obs-1", "traceId": "tr-1", "input": "do x", "output": ""}]
 
-        def fake_fetch(hours: int, failures: list[int]) -> list[dict]:
+        def fake_fetch(hours: int, failures: list[int], since: str | None = None) -> list[dict]:
             failures.append(2)
             return turns
 
@@ -427,6 +427,35 @@ class ModeRadarTests(unittest.TestCase):
         self.assertEqual(summary["mismatches"], 1)
         mock_classify.assert_called_once()
         mock_write.assert_called_once()
+
+    def test_run_shares_one_window_start_between_fetches(self) -> None:
+        seen: dict[str, str] = {}
+
+        def fake_fetch(hours: int, failures: list[int], since: str | None = None) -> list[dict]:
+            seen["turns"] = since or ""
+            return []
+
+        def fake_scores(hours: int, since: str | None = None) -> set[object]:
+            seen["scores"] = since or ""
+            return set()
+
+        with (
+            patch.object(mode_radar, "fetch_turns", side_effect=fake_fetch),
+            patch.object(mode_radar, "fetch_existing_scores", side_effect=fake_scores),
+        ):
+            summary = mode_radar.run(24, "http://127.0.0.1:18091", "ca-mode-radar", dry_run=True)
+        self.assertEqual(summary["turns"], 0)
+        self.assertTrue(seen["turns"])
+        self.assertEqual(seen["turns"], seen["scores"])
+
+    def test_nonpositive_hours_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            mode_radar.run(0, "http://127.0.0.1:18091", "ca-mode-radar", dry_run=True)
+        with self.assertRaises(ValueError):
+            mode_radar.run(-5, "http://127.0.0.1:18091", "ca-mode-radar", dry_run=True)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as caught:
+            mode_radar.main(["--hours", "0"])
+        self.assertEqual(caught.exception.code, 2)
 
     def test_main_exits_nonzero_when_any_turn_failed(self) -> None:
         summary = {"turns": 1, "scored": 0, "mismatches": 0, "skipped": 0, "failed": 1, "already_scored": 0}

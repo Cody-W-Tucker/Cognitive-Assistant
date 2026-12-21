@@ -42,6 +42,8 @@ def langfuse_api(resource: str, action: str, *args: str) -> dict[str, Any]:
 
 
 def window_start(hours: int) -> str:
+    if hours < 1:
+        raise ValueError("--hours must be at least 1")
     return (datetime.now(UTC) - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
@@ -98,8 +100,10 @@ def generation_answer(trace_id: str, since: str) -> str:
     return ""
 
 
-def fetch_turns(hours: int, fetch_failures: list[int] | None = None) -> list[dict[str, Any]]:
-    since = window_start(hours)
+def fetch_turns(
+    hours: int, fetch_failures: list[int] | None = None, since: str | None = None
+) -> list[dict[str, Any]]:
+    since = since or window_start(hours)
     turns: list[dict[str, Any]] = []
     for name in TURN_NAMES:
         turns.extend(
@@ -152,7 +156,7 @@ def fetch_turns(hours: int, fetch_failures: list[int] | None = None) -> list[dic
     return turns
 
 
-def fetch_existing_scores(hours: int) -> set[Any]:
+def fetch_existing_scores(hours: int, since: str | None = None) -> set[Any]:
     rows = list_paginated(
         "scores",
         "--name",
@@ -160,7 +164,7 @@ def fetch_existing_scores(hours: int) -> set[Any]:
         "--fields",
         "subject",
         "--from-timestamp",
-        window_start(hours),
+        since or window_start(hours),
     )
     existing: set[Any] = set()
     for row in rows:
@@ -310,8 +314,9 @@ def write_scores(scores: list[dict[str, Any]]) -> None:
 
 def run(hours: int, laya_url: str, classifier: str, dry_run: bool) -> dict[str, int]:
     fetch_failures: list[int] = []
-    turns = fetch_turns(hours, fetch_failures)
-    existing = fetch_existing_scores(hours)
+    since = window_start(hours)
+    turns = fetch_turns(hours, fetch_failures, since)
+    existing = fetch_existing_scores(hours, since)
     scored = 0
     mismatches = 0
     skipped = 0
@@ -352,9 +357,16 @@ def run(hours: int, laya_url: str, classifier: str, dry_run: bool) -> dict[str, 
     }
 
 
+def positive_hours(value: str) -> int:
+    hours = int(value)
+    if hours < 1:
+        raise argparse.ArgumentTypeError("--hours must be at least 1")
+    return hours
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Score recent Langfuse turns with local Laya.")
-    parser.add_argument("--hours", type=int, default=24, help="Lookback window in hours.")
+    parser.add_argument("--hours", type=positive_hours, default=24, help="Lookback window in hours.")
     parser.add_argument("--laya-url", default=DEFAULT_LAYA_URL, help="Local Laya gateway URL.")
     parser.add_argument("--classifier", default=DEFAULT_CLASSIFIER, help="Laya classifier name.")
     parser.add_argument("--dry-run", action="store_true", help="Classify without writing scores.")
