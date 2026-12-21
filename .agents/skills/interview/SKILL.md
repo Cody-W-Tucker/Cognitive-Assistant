@@ -1,6 +1,6 @@
 ---
 name: interview
-description: Turn a situation into a lasting lesson about how agents should work with the person, test only where it stops applying, and write it where it will be used. Use for project, brand or design interviews, or alongside a specialized interview skill.
+description: Turn a situation into a lasting lesson about how agents should work with the person, test only where it stops applying, and write it where it will be used. Use for project or design interviews, or alongside a specialized interview skill.
 ---
 
 # Interview
@@ -10,10 +10,10 @@ the person work together, and writes it where the long-term system will use
 it. Most situations deserve a lesson and no questions at all. Spend the
 person's attention only on where a lesson stops applying.
 
-Name the destination first: a Langfuse correction, persona evidence, a
-section of `BRAND.md`, an instructions file. Use the matching consumer skill or
-the project's `.interviews/<subject>.md`; for a brand interview without one,
-use [the example](brand.md).
+Name the destination first: a Langfuse correction, persona evidence, an
+instructions file. Use the matching consumer skill or the project's
+`.interviews/<subject>.md`. Downstream projects with their own brand or other
+interview-like skills use this interview method and plugin.
 
 Discover operations by description and inspect their input schemas, through
 the supplied execution capability or `interview schema` and `interview call
