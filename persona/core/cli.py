@@ -17,9 +17,7 @@ from core.interview import add_parsers as add_interview_parsers
 from core.viability import add_parsers as add_viability_parsers
 from core.predictions import add_parsers as add_prediction_parsers
 from core.blind import add_parsers as add_blind_parsers
-from core.cards import add_parser as add_card_parser
 from core.adjustments import add_parsers as add_adjustment_parsers
-from core.workflow import add_parser as add_workflow_parser
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -37,8 +35,6 @@ def _build_parser() -> argparse.ArgumentParser:
     add_compile_parsers(subparsers)
     add_alignment_parsers(subparsers)
     add_skill_parsers(subparsers)
-    add_card_parser(subparsers)
-    add_workflow_parser(subparsers)
     from core.doctor import add_parser
 
     add_parser(subparsers)
@@ -51,7 +47,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
-    if args.command in {"situation", "evidence", "interview", "viability", "prediction", "blind", "adjustment", "compile", "alignment-spec", "skill", "card"}:
+    if args.command in {"situation", "evidence", "interview", "viability", "prediction", "blind", "adjustment", "compile", "alignment-spec", "skill"}:
         try:
             args.func(args)
         except (OSError, ValueError) as error:
@@ -66,9 +62,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise SystemExit(f"{args.command}: {error}") from error
     if args.command == "list-profiles":
         print("\n".join(list_profiles()))
-        return 0
-    if args.command == "workflow-tools":
-        args.func(args)
         return 0
     return 2
 

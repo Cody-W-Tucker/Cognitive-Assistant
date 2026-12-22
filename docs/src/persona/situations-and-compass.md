@@ -32,7 +32,7 @@ verifier's `set_aside` reason parks a situation: it contributes nothing to the c
 producer may revive it with a pending draft on the same root, or fold its evidence into another
 situation, when it turns out to fit. Optional `skills` lists related skill slugs. Revisions append
 with `supersedes`; old rows are not modified. Legacy records without grade
-remain ungraded until a compass-compile card supersedes them.
+remain ungraded until a compass-compile worker supersedes them.
 
 ## Semantic compilation
 
@@ -59,11 +59,9 @@ search sessions or call models.
 
 ## Discovery loop
 
-The steps below describe the legacy `ca-workflow` driver loop, which remains
-available unchanged. The primary persona path now runs each situation
-through the shared interview loop; a held lesson becomes evidence and one
-pending situation through `persona_record_lesson`, and compass compilation,
-compile, and the blind test proceed as below. See
+Each situation runs through the shared interview loop. A held lesson becomes
+evidence and one pending situation through `persona_record_lesson`;
+compass compilation, compile, and the blind test proceed as below. See
 [Getting Started](getting-started.md). The pending situation takes
 North, West, East, and South from the case compass. Each carried direction
 keeps its findings and sources. West or East unset, or any direction
@@ -71,43 +69,36 @@ found without a source, arrives as `needs research`. North falls back
 to the person's account when the case sets none. A case with neither
 an account entry nor an answered hypothetical records no lesson.
 
-The main agent's context is the costly one, so subagents return one line and
-write everything else to the ledgers; the main agent sees their work as the
-digest on its compose event (see the
-[CLI reference](cli-reference.md#workflow-driver-legacy)).
-
 A situation is the compass plus a prediction. The questionnaire's categories
 seed situations; nobody tracks which question an answer covered.
 
-1. A seed subagent raises situations for categories that have none, each
-   with a hypothetical question. These start in the `hypothetical` state.
-2. On `compose`, the main agent picks one to four open situations (state
-   `hypothetical`) across profiles that one question can test and sends the
-   title, question, and roots to `ca-workflow propose`. The driver handles
-   predictor dispatch and emits `ask` when ready. Each predictor predicts the direction of the answer for its own
-   situation from the ledgers and any source it can search, without seeing
-   the answer.
-3. The main agent sends the verbatim answer and tentative reading to
-   `ca-workflow reply`. The driver files it and emits subsequent work. The
-   evidence subagent splits the answer into atomic
-   evidence, extends it from memories, past sessions, and other sources,
-   places each line in the right direction of every situation it applies to,
-   and raises new situations when the answer points somewhere uncovered.
-4. A comparer subagent, which made none of the predictions, judges each
+1. The person's account and questionnaires seed situations for unseeded
+   categories and gaps, each with a hypothetical question. These start in the
+   `hypothetical` state. `persona_seeds` and `persona_state` give the
+   categories and open situations.
+2. A fresh worker predicts the direction of the answer for its own situation
+   from the ledgers and any source it can search, before seeing the answer,
+   through `prediction_add` in the shared loop. The main agent never predicts
+   itself or shows the prediction to the person.
+3. The person's verbatim answer and tentative reading are filed through the
+   shared loop. `persona_record_lesson` appends the notes, adds quote-checked
+   evidence, and records the held situation. Workers add further evidence,
+   extend it from memories, past sessions, and other sources, place each line
+   in the right direction of every situation it applies to, and raise new
+   situations when the answer points somewhere uncovered.
+4. A comparer worker, which made none of the predictions, judges each
    prediction separately against the part of the answer that speaks to its
    situation and records whether it was directionally true, with what it
    taught, or `void` when the answer does not speak to that situation.
-   Learnings feed the next predictor, the compiler, and the main agent's next
-   pick.
-5. A separate compiler verifies each updated compass, grades it, and sharpens
-   its hypothetical. A situation is settled when its compass is at grade 2 or
-   higher and its latest prediction of its current hypothetical matched. One
-   answer can settle several situations at once. When the latest two
-   predictions of a situation's current hypothetical both missed, the question
-    compose context stops listing it and the driver sends it to a compiler, which
-   rewrites the hypothetical or sets the situation aside.
+   Learnings feed the next predictor, the compiler, and the next pick.
+5. A separate compiler worker verifies each updated compass, grades it, and
+   sharpens its hypothetical. A situation is settled when its compass is at
+   grade 2 or higher and its latest prediction of its current hypothetical
+   matched. One answer can settle several situations at once. When the latest
+   two predictions of a situation's current hypothetical both missed, a
+   compiler rewrites the hypothetical or sets the situation aside.
 6. After three consecutive misses across wordings, defer the root. With a
-    settled example, the driver asks for independent readiness review after five
-   checked turns, three without a match, or exhaustion of open situations.
-   A `viable` verdict authorizes a draft. `not_yet` identifies one decision
-   that needs clarification. See [bounded discovery](../decisions/bounded-discovery.md).
+   settled example, ask for independent readiness review after five checked
+   turns, three without a match, or exhaustion of open situations. A `viable`
+   verdict authorizes a draft. `not_yet` identifies one decision that needs
+   clarification. See [bounded discovery](../decisions/bounded-discovery.md).

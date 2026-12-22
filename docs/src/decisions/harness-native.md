@@ -62,3 +62,7 @@ instructions, and the skills repeated them in shorter words that drifted: the
 evidence card forbade reading blind-test notes and its skill did not say so.
 `persona-interview` is the only loop skill, the driver names a `role` instead of
 a skill, and a worker rule has one home, its card prompt.
+
+The legacy driver and its card prompts were later removed; persona workers now
+receive self-contained card prompts issued through `persona_worker` in the
+shared interview loop.

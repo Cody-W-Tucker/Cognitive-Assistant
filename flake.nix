@@ -66,20 +66,6 @@
               exec python -P -m core "$@"
             '';
           };
-          ca-workflow = pkgs.buildNpmPackage {
-            pname = "ca-workflow";
-            version = "1.0.0";
-            src = ./persona/driver;
-            nodejs = pkgs.nodejs_24;
-            npmDeps = pkgs.importNpmLock { npmRoot = ./persona/driver; };
-            npmConfigHook = pkgs.importNpmLock.npmConfigHook;
-            npmFlags = [ "--ignore-scripts" ];
-            dontNpmBuild = true;
-            makeWrapperArgs = [
-              "--set CA_WORKFLOW_CORE ${self}/persona"
-              "--prefix PATH : ${pkgs.python314}/bin"
-            ];
-          };
           interview = pkgs.writeShellApplication {
             name = "interview";
             runtimeInputs = [
@@ -92,8 +78,15 @@
             let
               packages = self.packages.${pkgs.stdenv.hostPlatform.system};
             in
-            packages.ca-workflow.overrideAttrs (_: {
+            pkgs.buildNpmPackage {
               pname = "interview-opencode";
+              version = "1.0.0";
+              src = ./persona/driver;
+              nodejs = pkgs.nodejs_24;
+              npmDeps = pkgs.importNpmLock { npmRoot = ./persona/driver; };
+              npmConfigHook = pkgs.importNpmLock.npmConfigHook;
+              npmFlags = [ "--ignore-scripts" ];
+              dontNpmBuild = true;
               installPhase = ''
                 runHook preInstall
                 dir="$out/lib/interview-opencode"
@@ -111,7 +104,7 @@
                 done
                 runHook postInstall
               '';
-            });
+            };
           default = self.packages.${pkgs.stdenv.hostPlatform.system}.ca;
           langfuse-opencode = pkgs.buildNpmPackage {
             pname = "langfuse-opencode";

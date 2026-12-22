@@ -89,5 +89,4 @@ with `persona_override`; it is stored separately and preserves the original
 verdict. `persona_publish` writes the built SOUL and skills to the prompts
 repository only after validation or a recorded acceptance of that exact build,
 never from accepting a private draft. It keeps the existing safeguard that
-refuses to overwrite a file edited outside the build. The legacy
-`ca-workflow plan` path remains available and unchanged.
+refuses to overwrite a file edited outside the build.

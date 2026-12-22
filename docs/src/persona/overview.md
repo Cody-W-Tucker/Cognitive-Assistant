@@ -18,15 +18,13 @@ prepares and synthesizes ensemble runs, renders the alignment spec, reviews
 shipped skills, and gates stages through `doctor`. Situations below grade
 2 stay out of handoff. The skill runs each situation through the shared
 interview loop; see
-[Getting Started](getting-started.md) for the loop, workers, and resume. The
-legacy `ca-workflow` driver remains available unchanged.
+[Getting Started](getting-started.md) for the loop, workers, and resume.
 
 ## Layout
 
 - `.agents/skills/interview/`: the shared interview loop skill.
 - `.agents/skills/persona-interview/`: the persona consumer of that loop.
 - `interview/`: the loop and consumer tools behind the `interview` CLI.
-- `persona/worker-prompts/`: the prompts worker cards are filled from.
 - `persona/profiles/<name>/`: committed prompts, questionnaires, and process material.
 - `persona/core/`: deterministic CLI operations, profile registry, paths, ledgers and doctor.
 - `checks/`: project checks.

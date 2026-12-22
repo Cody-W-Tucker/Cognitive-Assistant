@@ -10,7 +10,7 @@ product's manual lives in `dev-templates`.
 
 ## Where to verify the experience
 
-- Check persona commands against `python -m core --help` and the driver events in `.agents/skills/persona-interview/SKILL.md`.
+- Check persona commands against `python -m core --help` and the operations in `.agents/skills/persona-interview/SKILL.md`.
 - Check publication against both docs workflows. Distinguish readable Markdown in a PR from a deployed preview. Only changes that affect the user or explicit docs requests need page edits.
 - Do not document the playbook product here; its consumer pages and commands belong in `dev-templates`.
 
