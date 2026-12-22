@@ -177,6 +177,8 @@ def _case_direction(case: dict[str, Any], direction: str, evidence: list[str]) -
     if entry.get("status") in ("found", "none found") and str(entry.get("findings") or "").strip():
         findings = entry["findings"].strip()
         sources = [item for item in entry.get("sources") or [] if isinstance(item, str) and item.strip()]
+        if entry["status"] == "found" and not sources:
+            return {"findings": "", "evidence": [], "status": "needs research"}
         if sources:
             findings += " Sources: " + "; ".join(sources) + "."
         return {"findings": findings, "evidence": evidence if entry["status"] == "found" else [], "status": entry["status"]}

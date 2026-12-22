@@ -113,10 +113,12 @@ The root flake exposes Cognitive-Assistant's own outputs:
   returns the OpenCode `plugins` and `skills` paths from
   `packages.interview-opencode` — the shared interview skill plus each
   selected consumer skill.
-- `checks`: repository checks only — `docs`, which builds the manual, and
+- `checks`: repository checks only — `docs`, which builds the manual,
   `lint`, which runs the playbook lint together with the ASCII check and
-  native Ruff/ShellCheck lint. The former `langfuse` and `otel` checks were
-  removed with the automated suites.
+  native Ruff/ShellCheck lint, and `otel`, which validates the generated
+  Langfuse collector config from `harness/otel.nix` against the real
+  collector. The former `langfuse` check was removed with the automated
+  suites.
 - `devShells.default`: development tools including `interview` and the
   `ca-research` package, with the playbook tools from the locked `playbook`
   input.

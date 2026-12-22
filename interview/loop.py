@@ -90,7 +90,15 @@ def _verdict(state: dict[str, Any], case: dict[str, Any]) -> dict[str, Any]:
         else:
             streak = 0
     compass = case.get("compass") or {}
-    status = {d: (compass.get(d) or {}).get("status", "open") for d in DIRECTIONS}
+    status = {}
+    for direction in DIRECTIONS:
+        entry = compass.get(direction) or {}
+        raw = entry.get("status", "open") if isinstance(entry, dict) else "open"
+        sources = entry.get("sources") if isinstance(entry, dict) else None
+        sourced = isinstance(sources, list) and any(
+            isinstance(item, str) and item.strip() for item in sources
+        )
+        status[direction] = "found" if raw == "found" and sourced else ("open" if raw == "found" else raw)
     predicted = revision > 0 and streak >= needed
     east = status["east"] == "found" or predicted
     return {
@@ -217,7 +225,7 @@ TOOLS = {
             "sources": {
                 "type": "array",
                 "items": _STRING,
-                "description": "Where it came from: session ids, observation ids, quotes or file paths.",
+                "description": "Where it came from: session ids, observation ids, quotes or file paths. At least one is required when status is found.",
             },
         },
         ["case_id", "direction", "status", "findings"],
@@ -368,9 +376,12 @@ def handle_compass_set(state: dict[str, Any], args: dict[str, Any]) -> dict[str,
     status = args["status"]
     if status not in _COMPASS_STATUSES:
         raise ToolError("status must be found or none found")
-    sources = args.get("sources", [])
-    if not isinstance(sources, list) or any(not isinstance(item, str) or not item.strip() for item in sources):
+    raw_sources = args.get("sources", [])
+    if not isinstance(raw_sources, list) or any(not isinstance(item, str) or not item.strip() for item in raw_sources):
         raise ToolError("sources must be an array of non-empty strings")
+    sources = [item.strip() for item in raw_sources]
+    if status == "found" and not sources:
+        raise ToolError("sources must contain at least one non-empty source when status is found")
     now = utc_now()
     entry = {
         "status": status,
