@@ -1,1 +1,0 @@
-# Fixture prompts repository

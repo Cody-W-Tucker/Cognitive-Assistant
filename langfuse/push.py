@@ -26,7 +26,6 @@ PROMPT_ROOTS = {
     "hermes/prefix": "hermes/prefix",
     "hermes/suffix": "hermes/suffix",
 }
-FIXTURE = "langfuse/fixture"
 HARNESS_CONTEXT = "harness/context"
 CONTEXTS = ("harness/context.json", "context.json")
 HARNESS_INTENT = "harness/intent"
@@ -159,8 +158,6 @@ def discover_skills(root: Path, regular: set[str], links: set[str]) -> list[Arti
 def prompt_name(path: str, source: str) -> str | None:
     parts = PurePosixPath(path)
     if parts.name == "AGENTS.md":
-        if parts.is_relative_to(FIXTURE):
-            return None
         parent = str(parts.parent)
         if parent == "." and source != LIBRARY:
             return f"agents/{source}"
