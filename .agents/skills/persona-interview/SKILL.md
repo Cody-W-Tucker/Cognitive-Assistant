@@ -27,7 +27,9 @@ object). Keep tool output and worker work out of the person-facing conversation.
    Distinguish a preference expressed today from a remembered decision. Ask one
    concrete question at a time. Run each situation through the shared loop:
    the lesson describes how the person works, and the only hypothetical
-   tests where that lesson stops applying. Stop at the first match. Never
+   tests where that lesson stops applying. Fill the compass with
+   `compass_set`, and stop once the case holds: South found and East
+   covered by real evidence or a matched blind prediction. Never
    predict yourself or show the prediction to the person.
 3. When a case holds, or the person explicitly overrides a non-holding case and
    you close it `held` with `override_reason` and `override_by`, call
