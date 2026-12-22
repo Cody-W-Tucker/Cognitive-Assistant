@@ -392,6 +392,13 @@ def _turn_view(
     }
 
 
+def _blind_turn_view(request: str, reply: str) -> dict[str, Any]:
+    return {
+        "request": mode_radar.truncate_middle(request, MAX_TEXT) if request else "",
+        "reply": mode_radar.truncate_middle(reply, MAX_TEXT) if reply else "",
+    }
+
+
 def _session_turns(session_id: str) -> list[dict[str, Any]]:
     found: dict[str, dict[str, Any]] = {}
     for name in TURN_NAMES:
@@ -573,8 +580,13 @@ def read_context(args: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(session_id, str) or not session_id:
         session_id = trace_id
     request, reply = _turn_text(row)
-    candidate = _turn_view(row, request, reply)
-    candidate["human_turn"] = _is_human_turn(row, request)
+    candidate: dict[str, Any] = (
+        _blind_turn_view(request, reply)
+        if blind
+        else _turn_view(row, request, reply)
+    )
+    if not blind:
+        candidate["human_turn"] = _is_human_turn(row, request)
     prior: list[dict[str, Any]] = []
     followups: list[dict[str, Any]] = []
     followup_count = 0
@@ -593,10 +605,22 @@ def read_context(args: dict[str, Any]) -> dict[str, Any]:
         index = next(i for i, item in enumerate(rows) if item.get("id") == observation_id)
         before = [item for item in rows[:index] if _is_human_turn(item, _request_text(item))]
         after = [item for item in rows[index + 1:] if _is_human_turn(item, _request_text(item))]
-        prior = [_turn_view(item, *_turn_text(item)) for item in before[-2:]]
+        if not blind:
+            prior = [_turn_view(item, *_turn_text(item)) for item in before[-2:]]
         followup_count = len(after)
         truncated = followup_count > max_followups
-        followups = [_turn_view(item, *_turn_text(item)) for item in after[:max_followups]]
+        if blind:
+            followups = [_blind_turn_view(*_turn_text(item)) for item in after[:max_followups]]
+        else:
+            followups = [_turn_view(item, *_turn_text(item)) for item in after[:max_followups]]
+    if blind:
+        return {
+            "blind": True,
+            "candidate": candidate,
+            "human_followups": followups,
+            "human_followup_count": followup_count,
+            "truncated": truncated,
+        }
     result: dict[str, Any] = {
         "observation_id": observation_id,
         "trace_id": trace_id,
@@ -616,15 +640,7 @@ def read_context(args: dict[str, Any]) -> dict[str, Any]:
         result["corrected_output"] = _existing_correction_view(scores)
         queue = _find_queue(queue_name)
         items = _queue_items(queue["id"])
-        match = next(
-            (
-                item
-                for item in items
-                if item.get("objectType") == "OBSERVATION"
-                and item.get("objectId") == observation_id
-            ),
-            None,
-        )
+        match = _resolve_item(items, observation_id, None)
         result["queue"] = {"id": queue["id"], "name": queue["name"]}
         result["queue_item"] = _item_view(match)
     return result
@@ -1102,6 +1118,8 @@ def _annotation_metadata(
 def _correction_metadata(
     base: dict[str, Any], request: dict[str, Any]
 ) -> dict[str, Any]:
+    if request.get("holds") and request.get("accepted_without_holding"):
+        raise ValueError("accepted_without_holding must be false when holds is true")
     metadata = dict(base)
     metadata["lesson"] = request["lesson"]
     metadata["holds"] = request["holds"]
@@ -1218,6 +1236,10 @@ def record_correction(args: dict[str, Any]) -> dict[str, Any]:
     if not holds and not accepted_without_holding:
         raise ValueError(
             "holds=false requires accepted_without_holding=true"
+        )
+    if holds and accepted_without_holding:
+        raise ValueError(
+            "accepted_without_holding must be false when holds is true"
         )
     observation = _fetch_observation(observation_id)
     if not _is_human_turn(observation, _request_text(observation)):
@@ -1373,8 +1395,9 @@ TOOLS: dict[str, dict[str, Any]] = {
         "description": (
             "Read one observation's request, reply, existing scores with provenance, existing "
             "corrected output with provenance, review queue item, and same-session human followups "
-            "including later reversals. Set blind=true to omit mode scores, corrected output, and "
-            "prior judgments for independent pushback attribution."
+            "including later reversals. Set blind=true to return only the candidate request and "
+            "reply and followup request and reply text, with no identifiers, prior turns, mode "
+            "scores, corrected output, or prior judgments, for independent pushback attribution."
         ),
         "inputSchema": {
             "type": "object",
@@ -1481,7 +1504,7 @@ TOOLS: dict[str, dict[str, Any]] = {
                 "accepted_without_holding": {
                     "type": "boolean",
                     "default": False,
-                    "description": "Required true when the case does not hold; the person's explicit decision, stored in metadata.",
+                    "description": "Required true when the case does not hold and must be false when it holds; the person's explicit decision, stored in metadata.",
                 },
                 "learning": _LEARNING_SCHEMA,
                 "attribution": _ATTRIBUTION_SCHEMA,
