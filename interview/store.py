@@ -77,9 +77,7 @@ def _read_document(path: Path) -> dict[str, Any] | None:
     if not isinstance(state, dict):
         raise ToolError(f"corrupt interview state at {path}: expected an object")
     version = state.get("version")
-    if isinstance(version, int) and not isinstance(version, bool) and version < STATE_VERSION:
-        return None
-    if version != STATE_VERSION:
+    if type(version) is not int or version != STATE_VERSION:
         raise ToolError(f"unsupported interview state format at {path}")
     normalized = new_state()
     for name in COLLECTIONS:

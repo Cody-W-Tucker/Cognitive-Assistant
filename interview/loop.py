@@ -81,11 +81,9 @@ def _verdict(state: dict[str, Any], case: dict[str, Any]) -> dict[str, Any]:
         prediction = row.get("prediction") if isinstance(row.get("prediction"), dict) else {}
         if comparison.get("verdict") == "missed":
             misses += 1
-        if (
-            comparison.get("verdict") == "matched"
-            and revision > 0
-            and prediction.get("lesson_revision") == revision
-        ):
+        if revision <= 0 or prediction.get("lesson_revision") != revision:
+            continue
+        if comparison.get("verdict") == "matched":
             streak += 1
         else:
             streak = 0
