@@ -45,6 +45,7 @@ This map defines the repository layout, downstream topology, and build boundarie
 Each component lives in its own folder under the single root flake.
 
 - `persona/`: the personal layer, the translation between one person and the model they work with, run as an interview. Its code lives in `persona/core/`, `persona/profiles/`, `persona/worker-prompts/` and `persona/driver/`.
+- `interview/`: the reusable, subject-neutral interview loop and its opt-in consumers (persona and alignment), packaged as the `interview` CLI and the OpenCode plugin.
 - `playbook/`: methods for creating and improving a playbook: how to extract engineering lessons, create deterministic checks and verification, evaluate practices and design language templates. Its `playbook-*` method skills live in `.agents/skills/`. The actual playbook, starter rules, checks, language templates, verification pipelines and skills for working in a project live in `dev-templates`.
 - `langfuse/`: the native Langfuse client and evaluation tooling. It pushes prompts and skills as new prompt versions labelled with the commit, runs deterministic detectors and domain-specific scorers over traces as scores, and holds the datasets and experiments that compare versions. It holds evaluation methods, never prompt text.
 - `harness/`: minimal reusable integration glue for existing harnesses, such as context composition, schemas, and evaluation hooks. A person's harness configuration, provider and model choices, skills and wiring live in their system configuration.
@@ -90,5 +91,5 @@ Each step is its own change, and each starts with every check passing.
 2. `dev-templates` is restored as an independent product repository; this repository consumes it as the `playbook` input for its own development, forwarding only the narrow integration packages its prompts dev shell needs and keeping the rest of the product downstream.
 3. The Langfuse client: prompt push and version tags on traces. What it replaces is deleted.
 4. Duplicates are removed one at a time, each compared against a Langfuse baseline taken before the cut.
-5. The persona workflow becomes the interview, and its code moves into `persona/`.
+5. The reusable interview loop lives in `interview/`; persona runs as its consumer.
 6. Personal harness configuration moves to the system configuration; only minimal integration glue stays here.

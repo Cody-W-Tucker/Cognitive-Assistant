@@ -18,13 +18,14 @@ Its persona layer preserves the reason behind persona changes so a person's
 guidance survives the next model; see [STRATEGY.md](STRATEGY.md).
 
 Ask the agent to start, resume, or replay your persona interview. The
-`persona-interview` skill runs the workflow through completion or a blocker.
+`persona-interview` skill runs each situation through the shared `interview`
+loop toward completion or a blocker.
 
 Operators: load `persona-interview` from `.agents/skills/` and run it from a public
 prompts repository, which receives everything the interview produces (see
-[Workspaces](docs/src/persona/workspaces.md)). `persona-interview` runs the workflow driver,
-delegates bounded work to subagents, and gates each stage with the CLI doctor.
-See [Getting Started](docs/src/persona/getting-started.md) for the driver and message budget.
+[Workspaces](docs/src/persona/workspaces.md)). It delegates bounded work to subagents and
+gates each stage with the CLI doctor; the legacy `ca-workflow` driver
+remains available. See [Getting Started](docs/src/persona/getting-started.md).
 
 The stdlib-only CLI makes no model calls. It manages evidence and situation
 ledgers, prepares and synthesizes ensemble compile runs, renders the alignment
@@ -56,8 +57,9 @@ spec, reviews shipped skills, and gates process stages. Run
 The root flake exposes Cognitive-Assistant's own outputs plus the narrow
 integration packages from `dev-templates`. See
 [Nix Packaging](docs/src/nix-packaging.md) for `ca`, `ca-workflow`,
-`ca-research`, the Langfuse packages, `turn-check`, `langfuse`, `project`,
-and `lib.mkArtifacts` and `lib.mkContext` used by prompts repositories.
+`interview`, `interview-opencode`, `ca-research`, the Langfuse packages,
+`turn-check`, `langfuse`, `project`, `lib.interviewOpenCode`, and
+`lib.mkArtifacts` and `lib.mkContext` used by prompts repositories.
 
 Take the playbook directly from `dev-templates`; this repository uses it as a
 locked input for its own checks and does not re-export its templates, skills
