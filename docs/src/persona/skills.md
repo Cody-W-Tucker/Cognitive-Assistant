@@ -3,8 +3,8 @@
 Persona skills live in two places with different jobs:
 
 - `.agents/skills/persona-interview/SKILL.md` runs this repository's persona
-  loop. Its workers get their instructions from a card
-  (see [Worker cards](#worker-cards)).
+  loop. It is the only persona loop skill: workers get their instructions from
+  a card (see [Worker cards](#worker-cards)).
 - `.agents/skills/interview/SKILL.md` runs the generic, subject-neutral
   interview loop through the `interview` CLI; see
   [Reusable interview capability](../decisions/interview-capability.md).
@@ -25,6 +25,15 @@ verification and uncertainty for each. They cite trace IDs, leave traces
 in Langfuse, and keep implementations and private records downstream.
 For the command and tracing modules,
 see [Harness integration](../../../harness/STRATEGY.md).
+
+[`alignment-interview`](../../../.agents/skills/alignment-interview/SKILL.md)
+also lives in this repository's `.agents/skills/`, and this repository
+selects its consumer in `.interviews/consumers.json`. It triages the CA
+routing review queue and mode mismatches for learning value. Low-value
+cases get an `agent_triage` record from the agent alone. Held lessons
+become Langfuse corrected outputs from the person's confirmed account,
+with lesson and verdict read from the case. It never promotes a dataset
+item.
 
 Each shipped skill in the prompts repository's `skills/` requires `name` and a `description`
 that starts with "Use " and states when to load the skill (enforced by
