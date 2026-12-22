@@ -55,6 +55,27 @@ def stale_claim(claimed_at: Any) -> bool:
     return age is not None and age >= CLAIM_STALE_MINUTES
 
 
+def claim_running(claimed_at: Any) -> bool:
+    """Whether a readable claim is still inside its lease."""
+    age = claim_age(claimed_at)
+    return age is not None and age < CLAIM_STALE_MINUTES
+
+
+def rows() -> list[dict[str, Any]]:
+    """Every readable card, without claiming or writing anything."""
+    found = []
+    directory = cards_dir()
+    if not directory.is_dir():
+        return found
+    for path in sorted(directory.glob("*.json")):
+        if not re.fullmatch(r"[0-9a-f]{12}", path.stem):
+            continue
+        row = load(path.stem)
+        if row is not None and row.get("id") == path.stem:
+            found.append(row)
+    return found
+
+
 def _body(row: dict[str, Any]) -> str:
     lines = []
     if row["author"]:
@@ -67,14 +88,19 @@ def _body(row: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def issue(key: str, role: str, profile: str, commands: list[str], prompt: str, recording: bool) -> dict[str, Any]:
+def issue(
+    key: str, role: str, profile: str, commands: list[str], prompt: str, recording: bool,
+    *, scope: str | None = None, origin: str | None = None,
+) -> dict[str, Any]:
     """Write the card for `key`, keeping its author once issued and its content once claimed."""
     identifier = card_id(key)
     with paths.ledger_lock(cards_dir() / "cards"):
         existing = load(identifier)
         if existing is not None and existing.get("claimed_at"):
             return existing
-        author = existing["author"] if existing is not None else (f"dispatch-{uuid.uuid4()}" if recording else "")
+        author = existing.get("author", "") if existing is not None else (f"dispatch-{uuid.uuid4()}" if recording else "")
+        card_scope = scope if scope is not None else (existing.get("scope") if existing is not None else None)
+        card_origin = origin if origin is not None else (existing.get("origin") if existing is not None else None)
         row = {
             "id": identifier, "key": key, "role": role, "profile": profile, "author": author,
             "commands": [command.replace("<your author>", author) for command in commands] if author else commands,
@@ -82,6 +108,10 @@ def issue(key: str, role: str, profile: str, commands: list[str], prompt: str, r
             "issued_at": existing["issued_at"] if existing is not None else paths.utc_now(),
             "claimed_at": None,
         }
+        if card_scope is not None:
+            row["scope"] = card_scope
+        if card_origin is not None:
+            row["origin"] = card_origin
         paths.atomic_write(_path(identifier), json.dumps(row, indent=2) + "\n")
     return row
 
@@ -92,10 +122,32 @@ def claim(identifier: str) -> str:
         row = load(identifier)
         if row is None:
             raise ValueError(f"unknown card: {identifier}")
+        if row.get("origin"):
+            raise ValueError("use the issuing consumer to claim this card")
         if not row.get("claimed_at") or stale_claim(row["claimed_at"]):
             row["claimed_at"] = paths.utc_now()
             paths.atomic_write(_path(identifier), json.dumps(row, indent=2) + "\n")
     return _body(row)
+
+
+def claim_exclusive(identifier: str, *, origin: str | None = None) -> tuple[dict[str, Any], str, bool]:
+    """Claim one card for a single worker, recovering a stale or unreadable claim."""
+    if not re.fullmatch(r"[0-9a-f]{12}", identifier):
+        raise ValueError("invalid card ID")
+    with paths.ledger_lock(cards_dir() / "cards"):
+        row = load(identifier)
+        if row is None:
+            raise ValueError(f"unknown card: {identifier}")
+        if row.get("origin") != origin:
+            raise ValueError("card does not belong to this consumer")
+        claimed_at = row.get("claimed_at")
+        if claimed_at and claim_running(claimed_at):
+            raise ValueError(f"card is already claimed: {identifier}")
+        recovered = bool(claimed_at)
+        row["claimed_at"] = paths.utc_now()
+        row["claim_token"] = uuid.uuid4().hex
+        paths.atomic_write(_path(identifier), json.dumps(row, indent=2) + "\n")
+    return row, _body(row), recovered
 
 
 def reserve(identifiers: list[str]) -> list[str]:
@@ -107,6 +159,8 @@ def reserve(identifiers: list[str]) -> list[str]:
             row = load(identifier)
             if row is None:
                 raise ValueError(f"unknown card: {identifier}")
+            if row.get("origin"):
+                raise ValueError("use the issuing consumer to claim this card")
             if row.get("claimed_at") and not stale_claim(row["claimed_at"]):
                 continue
             row["claimed_at"] = paths.utc_now()
@@ -115,14 +169,23 @@ def reserve(identifiers: list[str]) -> list[str]:
     return reserved
 
 
-def release(identifier: str) -> None:
+def release(identifier: str, *, token: str | None = None, origin: str | None = None) -> None:
     if not re.fullmatch(r"[0-9a-f]{12}", identifier):
         raise ValueError("invalid card ID")
     with paths.ledger_lock(cards_dir() / "cards"):
         row = load(identifier)
         if row is None:
             raise ValueError(f"unknown card: {identifier}")
+        if row.get("origin") != origin:
+            raise ValueError("card does not belong to this consumer")
+        stored = row.get("claim_token")
+        if isinstance(stored, str) and stored:
+            if token != stored:
+                raise ValueError(f"card claim token does not match: {identifier}")
+        elif token is not None:
+            raise ValueError(f"card is not claimed: {identifier}")
         row["claimed_at"] = None
+        row.pop("claim_token", None)
         paths.atomic_write(_path(identifier), json.dumps(row, indent=2) + "\n")
 
 

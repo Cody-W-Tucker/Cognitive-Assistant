@@ -2,12 +2,14 @@
 
 Persona skills live in two places with different jobs:
 
-- `.agents/skills/persona-interview/SKILL.md` runs this repository's persona
-  loop. It is the only persona loop skill: workers get their instructions from
-  a card (see [Worker cards](#worker-cards)).
-- `.agents/skills/interview/SKILL.md` runs the generic, subject-neutral
-  interview loop through the `interview` CLI; see
+- `.agents/skills/interview/SKILL.md` is the shared loop skill: the generic,
+  subject-neutral loop through the `interview` CLI. The model directs each
+  case through it instead of a CLI router; see
   [Reusable interview capability](../decisions/interview-capability.md).
+- `.agents/skills/persona-interview/SKILL.md` is the persona consumer of that
+  loop. A held case becomes persona evidence and a situation; the blind
+  SOUL test gates the compiled output. Workers get their instructions from a
+  card (see [Worker cards](#worker-cards)).
 - `skills/<slug>/SKILL.md`, in the public prompts
   repository, contains skills delivered for downstream agent use.
   A specialist bot keeps its own skills under
@@ -45,15 +47,22 @@ human-invoked skills must also set `disable-model-invocation: true`.
 
 ## Worker cards
 
-`persona-interview` runs the workflow driver and dispatches each task to a
-fresh subagent with a card ID. The subagent runs `python -m core card ID`,
-which prints its complete instructions. A worker needs no skill; a rule a
-worker must follow belongs in its card prompt.
+The model issues persona worker cards explicitly with `persona_worker`: a
+role, a scope, and a self-contained prompt, optionally bound to a profile.
+It claims a card itself, keeps the claim token, and hands the returned body
+to a fresh subagent. An unreleased claim recovers as stale after 30 minutes;
+release a stopped card with its token. Reissuing the same work with
+different instructions is refused — release it or use a new scope. A worker
+needs no skill; a rule a worker must follow belongs in its card prompt.
 
-Card prompts live in `persona/worker-prompts/`, with their purposes listed in
-its [README](../../../persona/worker-prompts/README.md). The workflow fills their
-placeholders from profile, note and ledger state and writes the result to
-`$CA_HOME/cards/`. Each card has a role, set in `persona/core/work_cards.py`:
+Legacy workflow cards keep working: the `ca-workflow` driver dispatches each
+task to a fresh subagent with a card ID, and the subagent runs
+`python -m core card ID`, which prints its complete instructions. Card
+prompts for that path live in `persona/worker-prompts/`, with their purposes
+listed in its [README](../../../persona/worker-prompts/README.md). The workflow
+fills their placeholders from profile, note and ledger state and writes the
+result to `$CA_HOME/cards/`. Each legacy card has a role, set in
+`persona/core/work_cards.py`:
 
 | Role | Work |
 | --- | --- |
