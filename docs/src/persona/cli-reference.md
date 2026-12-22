@@ -41,9 +41,7 @@ Interview commands:
   `workspaces/interview/data/persona-interview-notes.md` (relative to `$CA_HOME`).
 - `interview suggest --root ROOT --reason "WHY" --author AUTHOR` records the
   open situation an evidence subagent thinks the main agent should ask about
-  next, at `$CA_HOME/ledger/interview-suggestions.jsonl`. The compose context
-  lists the newest suggestions whose situation is still open and has not been
-  predicted since.
+  next, at `$CA_HOME/ledger/interview-suggestions.jsonl`.
 
 One interview feeds every profile. An interview entry is filed once any
 evidence cites it or it is skipped, whichever profile the evidence serves.
