@@ -1,8 +1,8 @@
 # Layer Profiles
 
-Profiles describe the process and its intended outcomes. The process material lives in [`persona/profiles/`](../../../persona/profiles/README.md), compiled profiles live in `$CA_HOME/workspaces/<name>/artifacts/human_profile.md`, and the `persona-interview` skill runs the workflow. See the [existential](../../../persona/profiles/existential/README.md), [operational](../../../persona/profiles/operational/README.md), and [alignment](../../../persona/profiles/alignment/README.md) intent documents.
+Profiles describe the process and its intended outcomes. The process material lives in [`persona/profiles/`](../../../persona/profiles/README.md), compiled profiles live in `$CA_HOME/workspaces/<name>/artifacts/human_profile.md`, and the `persona-interview` skill runs each situation through the shared interview loop. See the [existential](../../../persona/profiles/existential/README.md), [operational](../../../persona/profiles/operational/README.md), and [alignment](../../../persona/profiles/alignment/README.md) intent documents.
 
-The registered profiles are `existential` and `operational`. The interview skill and its worker cards conduct the work; the CLI keeps deterministic records and `doctor` reports which process gate is next. Use `python -m core doctor` to inspect status.
+The registered profiles are `existential` and `operational`. The `persona-interview` skill runs the shared loop and issues worker cards with `persona_worker`; the legacy driver remains available. The CLI keeps deterministic records and `doctor` reports which process gate is next. Use `python -m core doctor` to inspect status.
 
 ## Add a profile
 

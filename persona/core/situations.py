@@ -237,21 +237,7 @@ def _check_verifier(record: dict[str, Any], stored: list[dict[str, Any]], eviden
         raise ValueError("the verifier predicted this situation; dispatch a different subagent")
 
 
-def check_new(record: dict[str, Any], stored: list[dict[str, Any]], evidence: dict[str, dict[str, Any]]) -> None:
-    if "author" not in record:
-        raise ValueError("new situation records require author")
-    if record["profile"] is None:
-        raise ValueError("new situation records require a profile")
-    if not record.get("hypothetical") and not record.get("set_aside"):
-        raise ValueError("new situation records require a hypothetical question")
-    if not record.get("categories"):
-        raise ValueError("new situation records require at least one questionnaire category")
-    known = set(seeds(record["profile"]))
-    unknown = [item for item in record["categories"] if item not in known]
-    if unknown:
-        raise ValueError("unknown questionnaire categories: " + ", ".join(unknown))
-    if record.get("set_aside") or not is_pending(record):
-        _check_verifier(record, stored, evidence)
+def _check_outcome(record: dict[str, Any], stored: list[dict[str, Any]]) -> None:
     if record.get("set_aside"):
         if is_pending(record) or record["grade"] != 0:
             raise ValueError("a set-aside record needs grade 0 and a non-pending grade_reason")
@@ -262,6 +248,29 @@ def check_new(record: dict[str, Any], stored: list[dict[str, Any]], evidence: di
 
         if missed_twice(predictions(), root_id(record["supersedes"], stored), record["hypothetical"]):
             raise ValueError("the latest two predictions of this hypothetical missed; rewrite the hypothetical or set the situation aside")
+
+
+def check_new(record: dict[str, Any], stored: list[dict[str, Any]], evidence: dict[str, dict[str, Any]]) -> None:
+    if "author" not in record:
+        raise ValueError("new situation records require author")
+    if record["profile"] is None:
+        raise ValueError("new situation records require a profile")
+    for direction in DIRECTIONS:
+        for item in record["compass"][direction]["evidence"]:
+            row = evidence.get(item)
+            if row is not None and row.get("profile") not in (None, record["profile"]):
+                raise ValueError("a situation may only cite evidence for its own profile")
+    if not record.get("hypothetical") and not record.get("set_aside"):
+        raise ValueError("new situation records require a hypothetical question")
+    if not record.get("categories"):
+        raise ValueError("new situation records require at least one questionnaire category")
+    known = set(seeds(record["profile"]))
+    unknown = [item for item in record["categories"] if item not in known]
+    if unknown:
+        raise ValueError("unknown questionnaire categories: " + ", ".join(unknown))
+    if record.get("set_aside") or not is_pending(record):
+        _check_verifier(record, stored, evidence)
+    _check_outcome(record, stored)
 
 
 def stored_records() -> list[dict[str, Any]]:
