@@ -48,12 +48,6 @@ def claim_age(claimed_at: Any) -> int | None:
     return max(0, int((datetime.now(timezone.utc) - claimed).total_seconds() // 60))
 
 
-def stale_claim(claimed_at: Any) -> bool:
-    """A claim with no result after CLAIM_STALE_MINUTES means its subagent most likely stopped."""
-    age = claim_age(claimed_at)
-    return age is not None and age >= CLAIM_STALE_MINUTES
-
-
 def claim_running(claimed_at: Any) -> bool:
     """Whether a readable claim is still inside its lease."""
     age = claim_age(claimed_at)
