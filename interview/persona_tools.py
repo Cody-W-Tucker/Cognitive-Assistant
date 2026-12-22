@@ -636,12 +636,12 @@ def _draft_prompt(profile_name: str) -> tuple[Path, list[str]]:
         + ("\n\n".join(blocks) if blocks else "(No situation for this category yet.)")
         for category, blocks in placed.items()
     ]
+    mine_evidence = [row for row in evidence_rows if row.get("profile") in (None, profile_name)]
     other = [
         f"- Claim: {row['claim']}\n  Source: {row['source']}\n  Quote: {row['quote']}"
-        for row in evidence_rows if row["id"] not in cited
+        for row in mine_evidence if row["id"] not in cited
     ]
     sections.append("## Evidence outside situations\n\n" + ("\n".join(other) or "(none)"))
-    mine_evidence = [row for row in evidence_rows if row.get("profile") in (None, profile_name)]
     gaps = []
     if not mine_evidence:
         gaps.append("no evidence recorded for this profile")
