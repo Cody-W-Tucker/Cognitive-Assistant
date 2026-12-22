@@ -610,7 +610,10 @@ def _compile(args: dict[str, Any]) -> dict[str, Any]:
 def _draft_prompt(profile_name: str) -> tuple[Path, list[str]]:
     profile = get_profile(profile_name)
     evidence_rows = evidence.current_records()
-    by_id = {row["id"]: row for row in evidence_rows}
+    by_id = {
+        row["id"]: row for row in evidence_rows
+        if row.get("profile") in (None, profile_name)
+    }
     known = set(by_id)
     matched = predictions.matched_roots()
     situation_rows = [row for row in situations.current_records() if row.get("profile") == profile_name]

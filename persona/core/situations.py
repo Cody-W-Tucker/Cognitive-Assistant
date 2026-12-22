@@ -242,6 +242,11 @@ def check_new(record: dict[str, Any], stored: list[dict[str, Any]], evidence: di
         raise ValueError("new situation records require author")
     if record["profile"] is None:
         raise ValueError("new situation records require a profile")
+    for direction in DIRECTIONS:
+        for item in record["compass"][direction]["evidence"]:
+            row = evidence.get(item)
+            if row is not None and row.get("profile") not in (None, record["profile"]):
+                raise ValueError("a situation may only cite evidence for its own profile")
     if not record.get("hypothetical") and not record.get("set_aside"):
         raise ValueError("new situation records require a hypothetical question")
     if not record.get("categories"):
