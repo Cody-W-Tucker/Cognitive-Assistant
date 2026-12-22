@@ -88,6 +88,30 @@
             ++ pkgs.lib.optional (playbookPackages pkgs != { }) (playbookPackages pkgs).langfuse;
             text = ''exec python -P ${self}/interview/cli.py "$@"'';
           };
+          interview-opencode =
+            let
+              packages = self.packages.${pkgs.stdenv.hostPlatform.system};
+            in
+            packages.ca-workflow.overrideAttrs (_: {
+              pname = "interview-opencode";
+              installPhase = ''
+                runHook preInstall
+                dir="$out/lib/interview-opencode"
+                mkdir -p "$dir" "$out/bin" "$out/share/skills"
+                cp -r node_modules interview-*.mjs "$dir/"
+                substituteInPlace "$dir/interview-runtime.mjs" \
+                  --replace-fail 'return "interview";' 'return "${packages.interview}/bin/interview";'
+                echo 'export { default } from "./interview-plugin.mjs";' > "$dir/index.mjs"
+                ln -s ${packages.interview}/bin/interview "$out/bin/interview"
+                cp -r ${self}/.agents/skills/interview "$out/share/skills/"
+                for skill in ${self}/.agents/skills/*-interview; do
+                  consumer="$(basename "$skill" -interview)"
+                  mkdir -p "$out/share/consumers/$consumer"
+                  cp -r "$skill" "$out/share/consumers/$consumer/"
+                done
+                runHook postInstall
+              '';
+            });
           default = self.packages.${pkgs.stdenv.hostPlatform.system}.ca;
           langfuse-opencode = pkgs.buildNpmPackage {
             pname = "langfuse-opencode";
@@ -241,6 +265,18 @@
       formatter = forEachSupportedSystem ({ pkgs }: pkgs.nixfmt);
 
       lib = {
+        interviewOpenCode =
+          {
+            system,
+            consumers ? [ ],
+          }:
+          let
+            bundle = self.packages.${system}.interview-opencode;
+          in
+          {
+            plugins = [ "${bundle}/lib/interview-opencode" ];
+            skills = [ "${bundle}/share/skills" ] ++ map (name: "${bundle}/share/consumers/${name}") consumers;
+          };
         harness = import ./harness;
         layaClassifiers = import ./langfuse/laya-classifier.nix;
         mkArtifacts = import ./persona/artifacts.nix { inherit (nixpkgs) lib; };
