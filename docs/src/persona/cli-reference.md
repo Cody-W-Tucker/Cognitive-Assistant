@@ -133,6 +133,7 @@ At add time the CLI enforces:
   `author` appears nowhere in that record's supersedes chain, filed none of the
   evidence it cites, and made no prediction for the situation.
 - A record cannot supersede another profile's situation.
+- A record may cite only evidence for its own profile, or evidence with no profile.
 - A compiled record sets every direction `found` or `none found`.
 - A set-aside record has grade 0 and a non-pending `grade_reason`.
 - A compiled record cannot keep a hypothetical whose latest two non-void

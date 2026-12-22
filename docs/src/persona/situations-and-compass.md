@@ -68,7 +68,8 @@ compile, and the blind test proceed as below. See
 North, West, and East from the case compass. Each carried direction
 keeps its findings and sources. West or East unset, or any direction
 found without a source, arrives as `needs research`. North falls back
-to the person's account when the case sets none.
+to the person's account when the case sets none. A case with neither
+an account entry nor an answered hypothetical records no lesson.
 
 The main agent's context is the costly one, so subagents return one line and
 write everything else to the ledgers; the main agent sees their work as the
