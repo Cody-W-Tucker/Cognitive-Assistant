@@ -21,9 +21,16 @@ Run from the prompts repository or set `CA_REPO` to it. An open case and
 its worker claims survive a new harness session; resume the case instead of
 opening a new one.
 
-Each situation is one case. A case holds after one matched prediction by
-default, and the loop stops there. A hypothetical tests only where the
-lesson stops applying, never a variation of the topic. Only a current
+Each situation is one case. The case records evidence per compass
+direction with `compass_set`. North is the origin context and goal. West
+is the same pattern in separate cases. East is a real counterexample or
+limit. South is how the person acts. A direction marked `found` needs at
+least one source. Once a lesson is drafted, a case holds when South is
+found and East is found or covered by a matched blind prediction. The
+verdict reports each direction's status and a grade counting sourced
+found directions. When history already shows the limit, record East as
+found and ask no hypothetical. Otherwise a hypothetical tests only
+where the lesson stops applying, never a variation of the topic. Only a current
 compile and passing independent validation in both profiles produce a
 `complete` result for the build.
 
@@ -62,9 +69,13 @@ the eligible ledger or profiles change.
 Drive the observable workflows with disposable state:
 
 - Shared interview loop: drive one case end to end — open it, save the
-  person's account, draft the lesson, add one opposite-edge hypothetical,
-  have a fresh worker predict blind, ask, and have a different fresh worker
-  compare. Expect the case to stop at the first match, and confirm a held
+  person's account, draft the lesson, fill the compass with
+  `compass_set` (South found with a source; East found, or left for a
+  matched prediction), add one opposite-edge hypothetical unless East is
+  already found, have a fresh worker predict blind, ask, and have a
+  different fresh worker compare. Expect the case to hold once South is
+  found and East is covered, with the verdict reporting the compass and
+  grade, and confirm a held
   persona lesson lands as quote-checked evidence and one pending situation
   through `persona_record_lesson`. Drive an alignment case to its Langfuse
   corrected output and confirm the lesson and holds verdict come from the

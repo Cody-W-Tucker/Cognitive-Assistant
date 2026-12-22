@@ -17,7 +17,7 @@ The CLI makes no model calls. It manages evidence and situation ledgers,
 prepares and synthesizes ensemble runs, renders the alignment spec, reviews
 shipped skills, and gates stages through `doctor`. Situations below grade
 2 stay out of handoff. The skill runs each situation through the shared
-interview loop and stops at the first working prediction; see
+interview loop; see
 [Getting Started](getting-started.md) for the loop, workers, and resume. The
 legacy `ca-workflow` driver remains available unchanged.
 
