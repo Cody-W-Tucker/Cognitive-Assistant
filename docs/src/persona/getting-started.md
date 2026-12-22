@@ -87,13 +87,13 @@ Drive the observable workflows with disposable state:
 - Evidence and situation ledgers: use `evidence template/add/list/check` and
   `situation template/add/list/show/handoff`; malformed or unverified local
   quotes are handled as specified in the [CLI reference](cli-reference.md).
-- Discovery loop: drive `plan` through seed tasks and a `compose` event. Propose
+- Legacy discovery loop: drive `plan` through seed tasks and a `compose` event. Propose
   one question covering roots in both profiles; dispatch the predictor tasks,
   ask only on `ask`, and send the verbatim answer via `reply`. Verify the
   shared evidence and comparison work is dispatched, a predictor cannot check
   its own prediction, and a grade 2 compass plus a match settles a situation.
   A viability verdict goes stale when its inputs change.
-- Lean main context: `card ID` prints the worker prompt and claims it; resume
+- Legacy lean main context: `card ID` prints the worker prompt and claims it; resume
   with `plan` without dispatching a second copy of running work. Retry a known
   stopped worker through `retry`. Two misses on the same hypothetical send it
   to a compiler; three consecutive misses across rewrites defer the root.

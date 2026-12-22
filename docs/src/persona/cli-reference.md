@@ -186,7 +186,8 @@ prediction awaits comparison.
 New `not_yet` records require one question ending in `?` in `gaps`. Give
 the decision it affects in `reason`. Old `not_yet` records trigger a fresh
 review. Two consecutive blocked readiness reviews pause for human input.
-After resolving the blocker resume with `ca-workflow plan` to reassess.
+After resolving the blocker resume through `persona-interview` (shared loop;
+legacy: `ca-workflow plan`) to reassess.
 
 ## Compile and alignment
 
@@ -208,7 +209,10 @@ once the whole profile is written; a candidate without that last line counts
 as interrupted, is left out of synthesis, and gets a `finish interrupted
 candidate` card that completes or rewrites it. A recompile that repairs a judged blind run instead revises that run's tested artifacts from `baseline/`; see [Persistent adjustments](../decisions/persistent-adjustments.md). `doctor --stage compile` names
 the active run, its finished and interrupted candidates, and the step it
-stopped at, so a run cut off by a usage limit resumes with `ca-workflow plan`.
+stopped at, so a run cut off by a usage limit resumes through
+`persona-interview` (shared loop; legacy: `ca-workflow plan`). A `--run` ID
+must name one run directory directly; an ID with path separators or `..` is
+rejected.
 Alignment skeleton creates editable cue JSON; build validates all ten cues and
 writes the stamped alignment spec.
 

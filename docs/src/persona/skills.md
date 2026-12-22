@@ -49,7 +49,8 @@ human-invoked skills must also set `disable-model-invocation: true`.
 
 The model issues persona worker cards explicitly with `persona_worker`: a
 role, a scope, and a self-contained prompt, optionally bound to a profile.
-It claims a card itself, keeps the claim token, and hands the returned body
+The card is bound to the project it was issued in. It claims a card itself,
+keeps the claim token, and hands the returned body
 to a fresh subagent. An unreleased claim recovers as stale after 30 minutes;
 release a stopped card with its token. Reissuing the same work with
 different instructions is refused — release it or use a new scope. A worker
