@@ -312,6 +312,10 @@ def _record_lesson(args: dict[str, Any]) -> dict[str, Any]:
                     "reading": lesson_text,
                 }
             )
+        if not note_specs:
+            raise ValueError(
+                "case has no account entry or answered hypothetical to record as evidence"
+            )
         sources = []
         for spec in note_specs:
             source = interview.add_entry(
@@ -392,6 +396,15 @@ def _record_lesson(args: dict[str, Any]) -> dict[str, Any]:
                 if account_findings
                 else {"findings": "", "evidence": [], "status": "needs research"}
             )
+            south = (
+                _case_direction(case, "south", hypothetical_ids or account_ids)
+                if (case.get("compass") or {}).get("south")
+                else {
+                    "findings": lesson_text,
+                    "evidence": hypothetical_ids or account_ids,
+                    "status": "found",
+                }
+            )
             reason = (
                 f"Held interview lesson from case {case_id} "
                 f"(lesson revision {revision})."
@@ -409,11 +422,7 @@ def _record_lesson(args: dict[str, Any]) -> dict[str, Any]:
                     "north": north,
                     "west": _case_direction(case, "west", []),
                     "east": _case_direction(case, "east", hypothetical_ids),
-                    "south": {
-                        "findings": lesson_text,
-                        "evidence": hypothetical_ids or account_ids,
-                        "status": "found",
-                    },
+                    "south": south,
                 },
                 "grade": 0,
                 "grade_reason": situations.PENDING,

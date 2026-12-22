@@ -90,12 +90,23 @@ def _body(row: dict[str, Any]) -> str:
 
 def issue(
     key: str, role: str, profile: str, commands: list[str], prompt: str, recording: bool,
-    *, scope: str | None = None, origin: str | None = None,
+    *, scope: str | None = None, origin: str | None = None, refuse_changed_instructions: bool = False,
 ) -> dict[str, Any]:
     """Write the card for `key`, keeping its author once issued and its content once claimed."""
     identifier = card_id(key)
     with paths.ledger_lock(cards_dir() / "cards"):
         existing = load(identifier)
+        if existing is not None and refuse_changed_instructions:
+            existing_author = existing.get("author") or ""
+            stored_commands = [
+                command.replace("<your author>", existing_author) if existing_author else command
+                for command in commands
+            ]
+            if existing.get("prompt") != prompt or existing.get("commands") != stored_commands:
+                raise ValueError(
+                    "this work already has a card with different instructions; "
+                    "release it or use a new scope"
+                )
         if existing is not None and existing.get("claimed_at"):
             return existing
         author = existing.get("author", "") if existing is not None else (f"dispatch-{uuid.uuid4()}" if recording else "")

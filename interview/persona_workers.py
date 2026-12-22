@@ -85,18 +85,9 @@ def _issue(args: dict[str, Any]) -> dict[str, Any]:
     profile = _profile(args)
     commands = _commands(args)
     key = json.dumps([_origin(), profile, role, scope])
-    existing = cards.load(cards.card_id(key))
-    if existing is not None:
-        author = existing.get("author") or ""
-        stored_commands = [command.replace("<your author>", author) if author else command for command in commands]
-        if existing.get("prompt") != prompt or existing.get("commands") != stored_commands:
-            raise ValueError(
-                "this work already has a card with different instructions; "
-                "release it or use a new scope"
-            )
     row = cards.issue(
         key, role, profile or "", commands, prompt, True,
-        scope=scope, origin=_origin(),
+        scope=scope, origin=_origin(), refuse_changed_instructions=True,
     )
     return _view(row)
 
