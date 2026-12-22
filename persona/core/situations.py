@@ -237,6 +237,19 @@ def _check_verifier(record: dict[str, Any], stored: list[dict[str, Any]], eviden
         raise ValueError("the verifier predicted this situation; dispatch a different subagent")
 
 
+def _check_outcome(record: dict[str, Any], stored: list[dict[str, Any]]) -> None:
+    if record.get("set_aside"):
+        if is_pending(record) or record["grade"] != 0:
+            raise ValueError("a set-aside record needs grade 0 and a non-pending grade_reason")
+    elif not is_pending(record):
+        if not _complete(record):
+            raise ValueError("a compiled record needs every direction found or none found, with findings")
+        from core.predictions import predictions
+
+        if missed_twice(predictions(), root_id(record["supersedes"], stored), record["hypothetical"]):
+            raise ValueError("the latest two predictions of this hypothetical missed; rewrite the hypothetical or set the situation aside")
+
+
 def check_new(record: dict[str, Any], stored: list[dict[str, Any]], evidence: dict[str, dict[str, Any]]) -> None:
     if "author" not in record:
         raise ValueError("new situation records require author")
@@ -257,16 +270,7 @@ def check_new(record: dict[str, Any], stored: list[dict[str, Any]], evidence: di
         raise ValueError("unknown questionnaire categories: " + ", ".join(unknown))
     if record.get("set_aside") or not is_pending(record):
         _check_verifier(record, stored, evidence)
-    if record.get("set_aside"):
-        if is_pending(record) or record["grade"] != 0:
-            raise ValueError("a set-aside record needs grade 0 and a non-pending grade_reason")
-    elif not is_pending(record):
-        if not _complete(record):
-            raise ValueError("a compiled record needs every direction found or none found, with findings")
-        from core.predictions import predictions
-
-        if missed_twice(predictions(), root_id(record["supersedes"], stored), record["hypothetical"]):
-            raise ValueError("the latest two predictions of this hypothetical missed; rewrite the hypothetical or set the situation aside")
+    _check_outcome(record, stored)
 
 
 def stored_records() -> list[dict[str, Any]]:
