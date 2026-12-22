@@ -412,6 +412,7 @@ export function createInterviewService({ cwd, env = process.env, limits = {}, li
   }
 
   async function execute({ code, signal, authorize } = {}) {
+    const startedAt = Date.now();
     if (typeof code !== "string" || code.trim() === "") {
       throw new Error("interview_execute code must be a non-empty string.");
     }
@@ -498,9 +499,15 @@ export function createInterviewService({ cwd, env = process.env, limits = {}, li
         Host.fn(([args], call) => invoke(name, args, call), { type: "async" }),
       ]),
     );
+    const remainingTimeoutMs = config.executionTimeoutMs - (Date.now() - startedAt);
+    if (remainingTimeoutMs <= 0) {
+      throw new Error(
+        `interview_execute exceeded its ${config.executionTimeoutMs}ms budget before the program started.`,
+      );
+    }
     const runtime = Runtime.make({
       limits: {
-        timeoutMs: config.executionTimeoutMs,
+        timeoutMs: remainingTimeoutMs,
         maxOutputBytes: config.maxOutputBytes,
         maxValueDepth: config.maxValueDepth,
       },

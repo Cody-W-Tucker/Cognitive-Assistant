@@ -98,6 +98,24 @@ const servicesByDirectory = new Map();
 const sharedLimiter = createLimiter(DEFAULT_LIMITS.maxConcurrent);
 let sharedRegistration;
 let liveSetups = 0;
+let liveContexts = [];
+let lifecycleChain = Promise.resolve();
+
+function enqueueLifecycle(operation) {
+  const run = lifecycleChain.then(operation, operation);
+  lifecycleChain = run.then(
+    () => {},
+    () => {},
+  );
+  return run;
+}
+
+function activeContext() {
+  for (let index = liveContexts.length - 1; index >= 0; index -= 1) {
+    if (!liveContexts[index].disposed) return liveContexts[index].ctx;
+  }
+  return liveContexts[liveContexts.length - 1]?.ctx;
+}
 
 async function resolveServiceForContext(ctx, context) {
   let directory = resolveProjectDirectory(context);
@@ -138,10 +156,14 @@ export async function setupInterviewPlugin(ctx) {
   if (!isRecord(ctx.session) || typeof ctx.session.get !== "function") {
     throw new Error("OpenCode session service is unavailable for the interview plugin.");
   }
+  const entry = { ctx, disposed: false };
+  liveContexts.push(entry);
   liveSetups += 1;
-  if (sharedRegistration === undefined) {
-    sharedRegistration = (async () => {
-      const registration = await ctx.tool.transform((editor) => {
+  try {
+    await enqueueLifecycle(async () => {
+      if (sharedRegistration !== undefined) return sharedRegistration;
+      const pending = (async () => {
+        const registration = await ctx.tool.transform((editor) => {
     editor.namespace({
       name: "interview",
       description: "Bounded interview CLI operations: search schemas and execute them in PsychoScript.",
@@ -155,6 +177,8 @@ export async function setupInterviewPlugin(ctx) {
         if (!isRecord(input)) {
           throw new Error('interview_search expects an object such as {"query":"start"}.');
         }
+        const ctx = activeContext();
+        if (ctx === undefined) throw new Error("interview plugin is not set up.");
         await assertPermission(ctx, context, "interview_search", undefined, context.signal);
         const service = await resolveServiceForContext(ctx, context);
         const result = await service.search(input, { signal: context.signal });
@@ -170,6 +194,8 @@ export async function setupInterviewPlugin(ctx) {
         if (!isRecord(input) || typeof input.code !== "string") {
           throw new Error('interview_execute expects {"code":"..."} with a JavaScript program.');
         }
+        const ctx = activeContext();
+        if (ctx === undefined) throw new Error("interview plugin is not set up.");
         await assertPermission(ctx, context, "interview_execute", undefined, context.signal);
         const service = await resolveServiceForContext(ctx, context);
         const result = await service.execute({
@@ -185,21 +211,21 @@ export async function setupInterviewPlugin(ctx) {
         return { content: JSON.stringify(payload) };
       },
     });
+        });
+        return async () => {
+          if (registration !== null && typeof registration === "object" && typeof registration.dispose === "function") {
+            await registration.dispose();
+          }
+        };
+      })();
+      sharedRegistration = pending;
+      pending.catch(() => {
+        if (sharedRegistration === pending) sharedRegistration = undefined;
       });
-      return async () => {
-        if (registration !== null && typeof registration === "object" && typeof registration.dispose === "function") {
-          await registration.dispose();
-        }
-      };
-    })();
-    sharedRegistration.catch(() => {
-      sharedRegistration = undefined;
+      return sharedRegistration;
     });
-  }
-  let disposeRegistration;
-  try {
-    disposeRegistration = await sharedRegistration;
   } catch (error) {
+    entry.disposed = true;
     liveSetups -= 1;
     throw error;
   }
@@ -207,13 +233,19 @@ export async function setupInterviewPlugin(ctx) {
   return async () => {
     if (disposed) return;
     disposed = true;
-    liveSetups -= 1;
-    if (liveSetups <= 0) {
+    entry.disposed = true;
+    await enqueueLifecycle(async () => {
+      liveSetups -= 1;
+      if (liveSetups > 0) return;
       liveSetups = 0;
-      sharedRegistration = undefined;
+      if (sharedRegistration !== undefined) {
+        const disposeShared = await sharedRegistration.catch(() => undefined);
+        if (disposeShared !== undefined) await disposeShared();
+        sharedRegistration = undefined;
+      }
+      liveContexts = liveContexts.filter((candidate) => !candidate.disposed);
       servicesByDirectory.clear();
-      await disposeRegistration();
-    }
+    });
   };
 }
 
