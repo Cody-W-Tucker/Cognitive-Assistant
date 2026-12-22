@@ -25,6 +25,7 @@ OPENCODE_TURN = "opencode.turn"
 PI_TURN = "Conversational Turn"
 TURNS = (OPENCODE_TURN, "Hermes turn", PI_TURN)
 GENERATION = "opencode.generation"
+GENERATION_TYPE = "GENERATION"
 PROMPT_VERSIONS = "promptVersions"
 HARNESSES = {OPENCODE_TURN: "opencode", "Hermes turn": "hermes", PI_TURN: "pi"}
 MESSAGE_KEYS = ("role", "type", "content", "text")
@@ -179,13 +180,17 @@ def row_versions(row: dict[str, Any]) -> dict[str, int]:
     return versions
 
 
+def _is_generation(row: dict[str, Any]) -> bool:
+    return row.get("type") == GENERATION_TYPE or row.get("name") == GENERATION
+
+
 def versions_by_trace(since: datetime, end: datetime | None = None) -> dict[str, dict[str, int]]:
     found: dict[str, dict[str, int]] = {}
     stop = end or now()
     while since < stop:
         until = min(since + WINDOW, stop)
-        rows = observations(since, VERSION_FIELDS, ("name", "=", GENERATION), end=until)
-        for row in sorted(rows, key=lambda item: item.get("startTime") or ""):
+        rows = observations(since, VERSION_FIELDS, end=until)
+        for row in sorted((r for r in rows if _is_generation(r)), key=lambda item: item.get("startTime") or ""):
             versions = row_versions(row)
             if versions:
                 found.setdefault(row["traceId"], {}).update(versions)
@@ -204,9 +209,8 @@ def generation_answer(trace_id: str, start_time: str, end: datetime | None = Non
         "traceId": trace_id,
         "fromStartTime": start.isoformat(),
         "toStartTime": min(start + WINDOW, end or start + WINDOW).isoformat(),
-        "filter": json.dumps([{"type": "string", "column": "name", "operator": "=", "value": GENERATION}]),
     }
-    rows = [row for row in all_pages(query) if row.get("traceId") == trace_id]
+    rows = [row for row in all_pages(query) if row.get("traceId") == trace_id and _is_generation(row)]
     for row in sorted(rows, key=lambda item: item.get("startTime") or "", reverse=True):
         text = plain(row.get("output"))
         if text:

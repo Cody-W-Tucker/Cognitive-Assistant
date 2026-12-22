@@ -104,7 +104,7 @@ def generation_answer(trace_id: str, since: str) -> str:
     for row in sorted(rows, key=lambda item: item.get("startTime") or "", reverse=True):
         if row.get("traceId") != trace_id:
             continue
-        if row.get("type") and row.get("type") != GENERATION_TYPE:
+        if row.get("type") != GENERATION_TYPE and row.get("name") != GENERATION_NAME:
             continue
         text = visible_text(row.get("output"))
         if text:
