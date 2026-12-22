@@ -189,7 +189,17 @@ def versions_by_trace(since: datetime, end: datetime | None = None) -> dict[str,
     stop = end or now()
     while since < stop:
         until = min(since + WINDOW, stop)
-        rows = observations(since, VERSION_FIELDS, end=until)
+        fetched = observations(since, VERSION_FIELDS, ("type", "=", GENERATION_TYPE), end=until)
+        fetched += observations(since, VERSION_FIELDS, ("name", "=", GENERATION), end=until)
+        seen_ids: set[str] = set()
+        rows = []
+        for row in fetched:
+            obs_id = row.get("id")
+            if isinstance(obs_id, str) and obs_id:
+                if obs_id in seen_ids:
+                    continue
+                seen_ids.add(obs_id)
+            rows.append(row)
         for row in sorted((r for r in rows if _is_generation(r)), key=lambda item: item.get("startTime") or ""):
             versions = row_versions(row)
             if versions:
