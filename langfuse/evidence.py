@@ -25,6 +25,7 @@ OPENCODE_TURN = "opencode.turn"
 PI_TURN = "Conversational Turn"
 TURNS = (OPENCODE_TURN, "Hermes turn", PI_TURN)
 GENERATION = "opencode.generation"
+GENERATION_TYPE = "GENERATION"
 PROMPT_VERSIONS = "promptVersions"
 HARNESSES = {OPENCODE_TURN: "opencode", "Hermes turn": "hermes", PI_TURN: "pi"}
 MESSAGE_KEYS = ("role", "type", "content", "text")
@@ -179,13 +180,27 @@ def row_versions(row: dict[str, Any]) -> dict[str, int]:
     return versions
 
 
+def _is_generation(row: dict[str, Any]) -> bool:
+    return row.get("type") == GENERATION_TYPE or row.get("name") == GENERATION
+
+
 def versions_by_trace(since: datetime, end: datetime | None = None) -> dict[str, dict[str, int]]:
     found: dict[str, dict[str, int]] = {}
     stop = end or now()
     while since < stop:
         until = min(since + WINDOW, stop)
-        rows = observations(since, VERSION_FIELDS, ("name", "=", GENERATION), end=until)
-        for row in sorted(rows, key=lambda item: item.get("startTime") or ""):
+        fetched = observations(since, VERSION_FIELDS, ("type", "=", GENERATION_TYPE), end=until)
+        fetched += observations(since, VERSION_FIELDS, ("name", "=", GENERATION), end=until)
+        seen_ids: set[str] = set()
+        rows = []
+        for row in fetched:
+            obs_id = row.get("id")
+            if isinstance(obs_id, str) and obs_id:
+                if obs_id in seen_ids:
+                    continue
+                seen_ids.add(obs_id)
+            rows.append(row)
+        for row in sorted((r for r in rows if _is_generation(r)), key=lambda item: item.get("startTime") or ""):
             versions = row_versions(row)
             if versions:
                 found.setdefault(row["traceId"], {}).update(versions)
@@ -204,9 +219,8 @@ def generation_answer(trace_id: str, start_time: str, end: datetime | None = Non
         "traceId": trace_id,
         "fromStartTime": start.isoformat(),
         "toStartTime": min(start + WINDOW, end or start + WINDOW).isoformat(),
-        "filter": json.dumps([{"type": "string", "column": "name", "operator": "=", "value": GENERATION}]),
     }
-    rows = [row for row in all_pages(query) if row.get("traceId") == trace_id]
+    rows = [row for row in all_pages(query) if row.get("traceId") == trace_id and _is_generation(row)]
     for row in sorted(rows, key=lambda item: item.get("startTime") or "", reverse=True):
         text = plain(row.get("output"))
         if text:
@@ -223,6 +237,20 @@ def _window(start: datetime, end: datetime) -> None:
         raise Failure(f"window exceeds {MAX_RANGE.days} days; narrow it")
 
 
+def _source_harness(row: dict[str, Any]) -> str | None:
+    """Explicit producer source from span attributes, when present.
+
+    Backfilled traces name their root span after the ask, so the name cannot
+    identify the harness; the importer stamps the source instead.
+    """
+    metadata = row.get("metadata")
+    if isinstance(metadata, dict):
+        source = metadata.get("attributes.asq.source")
+        if isinstance(source, str) and source.strip():
+            return source.strip()
+    return None
+
+
 def _turn(row: dict[str, Any], generation_versions: dict[str, dict[str, int]],
           answers: dict[str, str], end: datetime) -> tuple[str, dict[str, Any], list[dict[str, str]]]:
     trace_id, time = row.get("traceId"), row.get("startTime")
@@ -233,10 +261,10 @@ def _turn(row: dict[str, Any], generation_versions: dict[str, dict[str, int]],
     if missing_session:
         session_id = trace_id
     input_text, output_text = plain(row.get("input")), plain(row.get("output"))
-    if output_text.strip() == "NO_REPLY" and row.get("name") == "Hermes turn":
+    if output_text.strip() == "NO_REPLY" and (row.get("name") == "Hermes turn" or _source_harness(row) == "hermes"):
         output_text = ""
     recovered = False
-    if not output_text and row.get("name") == OPENCODE_TURN:
+    if not output_text and (row.get("name") == OPENCODE_TURN or _source_harness(row) == "opencode"):
         if trace_id not in answers:
             if len(answers) >= MAX_RECOVERIES:
                 raise Failure(f"more than {MAX_RECOVERIES} generation lookups; narrow the window")
@@ -259,7 +287,7 @@ def _turn(row: dict[str, Any], generation_versions: dict[str, dict[str, int]],
         "input": input_text,
         "output": output_text,
         "name": name,
-        "harness": HARNESSES.get(name, name),
+        "harness": _source_harness(row) or HARNESSES.get(name, name),
         "versions": versions,
         "release": str(row.get("release") or ""),
         "recovered": recovered,
