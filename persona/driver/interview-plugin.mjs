@@ -1,4 +1,9 @@
-import { DEFAULT_LIMITS, createInterviewService, createLimiter } from "./interview-runtime.mjs";
+import {
+  DEFAULT_LIMITS,
+  createInterviewService,
+  createLimiter,
+  raceWithSignal,
+} from "./interview-runtime.mjs";
 
 export const INTERVIEW_SEARCH_SCHEMA = {
   type: "object",
@@ -71,7 +76,7 @@ export function resolveProjectDirectory(location) {
   return undefined;
 }
 
-async function assertPermission(ctx, context, action, metadata) {
+async function assertPermission(ctx, context, action, metadata, signal) {
   if (!isRecord(context) || typeof context.sessionID !== "string" || context.sessionID === "") {
     throw new Error("interview plugin tools require an OpenCode session context.");
   }
@@ -86,12 +91,13 @@ async function assertPermission(ctx, context, action, metadata) {
     request.source = { type: "tool", messageID: context.messageID, id: context.id };
   }
   if (metadata !== undefined) request.metadata = metadata;
-  await ctx.permission.assert(request);
+  await raceWithSignal(ctx.permission.assert(request), signal);
 }
 
 const servicesByDirectory = new Map();
 const sharedLimiter = createLimiter(DEFAULT_LIMITS.maxConcurrent);
 let sharedRegistration;
+let liveSetups = 0;
 
 async function resolveServiceForContext(ctx, context) {
   let directory = resolveProjectDirectory(context);
@@ -101,7 +107,7 @@ async function resolveServiceForContext(ctx, context) {
     typeof context.sessionID === "string" &&
     context.sessionID !== ""
   ) {
-    const session = await ctx.session.get({ sessionID: context.sessionID });
+    const session = await raceWithSignal(ctx.session.get({ sessionID: context.sessionID }), context.signal);
     const info = isRecord(session?.data) ? session.data : session;
     directory =
       resolveProjectDirectory(info?.location) ??
@@ -132,9 +138,8 @@ export async function setupInterviewPlugin(ctx) {
   if (!isRecord(ctx.session) || typeof ctx.session.get !== "function") {
     throw new Error("OpenCode session service is unavailable for the interview plugin.");
   }
-  let ownsRegistration = false;
+  liveSetups += 1;
   if (sharedRegistration === undefined) {
-    ownsRegistration = true;
     sharedRegistration = (async () => {
       const registration = await ctx.tool.transform((editor) => {
     editor.namespace({
@@ -150,7 +155,7 @@ export async function setupInterviewPlugin(ctx) {
         if (!isRecord(input)) {
           throw new Error('interview_search expects an object such as {"query":"start"}.');
         }
-        await assertPermission(ctx, context, "interview_search");
+        await assertPermission(ctx, context, "interview_search", undefined, context.signal);
         const service = await resolveServiceForContext(ctx, context);
         const result = await service.search(input, { signal: context.signal });
         return { content: JSON.stringify(result) };
@@ -165,13 +170,13 @@ export async function setupInterviewPlugin(ctx) {
         if (!isRecord(input) || typeof input.code !== "string") {
           throw new Error('interview_execute expects {"code":"..."} with a JavaScript program.');
         }
-        await assertPermission(ctx, context, "interview_execute");
+        await assertPermission(ctx, context, "interview_execute", undefined, context.signal);
         const service = await resolveServiceForContext(ctx, context);
         const result = await service.execute({
           code: input.code,
           signal: context.signal,
           authorize: async (operation) => {
-            await assertPermission(ctx, context, operation, { operation });
+            await assertPermission(ctx, context, operation, { operation }, context.signal);
           },
         });
         const payload = { ok: true, value: result.value, logs: result.logs };
@@ -191,12 +196,24 @@ export async function setupInterviewPlugin(ctx) {
       sharedRegistration = undefined;
     });
   }
-  const disposeRegistration = await sharedRegistration;
-  if (!ownsRegistration) return async () => {};
+  let disposeRegistration;
+  try {
+    disposeRegistration = await sharedRegistration;
+  } catch (error) {
+    liveSetups -= 1;
+    throw error;
+  }
+  let disposed = false;
   return async () => {
-    sharedRegistration = undefined;
-    servicesByDirectory.clear();
-    await disposeRegistration();
+    if (disposed) return;
+    disposed = true;
+    liveSetups -= 1;
+    if (liveSetups <= 0) {
+      liveSetups = 0;
+      sharedRegistration = undefined;
+      servicesByDirectory.clear();
+      await disposeRegistration();
+    }
   };
 }
 

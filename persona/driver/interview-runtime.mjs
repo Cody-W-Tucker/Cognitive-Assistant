@@ -16,7 +16,6 @@ export const DEFAULT_LIMITS = Object.freeze({
   defaultSearchLimit: 20,
   maxSearchLimit: 50,
   maxQueryChars: 500,
-  maxNameChars: 200,
 });
 
 const NAME_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/;
@@ -31,6 +30,25 @@ function abortError(signal) {
   const error = new Error("interview operation aborted");
   error.name = "AbortError";
   return error;
+}
+
+export function raceWithSignal(promise, signal) {
+  if (signal === undefined) return promise;
+  if (signal.aborted) return Promise.reject(abortError(signal));
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(abortError(signal));
+    signal.addEventListener("abort", onAbort, { once: true });
+    Promise.resolve(promise).then(
+      (value) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      },
+      (error) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(error);
+      },
+    );
+  });
 }
 
 function validateOperationName(name) {
@@ -335,12 +353,8 @@ export function searchSchema(schema, input = {}, limits = DEFAULT_LIMITS) {
     throw new Error(`limit must be an integer from 1 to ${limits.maxSearchLimit}.`);
   }
   if (input.name !== undefined) {
-    if (
-      typeof input.name !== "string" ||
-      input.name.length === 0 ||
-      input.name.length > limits.maxNameChars
-    ) {
-      throw new Error(`name must be a non-empty string up to ${limits.maxNameChars} characters.`);
+    if (typeof input.name !== "string" || input.name.length === 0) {
+      throw new Error("name must be a non-empty string.");
     }
     const entry = Object.hasOwn(schema, input.name) ? schema[input.name] : undefined;
     const operations =
@@ -440,7 +454,7 @@ export function createInterviewService({ cwd, env = process.env, limits = {}, li
       }
       if (authorize !== undefined) {
         try {
-          await authorize(name);
+          await raceWithSignal(authorize(name), call.signal);
         } catch (error) {
           permissionError = error;
           throw error;
