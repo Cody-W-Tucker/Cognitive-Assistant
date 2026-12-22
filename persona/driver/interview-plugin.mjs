@@ -27,7 +27,7 @@ export const INTERVIEW_EXECUTE_SCHEMA = {
     code: {
       type: "string",
       description:
-        "JavaScript program run in the confined PsychoScript interpreter. Call operations as await tools.<flat_name>(args) or await call(name, args), and return JSON with return.",
+        "JavaScript program run in the confined PsychoScript interpreter. Call operations as await call(name, args); await tools.<flat_name>(args) only works when flat_name is a valid JavaScript identifier, otherwise use await tools[\"name\"](args). Return JSON with return.",
     },
   },
   required: ["code"],
@@ -38,7 +38,7 @@ export const INTERVIEW_SEARCH_DESCRIPTION =
   'Discover CLI operations before interview_execute. Inspect an exact input schema with {"name":"case_open"}, search descriptions with {"query":"persona"}, or list with {}. Refine the search if truncated.';
 
 export const INTERVIEW_EXECUTE_DESCRIPTION =
-  'Run confined PsychoScript using operations discovered with interview_search. Example: return await call("case_list", {}); or return await tools.case_open({subject:"alignment",situation:"Reviewing a routing mismatch"}); No shell or direct filesystem access. Each call is permission-checked and commits separately. Await all calls. Limits: 90 seconds per call, 180 seconds per program, 32 calls, 4 concurrent.';
+  'Run confined PsychoScript using operations discovered with interview_search. Example: return await call("case_list", {}); or return await tools.case_open({subject:"alignment",situation:"Reviewing a routing mismatch"}); Use tools.<name> only for identifier-shaped names; for names with dots or hyphens or starting with a digit, use call(name, args). No shell or direct filesystem access. Each call is permission-checked and commits separately. Await all calls. Limits: 90 seconds per call, 180 seconds per program, 32 calls, 4 concurrent.';
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);

@@ -19,7 +19,7 @@ export const DEFAULT_LIMITS = Object.freeze({
   maxNameChars: 200,
 });
 
-const NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_-]*$/;
+const NAME_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/;
 const RESERVED_NAMES = new Set(["__proto__", "constructor", "prototype"]);
 
 function isPlainObject(value) {
@@ -37,12 +37,11 @@ function validateOperationName(name) {
   if (
     typeof name !== "string" ||
     name.length === 0 ||
-    name.length > 100 ||
     !NAME_PATTERN.test(name) ||
     RESERVED_NAMES.has(name)
   ) {
     throw new Error(
-      `Invalid interview operation name ${JSON.stringify(name)}; expected a flat name such as case_open.`,
+      `Invalid interview operation name ${JSON.stringify(name)}; expected a valid operation name such as case_open.`,
     );
   }
   return name;
@@ -140,32 +139,45 @@ async function runInterviewCommand({
   maxErrorBytes,
   limiter,
 }) {
-  await limiter.acquire(signal);
+  const label = commandLabel(args);
+  const controller = new AbortController();
+  const onExternalAbort = () => controller.abort(abortError(signal));
+  if (signal !== undefined) {
+    if (signal.aborted) controller.abort(abortError(signal));
+    else signal.addEventListener("abort", onExternalAbort, { once: true });
+  }
+  const deadlineTimer = setTimeout(() => {
+    controller.abort(new Error(`${label} timed out after ${timeoutMs}ms.`));
+  }, timeoutMs);
+  const effectiveSignal = controller.signal;
+  const cleanupDeadline = () => {
+    clearTimeout(deadlineTimer);
+    if (signal !== undefined) signal.removeEventListener("abort", onExternalAbort);
+  };
+  let acquired = false;
   try {
-    if (signal?.aborted) throw abortError(signal);
-    const label = commandLabel(args);
+    await limiter.acquire(effectiveSignal);
+    acquired = true;
+    if (effectiveSignal.aborted) throw abortError(effectiveSignal);
     return await new Promise((resolve, reject) => {
       let settled = false;
       let child;
-      let timer;
       const outChunks = [];
       const errChunks = [];
       let outSize = 0;
       let errSize = 0;
 
       const cleanup = () => {
-        if (timer !== undefined) {
-          clearTimeout(timer);
-          timer = undefined;
-        }
-        if (signal !== undefined) signal.removeEventListener("abort", onAbort);
+        cleanupDeadline();
+        effectiveSignal.removeEventListener("abort", onAbort);
       };
 
+      let pendingError;
       const finish = (error, value) => {
         if (settled) return;
-        settled = true;
-        cleanup();
         if (error !== undefined) {
+          if (pendingError !== undefined) return;
+          pendingError = error;
           if (
             child !== undefined &&
             child.pid !== undefined &&
@@ -174,17 +186,22 @@ async function runInterviewCommand({
           ) {
             try {
               child.kill("SIGKILL");
+              return;
             } catch (killError) {
-              error = new Error(`${error.message}; could not stop child: ${killError.message}`);
+              pendingError = new Error(`${error.message}; could not stop child: ${killError.message}`);
             }
           }
-          reject(error);
+          settled = true;
+          cleanup();
+          reject(pendingError);
           return;
         }
+        settled = true;
+        cleanup();
         resolve(value);
       };
 
-      const onAbort = () => finish(abortError(signal));
+      const onAbort = () => finish(abortError(effectiveSignal));
 
       try {
         child = spawn(binary, args, {
@@ -235,6 +252,12 @@ async function runInterviewCommand({
 
       child.on("close", (code, termSignal) => {
         if (settled) return;
+        if (pendingError !== undefined) {
+          settled = true;
+          cleanup();
+          reject(pendingError);
+          return;
+        }
         const stdout = Buffer.concat(outChunks).toString("utf8");
         const stderr = Buffer.concat(errChunks).toString("utf8");
         if (code === 0) {
@@ -246,22 +269,17 @@ async function runInterviewCommand({
         finish(new Error(`${label} failed with ${how}: ${detail}`));
       });
 
-      if (signal !== undefined) {
-        if (signal.aborted) {
-          finish(abortError(signal));
-          return;
-        }
-        signal.addEventListener("abort", onAbort, { once: true });
+      if (effectiveSignal.aborted) {
+        finish(abortError(effectiveSignal));
+        return;
       }
-
-      timer = setTimeout(() => {
-        finish(new Error(`${label} timed out after ${timeoutMs}ms.`));
-      }, timeoutMs);
+      effectiveSignal.addEventListener("abort", onAbort, { once: true });
 
       child.stdin.end(input ?? "");
     });
   } finally {
-    limiter.release();
+    cleanupDeadline();
+    if (acquired) limiter.release();
   }
 }
 
