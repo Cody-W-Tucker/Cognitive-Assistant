@@ -78,7 +78,7 @@ export function validateSchema(value) {
   return schema;
 }
 
-function createLimiter(max) {
+export function createLimiter(max) {
   let active = 0;
   const waiting = [];
 
@@ -382,12 +382,12 @@ function validateLimits(config) {
   return config;
 }
 
-export function createInterviewService({ cwd, env = process.env, limits = {} } = {}) {
+export function createInterviewService({ cwd, env = process.env, limits = {}, limiter: sharedLimiter } = {}) {
   if (typeof cwd !== "string" || cwd.trim() === "") {
     throw new Error("interview plugin requires an OpenCode project directory.");
   }
   const config = validateLimits({ ...DEFAULT_LIMITS, ...limits });
-  const limiter = createLimiter(config.maxConcurrent);
+  const limiter = sharedLimiter ?? createLimiter(config.maxConcurrent);
   const binary = resolveInterviewBinary(env);
   const getSchema = (signal) => loadSchema({ binary, cwd, env, signal, config, limiter });
 
@@ -524,8 +524,5 @@ export function createInterviewService({ cwd, env = process.env, limits = {} } =
   return {
     search,
     execute,
-    getSchema,
-    binary,
-    cwd,
   };
 }

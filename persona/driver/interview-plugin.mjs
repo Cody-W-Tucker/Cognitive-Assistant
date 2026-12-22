@@ -1,4 +1,4 @@
-import { createInterviewService } from "./interview-runtime.mjs";
+import { DEFAULT_LIMITS, createInterviewService, createLimiter } from "./interview-runtime.mjs";
 
 export const INTERVIEW_SEARCH_SCHEMA = {
   type: "object",
@@ -49,6 +49,10 @@ export function resolveProjectDirectory(location) {
     if (typeof location.directory === "string" && location.directory.trim() !== "") {
       return location.directory;
     }
+    if (location.location !== null && typeof location.location === "object") {
+      const nested = resolveProjectDirectory(location.location);
+      if (nested !== undefined) return nested;
+    }
     if (location.project !== null && typeof location.project === "object") {
       if (
         typeof location.project.directory === "string" &&
@@ -64,7 +68,7 @@ export function resolveProjectDirectory(location) {
       }
     }
   }
-  return process.cwd();
+  return undefined;
 }
 
 async function assertPermission(ctx, context, action, metadata) {
@@ -85,6 +89,39 @@ async function assertPermission(ctx, context, action, metadata) {
   await ctx.permission.assert(request);
 }
 
+const servicesByDirectory = new Map();
+const sharedLimiter = createLimiter(DEFAULT_LIMITS.maxConcurrent);
+let sharedRegistration;
+
+async function resolveServiceForContext(ctx, context) {
+  let directory = resolveProjectDirectory(context);
+  if (
+    directory === undefined &&
+    isRecord(context) &&
+    typeof context.sessionID === "string" &&
+    context.sessionID !== ""
+  ) {
+    const session = await ctx.session.get({ sessionID: context.sessionID });
+    const info = isRecord(session?.data) ? session.data : session;
+    directory =
+      resolveProjectDirectory(info?.location) ??
+      resolveProjectDirectory(session?.location) ??
+      resolveProjectDirectory(info);
+  }
+  if (directory === undefined) {
+    throw new Error(
+      "Cannot determine the project directory for this interview session; " +
+        "refusing to run the interview CLI in another directory.",
+    );
+  }
+  let service = servicesByDirectory.get(directory);
+  if (service === undefined) {
+    service = createInterviewService({ cwd: directory, env: process.env, limiter: sharedLimiter });
+    servicesByDirectory.set(directory, service);
+  }
+  return service;
+}
+
 export async function setupInterviewPlugin(ctx) {
   if (!isRecord(ctx) || !isRecord(ctx.tool) || typeof ctx.tool.transform !== "function") {
     throw new Error("OpenCode tool registry is unavailable for the interview plugin.");
@@ -92,9 +129,14 @@ export async function setupInterviewPlugin(ctx) {
   if (!isRecord(ctx.permission) || typeof ctx.permission.assert !== "function") {
     throw new Error("OpenCode permission service is unavailable for the interview plugin.");
   }
-  const cwd = resolveProjectDirectory(ctx.location);
-  const service = createInterviewService({ cwd, env: process.env });
-  const registration = await ctx.tool.transform((editor) => {
+  if (!isRecord(ctx.session) || typeof ctx.session.get !== "function") {
+    throw new Error("OpenCode session service is unavailable for the interview plugin.");
+  }
+  let ownsRegistration = false;
+  if (sharedRegistration === undefined) {
+    ownsRegistration = true;
+    sharedRegistration = (async () => {
+      const registration = await ctx.tool.transform((editor) => {
     editor.namespace({
       name: "interview",
       description: "Bounded interview CLI operations: search schemas and execute them in PsychoScript.",
@@ -109,6 +151,7 @@ export async function setupInterviewPlugin(ctx) {
           throw new Error('interview_search expects an object such as {"query":"start"}.');
         }
         await assertPermission(ctx, context, "interview_search");
+        const service = await resolveServiceForContext(ctx, context);
         const result = await service.search(input, { signal: context.signal });
         return { content: JSON.stringify(result) };
       },
@@ -123,6 +166,7 @@ export async function setupInterviewPlugin(ctx) {
           throw new Error('interview_execute expects {"code":"..."} with a JavaScript program.');
         }
         await assertPermission(ctx, context, "interview_execute");
+        const service = await resolveServiceForContext(ctx, context);
         const result = await service.execute({
           code: input.code,
           signal: context.signal,
@@ -136,11 +180,23 @@ export async function setupInterviewPlugin(ctx) {
         return { content: JSON.stringify(payload) };
       },
     });
-  });
+      });
+      return async () => {
+        if (registration !== null && typeof registration === "object" && typeof registration.dispose === "function") {
+          await registration.dispose();
+        }
+      };
+    })();
+    sharedRegistration.catch(() => {
+      sharedRegistration = undefined;
+    });
+  }
+  const disposeRegistration = await sharedRegistration;
+  if (!ownsRegistration) return async () => {};
   return async () => {
-    if (registration !== null && typeof registration === "object" && typeof registration.dispose === "function") {
-      await registration.dispose();
-    }
+    sharedRegistration = undefined;
+    servicesByDirectory.clear();
+    await disposeRegistration();
   };
 }
 
