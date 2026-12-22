@@ -61,8 +61,9 @@ The root flake exposes Cognitive-Assistant's own outputs:
   and the plugin never routes the conversation. A call is limited to 90
   seconds, a program to 180 seconds, 32 CLI calls and 4 concurrent CLI runs
   across all directories. The schema reloads per request, so a project can
-  change consumers without restarting. The plugin runs the CLI in the
-  session's project directory and refuses when it cannot determine it. The
+  change consumers without restarting. The plugin resolves the CLI directory
+  from the session only and refuses when it cannot determine it, or when the
+  call context names a different directory. The
   bundle also carries `bin/interview`, the shared `interview` skill under
   `share/skills/`, and one consumer skill directory per bundled
   `*-interview` skill under `share/consumers/<name>/`.
