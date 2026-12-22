@@ -49,31 +49,22 @@ function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-export function resolveProjectDirectory(location) {
-  if (location !== null && typeof location === "object") {
-    if (typeof location.directory === "string" && location.directory.trim() !== "") {
-      return location.directory;
+function directoryCandidates(value) {
+  if (!isRecord(value)) return [];
+  const found = [];
+  if (typeof value.directory === "string" && value.directory.trim() !== "") {
+    found.push(value.directory);
+  }
+  if (isRecord(value.location)) found.push(...directoryCandidates(value.location));
+  if (isRecord(value.project)) {
+    if (typeof value.project.directory === "string" && value.project.directory.trim() !== "") {
+      found.push(value.project.directory);
     }
-    if (location.location !== null && typeof location.location === "object") {
-      const nested = resolveProjectDirectory(location.location);
-      if (nested !== undefined) return nested;
-    }
-    if (location.project !== null && typeof location.project === "object") {
-      if (
-        typeof location.project.directory === "string" &&
-        location.project.directory.trim() !== ""
-      ) {
-        return location.project.directory;
-      }
-      if (
-        typeof location.project.canonical === "string" &&
-        location.project.canonical.trim() !== ""
-      ) {
-        return location.project.canonical;
-      }
+    if (typeof value.project.canonical === "string" && value.project.canonical.trim() !== "") {
+      found.push(value.project.canonical);
     }
   }
-  return undefined;
+  return found;
 }
 
 async function assertPermission(ctx, context, action, metadata, signal) {
@@ -98,25 +89,40 @@ const servicesByDirectory = new Map();
 const sharedLimiter = createLimiter(DEFAULT_LIMITS.maxConcurrent);
 
 async function resolveServiceForContext(ctx, context) {
-  let directory = resolveProjectDirectory(context);
-  if (
-    directory === undefined &&
-    isRecord(context) &&
-    typeof context.sessionID === "string" &&
-    context.sessionID !== ""
-  ) {
-    const session = await raceWithSignal(ctx.session.get({ sessionID: context.sessionID }), context.signal);
-    const info = isRecord(session?.data) ? session.data : session;
-    directory =
-      resolveProjectDirectory(info?.location) ??
-      resolveProjectDirectory(session?.location) ??
-      resolveProjectDirectory(info);
+  if (!isRecord(context) || typeof context.sessionID !== "string" || context.sessionID === "") {
+    throw new Error(
+      "Cannot determine the project directory for this interview session; " +
+        "refusing to run the interview CLI in another directory.",
+    );
   }
+  let session;
+  try {
+    session = await raceWithSignal(ctx.session.get({ sessionID: context.sessionID }), context.signal);
+  } catch (error) {
+    if (context.signal?.aborted) throw error;
+    throw new Error(
+      "Cannot determine the project directory for this interview session; " +
+        `refusing to run the interview CLI in another directory (${error.message}).`,
+    );
+  }
+  const info = isRecord(session?.data) ? session.data : session;
+  const directory =
+    typeof info?.location?.directory === "string" && info.location.directory.trim() !== ""
+      ? info.location.directory
+      : undefined;
   if (directory === undefined) {
     throw new Error(
       "Cannot determine the project directory for this interview session; " +
         "refusing to run the interview CLI in another directory.",
     );
+  }
+  for (const candidate of directoryCandidates(context)) {
+    if (candidate !== directory) {
+      throw new Error(
+        `Interview context directory ${candidate} disagrees with session directory ${directory}; ` +
+          "refusing to run the interview CLI in another directory.",
+      );
+    }
   }
   let service = servicesByDirectory.get(directory);
   if (service === undefined) {
