@@ -31,6 +31,7 @@ in
                 ''set(attributes["langfuse.observation.metadata.raw_tool"], name) where attributes["langfuse.observation.metadata.raw_tool"] == nil''
                 ''set(name, ConvertCase(name, "lower"))''
                 ''replace_pattern(name, "^tool:\\s*", "")''
+                ''replace_pattern(name, "^execute_tool\\s+", "")''
               ]
               ++ pkgs.lib.mapAttrsToList (
                 canonical: aliases:
