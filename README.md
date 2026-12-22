@@ -24,8 +24,7 @@ loop toward completion or a blocker.
 Operators: load `persona-interview` from `.agents/skills/` and run it from a public
 prompts repository, which receives everything the interview produces (see
 [Workspaces](docs/src/persona/workspaces.md)). It delegates bounded work to subagents and
-gates each stage with the CLI doctor; the legacy `ca-workflow` driver
-remains available. See [Getting Started](docs/src/persona/getting-started.md).
+gates each stage with the CLI doctor. See [Getting Started](docs/src/persona/getting-started.md).
 
 The stdlib-only CLI makes no model calls. It manages evidence and situation
 ledgers, prepares and synthesizes ensemble compile runs, renders the alignment
@@ -37,7 +36,7 @@ spec, reviews shipped skills, and gates process stages. Run
 | Looking for | Place |
 | --- | --- |
 | The skill that runs the persona interview | `.agents/skills/persona-interview/` |
-| Instructions a persona worker receives | `persona/worker-prompts/` |
+| Persona worker cards | issued by the model through `persona_worker`; stored under `$CA_HOME/cards/` |
 | Compiled persona, persona skills, specialist bot profiles, and agent context intents (universal and personal) | the public-by-choice prompts repository |
 | Methods and skills for creating and improving a playbook | `playbook/` guidance; `playbook-*` skills in `.agents/skills/` |
 | The playbook product (templates, rules, checks, skills for working in a project) | the [dev-templates](https://github.com/Cody-W-Tucker/dev-templates) repository, consumed here as the `playbook` input |
@@ -56,7 +55,7 @@ spec, reviews shipped skills, and gates process stages. Run
 
 The root flake exposes Cognitive-Assistant's own outputs plus the narrow
 integration packages from `dev-templates`. See
-[Nix Packaging](docs/src/nix-packaging.md) for `ca`, `ca-workflow`,
+[Nix Packaging](docs/src/nix-packaging.md) for `ca`,
 `interview`, `interview-opencode`, `ca-research`, the Langfuse packages,
 `turn-check`, `langfuse`, `project`, `lib.interviewOpenCode`, and
 `lib.mkArtifacts` and `lib.mkContext` used by prompts repositories.

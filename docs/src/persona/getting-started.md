@@ -10,7 +10,7 @@ or a blocker.
 ## Operator setup
 
 Enter the development shell with `nix develop`. Load `persona-interview` from
-`.agents/skills/`. Run the workflow from a public prompts repository, which
+`.agents/skills/`. Run the persona interview from a public prompts repository, which
 receives the finished SOUL and skills; see [Workspaces](workspaces.md). Keep `$CA_HOME` writable; the default
 ledger location is under `$XDG_DATA_HOME/cognitive-assistant`.
 
@@ -35,28 +35,11 @@ finish requires a current compile and passing independent validation in both
 profiles; a build-scope person override can finish instead (see
 [Workspaces](workspaces.md#publishing)).
 
-For direct legacy driver inspection, start with:
-
-```sh
-nix run .#ca-workflow -- plan
-```
-
-The legacy driver remains available and unchanged, with its own message
-budget: up to seven question/reply exchanges, holding the fifteenth message
-for a handoff or blocker. It batches held-out questions when needed. If
-evidence or validation needs more work than fits, `blocked` preserves the
-work already done. A person can elect a fresh budget with
-`ca-workflow restart`. Resume the legacy path with `plan`.
-
-For manual inspection and maintenance, `python -m core card` and `doctor` are
-available from the root development shell (or from `persona/`). To run without
-the flake package, install the
-locked driver dependency with `npm ci --prefix persona/driver --ignore-scripts` on
-Node 24+, then use `node persona/driver/cli.mjs plan` with Python on `PATH`.
-Harness adapters that can keep a process open can use `ca-workflow serve`.
-Send one JSON request per line, such as `{"kind":"plan"}`; each response is
-`{"ok":true,"event":...}` or `{"ok":false,"error":"..."}`. The process reuses
-the same Python worker. Dispatch remains a harness capability.
+For manual inspection and maintenance, `python -m core doctor` is available
+from the root development shell (or from `persona/`). The OpenCode plugin
+bundle is packaged as `interview-opencode`; it resolves the `interview` CLI
+from its installed binary, or from `CA_INTERVIEW_BIN` when set. Dispatch
+remains a harness capability.
 
 ## Commands
 
@@ -83,28 +66,16 @@ Drive the observable workflows with disposable state:
   case, not the caller. Automated test suites and fixtures were deliberately
   removed; drive the workflows instead of re-adding them.
 - Fresh checkout: `interview schema` lists the loop and selected consumer
-  operations; `ca-workflow plan` emits the current legacy event;
-  `python -m core doctor --stage interview` reports that gate alone.
+  operations; `python -m core doctor --stage interview` reports that gate
+  alone.
 - Evidence and situation ledgers: use `evidence template/add/list/check` and
   `situation template/add/list/show/handoff`; malformed or unverified local
   quotes are handled as specified in the [CLI reference](cli-reference.md).
-- Legacy discovery loop: drive `plan` through seed tasks and a `compose` event. Propose
-  one question covering roots in both profiles; dispatch the predictor tasks,
-  ask only on `ask`, and send the verbatim answer via `reply`. Verify the
-  shared evidence and comparison work is dispatched, a predictor cannot check
-  its own prediction, and a grade 2 compass plus a match settles a situation.
-  A viability verdict goes stale when its inputs change.
-- Legacy lean main context: `card ID` prints the worker prompt and claims it; resume
-  with `plan` without dispatching a second copy of running work. Retry a known
-  stopped worker through `retry`. Two misses on the same hypothetical send it
-  to a compiler; three consecutive misses across rewrites defer the root.
-  After five checked turns with a settled example, expect independent readiness
-  review rather than another question. Two blocked reviews pause for input.
 - Compile ensemble: with a current `viable` verdict, `compile prepare --profile P` writes a draft prompt;
   provide at least three finished candidates and run `compile synthesize`. A candidate
-  without the completion marker gets the finish card and is left out of
-  synthesis; touching an older run directory does not change the run that
-  the workflow and `doctor` resume, and `doctor --stage compile` shows its progress.
+  without the completion marker is left out of synthesis and can be completed
+  or rewritten before synthesis; touching an older run directory does not change the run that
+  `doctor` and `compile synthesize` resume, and `doctor --stage compile` shows its progress.
 - Blind test: replay both profiles before asking for held-out cases. Drive
   two settled roots citing a single answer through `blind start` and check
   for one case with the original question. Confirm neither predictor sees
@@ -118,9 +89,9 @@ Drive the observable workflows with disposable state:
   a problem pauses for human review. Check that `blind start` snapshots the
   tested artifacts, that the repair `compile prepare` copies them to
   `baseline/` and adds the tested profile to the draft and synthesis prompts,
-  that posture, SOUL and skill cards revise the baseline copies, and that a
+  that posture, SOUL and skill workers revise the baseline copies, and that a
   replay case matched in the previous judged run shows as regressed in
-  `blind show` and the diagnosis card. Check replay regression and fresh
+  `blind show` and the diagnosis record. Check replay regression and fresh
   held-out transfer with the bank disabled for adjusted profiles. Try a tie
   and verify the extra case, then the retry limit.
   `doctor --stage validate` passes only when every case matched and the

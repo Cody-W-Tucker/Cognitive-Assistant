@@ -1,10 +1,7 @@
 {
-  "name": "cognitive-assistant-workflow",
+  "name": "interview-opencode",
   "version": "1.0.0",
   "private": true,
-  "bin": {
-    "ca-workflow": "cli.mjs"
-  },
   "engines": {
     "node": ">=24"
   },

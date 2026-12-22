@@ -10,7 +10,7 @@ interface as `ca`. Runtime ledgers, notes, and compile runs live under `$CA_HOME
 Stages are process gates. Overall mode reports every gate, current stage, corrupt evidence/situation
 ledger line counts, and the compile stamp.
 `--stage S` reports only that gate and exits 0 only when it passes. Resume
-through `persona-interview` (shared loop; legacy: `ca-workflow plan`).
+through the `persona-interview` skill, which runs the shared interview loop.
 Thresholds are constants in `persona/core/doctor.py`.
 
 `doctor --stamp --write` replaces existing stamps in all three alignment
@@ -47,33 +47,6 @@ Interview commands:
 
 One interview feeds every profile. An interview entry is filed once any
 evidence cites it or it is skipped, whichever profile the evidence serves.
-
-<a id="next-step"></a>
-## Workflow driver (legacy)
-
-`ca-workflow` remains available and unchanged. The primary persona path now
-runs situations through the shared interview loop (see
-[Getting Started](getting-started.md) and [Skills](skills.md#worker-cards));
-this section describes the legacy driver. On that path the main agent
-uses `ca-workflow plan`, not the Python worker CLI, to drive the workflow.
-`plan` emits one JSON event: dispatch tasks,
-wait for claimed work, compose a question, ask an offer, continue, complete, or
-block. Dispatch each task in a separate subagent with its card ID.
-`python -m core card ID` prints its author, commands, and prompt and claims it;
-workers return one line and write records through the Python CLI.
-
-For `compose`, send `{"title":"...","question":"...","roots":["..."]}`
-to `ca-workflow propose`. The driver handles predictor tasks; ask only when it
-emits `ask`. Send `{"offer":"...","answers":{"<id>":"verbatim answer"},"reading":"..."}`
-to `ca-workflow reply`, omitting the reading for held-out answers. Continue
-with the returned events. For a worker known to have stopped without completing,
-send `{"id":"<card>"}` to `ca-workflow retry`. See
-[Getting Started](getting-started.md) and the `persona-interview` skill.
-
-Discovery serves evidence, comparisons, compass compilation and seeding before
-readiness and compilation. Viability, compile, blind testing and skills remain
-per profile. The driver handles readiness reviews and pauses; a current
-`viable` verdict is required for compilation.
 
 ## Evidence
 
@@ -161,13 +134,14 @@ verifiers rests on each card carrying its own stable ID.
   closes the prediction without counting. Pass `--source` for the answered entry;
   omit it when the person never answered this hypothetical. Record `void`
   with `--source` when the answered entry does not speak to that situation.
-  The comparison card only offers such later entries, and never an entry
+  The comparison offers only such later entries, and never an entry
   already used by a check for the same situation.
 - `prediction list [--profile P] [--json]`
 
 Predictions and checks are append-only at `$CA_HOME/ledger/predictions.jsonl`.
 A prediction is matched when it was directionally true; learnings appear on
-the compose context and the predictor and compass-compile cards.
+the ledgers and in the context available to predictors and compass-compile
+workers.
 
 ## Viability
 
@@ -187,8 +161,8 @@ prediction awaits comparison.
 New `not_yet` records require one question ending in `?` in `gaps`. Give
 the decision it affects in `reason`. Old `not_yet` records trigger a fresh
 review. Two consecutive blocked readiness reviews pause for human input.
-After resolving the blocker resume through `persona-interview` (shared loop;
-legacy: `ca-workflow plan`) to reassess.
+After resolving the blocker continue through the `persona-interview` skill
+(shared interview loop) to reassess.
 
 ## Compile and alignment
 
@@ -201,17 +175,17 @@ Prepare requires a current `viable` verdict and writes `draft-prompt.md` in a
 new `$CA_HOME/compile/P/<run-id>/`, grouping each settled situation under the
 questionnaire categories it names and listing other evidence separately. The compile gate accepts only a run
 prepared after that verdict.
-Prepare also records the run ID in `$CA_HOME/compile/P/active`; the workflow,
-`doctor`, and `compile synthesize` without `--run` all use that run, falling
-back to the run with the newest `draft-prompt.md` when the pointer is absent.
+Prepare also records the run ID in `$CA_HOME/compile/P/active`; `doctor` and
+`compile synthesize` without `--run` both use that run, falling back to the
+run with the newest `draft-prompt.md` when the pointer is absent.
 Add at least three finished `candidate-<label>.md` files there before
 synthesis. A drafter ends its candidate with `<!-- ca-candidate-complete -->`
 once the whole profile is written; a candidate without that last line counts
-as interrupted, is left out of synthesis, and gets a `finish interrupted
-candidate` card that completes or rewrites it. A recompile that repairs a judged blind run instead revises that run's tested artifacts from `baseline/`; see [Persistent adjustments](../decisions/persistent-adjustments.md). `doctor --stage compile` names
+as interrupted, is left out of synthesis, and can be completed or rewritten
+before synthesis. A recompile that repairs a judged blind run instead revises that run's tested artifacts from `baseline/`; see [Persistent adjustments](../decisions/persistent-adjustments.md). `doctor --stage compile` names
 the active run, its finished and interrupted candidates, and the step it
-stopped at, so a run cut off by a usage limit resumes through
-`persona-interview` (shared loop; legacy: `ca-workflow plan`). A `--run` ID
+stopped at, so a run cut off by a usage limit resumes through the
+`persona-interview` skill (shared interview loop). A `--run` ID
 must name one run directory directly; an ID with path separators or `..` is
 rejected.
 Alignment skeleton creates editable cue JSON; build validates all ten cues and

@@ -33,7 +33,6 @@ def ca_home() -> Path:
 LIBRARY_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = Path(os.environ.get("CA_REPO") or Path.cwd()).expanduser().resolve()
 PROFILES_DIR = LIBRARY_ROOT / "profiles"
-WORKER_PROMPTS_DIR = LIBRARY_ROOT / "worker-prompts"
 ALIGNMENT_PROMPTS_DIR = PROFILES_DIR / "alignment" / "prompts"
 BUILD_ROOT = ca_home()
 SKILLS_DIR = BUILD_ROOT / "workspaces" / "skills"

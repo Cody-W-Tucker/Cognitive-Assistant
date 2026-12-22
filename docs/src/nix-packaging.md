@@ -48,9 +48,6 @@ The root flake exposes Cognitive-Assistant's own outputs:
   stored traces gain the same name and metadata.
 
 - `packages.ca` and `packages.default`: the `ca` CLI.
-- `packages.ca-workflow`: the PsychoScript workflow driver, with Node and a
-  Python worker packaged together. Run from the prompts repository, or use
-  `CA_REPO` to pick the one receiving artifacts.
 - `packages.interview`: the reusable interview CLI (`schema` and `call NAME`
   over JSON stdin/stdout). It runs the shared loop and the bundled consumers
   a project selects through `.interviews/consumers.json` or

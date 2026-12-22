@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
 import hashlib
 import json
 import re
@@ -127,20 +126,6 @@ def issue(
     return row
 
 
-def claim(identifier: str) -> str:
-    """Mark a card claimed; a stale claim is renewed, since its earlier subagent stopped."""
-    with paths.ledger_lock(cards_dir() / "cards"):
-        row = load(identifier)
-        if row is None:
-            raise ValueError(f"unknown card: {identifier}")
-        if row.get("origin"):
-            raise ValueError("use the issuing consumer to claim this card")
-        if not row.get("claimed_at") or stale_claim(row["claimed_at"]):
-            row["claimed_at"] = paths.utc_now()
-            paths.atomic_write(_path(identifier), json.dumps(row, indent=2) + "\n")
-    return _body(row)
-
-
 def claim_exclusive(identifier: str, *, origin: str | None = None) -> tuple[dict[str, Any], str, bool]:
     """Claim one card for a single worker, recovering a stale or unreadable claim."""
     if not re.fullmatch(r"[0-9a-f]{12}", identifier):
@@ -161,25 +146,6 @@ def claim_exclusive(identifier: str, *, origin: str | None = None) -> tuple[dict
     return row, _body(row), recovered
 
 
-def reserve(identifiers: list[str]) -> list[str]:
-    reserved = []
-    with paths.ledger_lock(cards_dir() / "cards"):
-        for identifier in identifiers:
-            if not re.fullmatch(r"[0-9a-f]{12}", identifier):
-                raise ValueError(f"invalid card ID: {identifier}")
-            row = load(identifier)
-            if row is None:
-                raise ValueError(f"unknown card: {identifier}")
-            if row.get("origin"):
-                raise ValueError("use the issuing consumer to claim this card")
-            if row.get("claimed_at") and not stale_claim(row["claimed_at"]):
-                continue
-            row["claimed_at"] = paths.utc_now()
-            paths.atomic_write(_path(identifier), json.dumps(row, indent=2) + "\n")
-            reserved.append(identifier)
-    return reserved
-
-
 def release(identifier: str, *, token: str | None = None, origin: str | None = None) -> None:
     if not re.fullmatch(r"[0-9a-f]{12}", identifier):
         raise ValueError("invalid card ID")
@@ -198,13 +164,3 @@ def release(identifier: str, *, token: str | None = None, origin: str | None = N
         row["claimed_at"] = None
         row.pop("claim_token", None)
         paths.atomic_write(_path(identifier), json.dumps(row, indent=2) + "\n")
-
-
-def add_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
-    parser = subparsers.add_parser("card", help="Print a subagent card by ID and mark it claimed.")
-    parser.add_argument("id")
-    parser.set_defaults(func=handle_card)
-
-
-def handle_card(args: argparse.Namespace) -> None:
-    print(claim(args.id))

@@ -2,6 +2,8 @@
 
 Decided 2026-12-21. Extends the [shared interview](shared-interview.md) and the [interview and situation discovery loop](interview-situation-loop.md).
 
+> Superseded in part: the legacy `ca-workflow` driver and its card command have been removed. Persona workers run only through the shared interview loop and `persona_worker`. See the [CLI reference](../persona/cli-reference.md).
+
 ## Decision
 
 The interview loop is a reusable capability that any subject can use. The model directs the conversation; the CLI only enforces the guarantees. Predictions come before answers, predictors never see answers, judges differ from predictors, the verdict is computed rather than set, and an override keeps the original verdict. Provenance separates the person's judgments from the agent's.

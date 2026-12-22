@@ -54,7 +54,7 @@ def blocker(profile: str) -> str:
         return ""
     review = latest(profile)
     if not review or not review.get("checks"):
-        return (review or {}).get("problem") or "Review adjustment coverage with `ca-workflow plan` before replay."
+        return (review or {}).get("problem") or "Review adjustment coverage with the persona-interview skill before replay."
     return ""
 
 

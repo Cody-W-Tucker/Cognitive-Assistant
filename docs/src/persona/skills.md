@@ -55,24 +55,3 @@ to a fresh subagent. An unreleased claim recovers as stale after 30 minutes;
 release a stopped card with its token. Reissuing the same work with
 different instructions is refused — release it or use a new scope. A worker
 needs no skill; a rule a worker must follow belongs in its card prompt.
-
-Legacy workflow cards keep working: the `ca-workflow` driver dispatches each
-task to a fresh subagent with a card ID, and the subagent runs
-`python -m core card ID`, which prints its complete instructions. Card
-prompts for that path live in `persona/worker-prompts/`, with their purposes
-listed in its [README](../../../persona/worker-prompts/README.md). The workflow
-fills their placeholders from profile, note and ledger state and writes the
-result to `$CA_HOME/cards/`. Each legacy card has a role, set in
-`persona/core/work_cards.py`:
-
-| Role | Work |
-| --- | --- |
-| `evidence` | Split an answer into evidence and place it in situations |
-| `predict` | Predict an answer before seeing it |
-| `compass` | Seed situations, compare predictions, compile a compass, judge readiness |
-| `compile` | Draft and synthesize profiles and alignment artifacts; receives active adjustments |
-| `blind` | Write, predict, judge and diagnose blind cases; write and review adjustments |
-| `skill` | Repair or enhance one shipped skill |
-
-`evidence`, `predict`, `compass` and `blind` cards carry an `Author:` ID, which
-the CLI uses to reject a verifier that produced what it verifies.

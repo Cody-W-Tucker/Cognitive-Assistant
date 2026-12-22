@@ -12,9 +12,8 @@ before editing a page. `playbook/AGENTS.md` covers changes under `playbook/`.
   with `nix run .#<tool>` and playbook tools with
   `nix run --inputs-from . playbook#<tool>`.
 - In the shell, record evidence with `python -m core evidence add`, link it from
-  situations with `python -m core situation add`, and print a worker prompt with
-  `python -m core card <id>`.
-- Run the persona workflow from the prompts repository, or set `CA_REPO` to it.
+  situations with `python -m core situation add`.
+- Run the persona interview from the prompts repository, or set `CA_REPO` to it.
 
 ## Invariants
 

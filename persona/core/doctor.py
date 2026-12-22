@@ -276,9 +276,9 @@ def handle_doctor(args: argparse.Namespace) -> int:
         gate_passed = args.stage is not None and all(row["healthy"] for row in selected)
         next_stage = current if args.stage is None or gate_passed else args.stage
         if gate_passed:
-            print(f"Gate passed: {args.stage}. Run `ca-workflow plan` to continue.")
+            print(f"Gate passed: {args.stage}. Run the persona-interview skill (shared interview loop) to continue.")
         else:
-            print("Next: " + ("Run `ca-workflow plan`." if next_stage in STAGES else "Workflow complete."))
+            print("Next: " + ("Run the persona-interview skill (shared interview loop)." if next_stage in STAGES else "Workflow complete."))
     return 0 if all(row["healthy"] for row in selected) else 1
 
 

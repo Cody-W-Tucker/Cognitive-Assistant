@@ -22,7 +22,6 @@ PERSONA_SOUL = "hermes/SOUL.md"
 HERMES_SUFFIX = "hermes/soul-suffix.md"
 PROMPT_ROOTS = {
     "persona/profiles": "persona/prompts",
-    "persona/worker-prompts": "persona/prompts/workflow",
     "hermes/prefix": "hermes/prefix",
     "hermes/suffix": "hermes/suffix",
 }
