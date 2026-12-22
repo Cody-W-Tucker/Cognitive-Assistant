@@ -80,6 +80,14 @@
               "--prefix PATH : ${pkgs.python314}/bin"
             ];
           };
+          interview = pkgs.writeShellApplication {
+            name = "interview";
+            runtimeInputs = [
+              pkgs.python314
+            ]
+            ++ pkgs.lib.optional (playbookPackages pkgs != { }) (playbookPackages pkgs).langfuse;
+            text = ''exec python -P ${self}/interview/cli.py "$@"'';
+          };
           default = self.packages.${pkgs.stdenv.hostPlatform.system}.ca;
           langfuse-opencode = pkgs.buildNpmPackage {
             pname = "langfuse-opencode";
@@ -249,6 +257,7 @@
             packages = [
               pkgs.python314
               self.packages.${pkgs.stdenv.hostPlatform.system}.ca-research
+              self.packages.${pkgs.stdenv.hostPlatform.system}.interview
             ]
             ++ nixpkgs.lib.optionals (tools != { }) [
               tools.langfuse

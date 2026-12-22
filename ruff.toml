@@ -31,6 +31,7 @@ max-complexity = 15
 [lint.per-file-ignores]
 "langfuse/mode_radar.py" = ["BLE001"] # Per-turn and per-trace failures are counted and skipped, then reported via the exit status.
 "persona/core/cli.py" = ["BLE001"] # Dispatch translates stage failures, including optional provider errors, to an exit status.
+"interview/extensions.py" = ["BLE001"] # Any extension load failure is reported as a tool failure.
 
 [lint.pylint]
 max-args = 7

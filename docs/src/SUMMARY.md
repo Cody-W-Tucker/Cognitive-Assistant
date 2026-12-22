@@ -32,6 +32,7 @@
 - [Parallel interview turns](decisions/parallel-interview.md)
 - [Persistent adjustments](decisions/persistent-adjustments.md)
 - [Python runtime decisions](decisions/python-runtime.md)
+- [Reusable interview capability](decisions/interview-capability.md)
 - [Semantic compass compilation](decisions/semantic-compass-grading.md)
 - [Shared interview](decisions/shared-interview.md)
 - [Stateless library](decisions/stateless-library.md)
