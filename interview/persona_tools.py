@@ -172,6 +172,17 @@ def _quoted_answer(answer: str) -> str:
     )
 
 
+def _case_direction(case: dict[str, Any], direction: str, evidence: list[str]) -> dict[str, Any]:
+    entry = (case.get("compass") or {}).get(direction) or {}
+    if entry.get("status") in ("found", "none found") and str(entry.get("findings") or "").strip():
+        findings = entry["findings"].strip()
+        sources = [item for item in entry.get("sources") or [] if isinstance(item, str) and item.strip()]
+        if sources:
+            findings += " Sources: " + "; ".join(sources) + "."
+        return {"findings": findings, "evidence": evidence if entry["status"] == "found" else [], "status": entry["status"]}
+    return {"findings": "", "evidence": [], "status": "needs research"}
+
+
 def _record_lesson(args: dict[str, Any]) -> dict[str, Any]:
     from interview import tools as core_tools
 
@@ -370,7 +381,7 @@ def _record_lesson(args: dict[str, Any]) -> dict[str, Any]:
             account_findings = " ".join(
                 row["text"].strip() for row in account_entries
             )
-            north = (
+            north = _case_direction(case, "north", account_ids) if (case.get("compass") or {}).get("north") else (
                 {
                     "findings": account_findings,
                     "evidence": account_ids,
@@ -394,16 +405,8 @@ def _record_lesson(args: dict[str, Any]) -> dict[str, Any]:
                 "translation": lesson_text,
                 "compass": {
                     "north": north,
-                    "west": {
-                        "findings": "No recurrence across separate cases recorded yet.",
-                        "evidence": [],
-                        "status": "none found",
-                    },
-                    "east": {
-                        "findings": "No counterexample or limit recorded yet.",
-                        "evidence": [],
-                        "status": "none found",
-                    },
+                    "west": _case_direction(case, "west", []),
+                    "east": _case_direction(case, "east", hypothetical_ids),
                     "south": {
                         "findings": lesson_text,
                         "evidence": hypothetical_ids or account_ids,

@@ -189,7 +189,26 @@
         let
           tools = playbookPackages pkgs;
         in
-        nixpkgs.lib.optionalAttrs (tools != { }) {
+        {
+          otel =
+            let
+              otelConfig = (import ./harness/otel.nix { endpoint = "https://langfuse.example.com"; }) {
+                inherit pkgs;
+              };
+              configFile = pkgs.writeText "otel-collector.json" (
+                builtins.toJSON otelConfig.services.opentelemetry-collector.settings
+              );
+            in
+            pkgs.runCommandLocal "otel-config-check"
+              {
+                nativeBuildInputs = [ pkgs.opentelemetry-collector-contrib ];
+              }
+              ''
+                LANGFUSE_OTEL_AUTH=dGVzdDp0ZXN0 otelcol-contrib validate --config=${configFile}
+                touch "$out"
+              '';
+        }
+        // nixpkgs.lib.optionalAttrs (tools != { }) {
           docs = pkgs.runCommandLocal "docs-check" { nativeBuildInputs = [ tools.playbook-docs ]; } ''
             cd ${self}
             playbook-docs check

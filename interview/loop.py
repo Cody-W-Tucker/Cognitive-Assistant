@@ -19,6 +19,8 @@ from interview.validation import tool_definition
 
 _STRING = {"type": "string", "minLength": 1}
 _FORBIDDEN_ACTORS = {"interviewer", "main agent"}
+DIRECTIONS = ("north", "west", "east", "south")
+_COMPASS_STATUSES = ("found", "none found")
 
 
 def _int_arg(args: dict[str, Any], key: str, default: int, low: int, high: int) -> int:
@@ -87,8 +89,15 @@ def _verdict(state: dict[str, Any], case: dict[str, Any]) -> dict[str, Any]:
             streak += 1
         else:
             streak = 0
+    compass = case.get("compass") or {}
+    status = {d: (compass.get(d) or {}).get("status", "open") for d in DIRECTIONS}
+    predicted = revision > 0 and streak >= needed
+    east = status["east"] == "found" or predicted
     return {
-        "holds": revision > 0 and streak >= needed,
+        "holds": revision > 0 and status["south"] == "found" and east,
+        "compass": status,
+        "grade": sum(value == "found" for value in status.values()),
+        "predicted": predicted,
         "streak": streak,
         "needed": needed,
         "misses": misses,
@@ -192,6 +201,26 @@ TOOLS = {
             "text": {**_STRING, "description": "The person's words verbatim."},
         },
         ["case_id", "text"],
+    ),
+    "compass_set": tool_definition(
+        "Record what the evidence shows in one compass direction of the case: north is the origin context and "
+        "goals; west is the same pattern in separate cases; east is a real counterexample or limit; south is how "
+        "the person acts or says they would. A case holds when south is found and east is either found or "
+        "covered by a matched blind prediction. "
+        'Example: {"case_id": "case_0123456789ab", "direction": "west", "status": "found", '
+        '"findings": "Same correction in two other sessions.", "sources": ["session ses_abc"]}',
+        {
+            "case_id": {**_STRING, "description": "Case id."},
+            "direction": {"type": "string", "enum": list(DIRECTIONS)},
+            "status": {"type": "string", "enum": list(_COMPASS_STATUSES)},
+            "findings": {**_STRING, "description": "What the evidence shows, in one or two sentences."},
+            "sources": {
+                "type": "array",
+                "items": _STRING,
+                "description": "Where it came from: session ids, observation ids, quotes or file paths.",
+            },
+        },
+        ["case_id", "direction", "status", "findings"],
     ),
     "lesson_draft": tool_definition(
         "Record a new lesson revision for the case; revision numbers increment and reset the holding streak. "
@@ -329,6 +358,29 @@ def handle_case_account(state: dict[str, Any], args: dict[str, Any]) -> dict[str
     case["account"].append(entry)
     _touch(case, now)
     return {"case_id": case["id"], "entry": snapshot(entry), "account": snapshot(case["account"])}
+
+
+def handle_compass_set(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
+    case = _open_case(state, args["case_id"])
+    direction = args["direction"]
+    if direction not in DIRECTIONS:
+        raise ToolError("direction must be north, west, east or south")
+    status = args["status"]
+    if status not in _COMPASS_STATUSES:
+        raise ToolError("status must be found or none found")
+    sources = args.get("sources", [])
+    if not isinstance(sources, list) or any(not isinstance(item, str) or not item.strip() for item in sources):
+        raise ToolError("sources must be an array of non-empty strings")
+    now = utc_now()
+    entry = {
+        "status": status,
+        "findings": require_nonempty(args["findings"], "findings"),
+        "sources": sources,
+        "updated_at": now,
+    }
+    case.setdefault("compass", {})[direction] = entry
+    _touch(case, now)
+    return {"case_id": case["id"], "direction": direction, "entry": snapshot(entry), "verdict": _verdict(state, case)}
 
 
 def handle_lesson_draft(state: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
@@ -507,6 +559,7 @@ HANDLERS = {
     "case_list": handle_case_list,
     "case_get": handle_case_get,
     "case_account": handle_case_account,
+    "compass_set": handle_compass_set,
     "lesson_draft": handle_lesson_draft,
     "hypothetical_add": handle_hypothetical_add,
     "predictor_card": handle_predictor_card,

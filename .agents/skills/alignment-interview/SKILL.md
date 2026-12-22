@@ -36,7 +36,8 @@ tool output, queue details and worker reasoning out of the conversation.
    `max_followups` up to 50.
 2. Follow each case beyond its session. Search the person's past sessions
    and notes through whatever the harness provides for later reversals,
-   repeats of the same correction, and related decisions. A pattern across
+   repeats of the same correction, and related decisions. Repeats are the
+   compass's West and reversals or exceptions its East; a pattern across
    sessions is stronger than a single exchange.
 3. Get an independent reading of any pushback from a fresh worker using
    `alignment_read_context` with `blind: true`. Give it only the request,

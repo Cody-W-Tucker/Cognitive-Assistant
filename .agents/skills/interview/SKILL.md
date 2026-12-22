@@ -34,29 +34,34 @@ before opening a new one.
    safeguard and name the trade-off in one sentence" is a lesson; "keep lint in
    the flake check" is a fact about one repository. Save facts like that to the
    harness's memory instead.
-4. **Find the limit.** Every lesson overcorrects somewhere. "Challenge me when
-   I'm wrong" becomes nagging; "just do it" becomes skipping a real risk. Add
-   one hypothetical with `hypothetical_add` that sits on that opposite edge,
-   preferably from a different domain than the case. Do not test variations
-   of the case's own topic, and do not invent constraints that force a
-   workaround.
+4. **Fill the compass** with `compass_set`, from evidence you already have
+   before asking anything:
+   - **North:** the original context and goal, from your reconstruction.
+   - **South:** how the person acts or says they would, from their account.
+   - **West:** the same pattern in separate cases. Search their other
+     sessions and notes. Record `none found` honestly when there is none.
+   - **East:** where the lesson stops. Every lesson overcorrects somewhere:
+     "challenge me when I'm wrong" becomes nagging. If their history already
+     shows a real limit, record it as found and skip the hypothetical.
+     Otherwise add one hypothetical on that opposite edge with
+     `hypothetical_add`, preferably from a different domain. Never vary the
+     case's own topic or invent constraints that force a workaround.
 5. **Predict blind.** Give a fresh worker only the `predictor_card` and have it
    record `prediction_add`. Never predict yourself.
 6. **Ask.** Show the person the hypothetical, not the prediction. Save their
    words with `hypothetical_answer`.
 7. **Compare.** A different fresh worker records `comparison_add`. A match
-   means the lesson, including its limit, predicts the person: it holds. Stop
-   there. On a miss, rewrite the lesson's limit from their answer and try one
-   more edge at most.
+   covers East. The case holds once South is found and East is covered;
+   `case_get` shows the compass and verdict. Stop there. On a miss, rewrite
+   the lesson's limit from their answer and try one more edge at most.
 8. **Close.** Write the lesson to its destination and close with
    `case_close`. If the person says the case isn't worth more time, close it
    at once: `held` with their words as the override reason if their account
    already settled the lesson, otherwise `abandoned`.
 
-When the person's account already shows where the limit is, skip the
-hypothetical: record the lesson and close it as `held` with their words as
-the reason. When a prediction already worked in the original situation, that
-is the evidence; don't re-prove it.
+When the person's account or history already shows where the limit is,
+record it as East and skip the hypothetical. When a prediction already
+worked in the original situation, that is the evidence; don't re-prove it.
 
 Ask one thing at a time. If the person challenges a hypothetical's premise,
 answer the challenge; that reply is not their answer. A reworded situation is
