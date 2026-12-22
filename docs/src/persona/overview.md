@@ -6,8 +6,8 @@ them replayable across models. See [STRATEGY.md](../../../STRATEGY.md) for the r
 ## Flow
 
 ```text
-.agents/skills/persona-interview -> PsychoScript driver + Python worker -> worker subagents -> CLI stage gates
-  interview -> evidence -> situations -> ensemble compile -> blind-test validate
+.agents/skills/persona-interview -> shared interview loop (interview skill + plugin/CLI) -> persona consumer tools
+  held lesson -> evidence -> situations -> ensemble compile -> blind-test validate
   skills / SOUL -----------------------------------> delivered artifacts
 
 evidence ledger -> situation compass clusters -> handoff
@@ -16,12 +16,16 @@ evidence ledger -> situation compass clusters -> handoff
 The CLI makes no model calls. It manages evidence and situation ledgers,
 prepares and synthesizes ensemble runs, renders the alignment spec, reviews
 shipped skills, and gates stages through `doctor`. Situations below grade
-2 stay out of handoff. The skill runs the driver within its message budget;
-see [Getting Started](getting-started.md) for the budget and resume.
+2 stay out of handoff. The skill runs each situation through the shared
+interview loop; see
+[Getting Started](getting-started.md) for the loop, workers, and resume. The
+legacy `ca-workflow` driver remains available unchanged.
 
 ## Layout
 
-- `.agents/skills/persona-interview/`: the skill that runs the loop.
+- `.agents/skills/interview/`: the shared interview loop skill.
+- `.agents/skills/persona-interview/`: the persona consumer of that loop.
+- `interview/`: the loop and consumer tools behind the `interview` CLI.
 - `persona/worker-prompts/`: the prompts worker cards are filled from.
 - `persona/profiles/<name>/`: committed prompts, questionnaires, and process material.
 - `persona/core/`: deterministic CLI operations, profile registry, paths, ledgers and doctor.

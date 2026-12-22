@@ -9,9 +9,9 @@ interface as `ca`. Runtime ledgers, notes, and compile runs live under `$CA_HOME
 
 Stages are process gates. Overall mode reports every gate, current stage, corrupt evidence/situation
 ledger line counts, and the compile stamp.
-`--stage S` reports only that gate and exits 0 only when it passes. Use
-`ca-workflow plan` through `persona-interview` to resume. Thresholds are constants in
-`persona/core/doctor.py`.
+`--stage S` reports only that gate and exits 0 only when it passes. Resume
+through `persona-interview` (shared loop; legacy: `ca-workflow plan`).
+Thresholds are constants in `persona/core/doctor.py`.
 
 `doctor --stamp --write` replaces existing stamps in all three alignment
 artifacts and writes one current stamp as the last line (missing files are
@@ -49,10 +49,14 @@ One interview feeds every profile. An interview entry is filed once any
 evidence cites it or it is skipped, whichever profile the evidence serves.
 
 <a id="next-step"></a>
-## Workflow driver
+## Workflow driver (legacy)
 
-The main agent uses `persona-interview` and `ca-workflow plan`, not the Python
-worker CLI, to drive the workflow. `plan` emits one JSON event: dispatch tasks,
+`ca-workflow` remains available and unchanged. The primary persona path now
+runs situations through the shared interview loop (see
+[Getting Started](getting-started.md) and [Skills](skills.md#worker-cards));
+this section describes the legacy driver. On that path the main agent
+uses `ca-workflow plan`, not the Python worker CLI, to drive the workflow.
+`plan` emits one JSON event: dispatch tasks,
 wait for claimed work, compose a question, ask an offer, continue, complete, or
 block. Dispatch each task in a separate subagent with its card ID.
 `python -m core card ID` prints its author, commands, and prompt and claims it;
@@ -129,6 +133,7 @@ At add time the CLI enforces:
   `author` appears nowhere in that record's supersedes chain, filed none of the
   evidence it cites, and made no prediction for the situation.
 - A record cannot supersede another profile's situation.
+- A record may cite only evidence for its own profile, or evidence with no profile.
 - A compiled record sets every direction `found` or `none found`.
 - A set-aside record has grade 0 and a non-pending `grade_reason`.
 - A compiled record cannot keep a hypothetical whose latest two non-void
@@ -182,7 +187,8 @@ prediction awaits comparison.
 New `not_yet` records require one question ending in `?` in `gaps`. Give
 the decision it affects in `reason`. Old `not_yet` records trigger a fresh
 review. Two consecutive blocked readiness reviews pause for human input.
-After resolving the blocker resume with `ca-workflow plan` to reassess.
+After resolving the blocker resume through `persona-interview` (shared loop;
+legacy: `ca-workflow plan`) to reassess.
 
 ## Compile and alignment
 
@@ -204,7 +210,10 @@ once the whole profile is written; a candidate without that last line counts
 as interrupted, is left out of synthesis, and gets a `finish interrupted
 candidate` card that completes or rewrites it. A recompile that repairs a judged blind run instead revises that run's tested artifacts from `baseline/`; see [Persistent adjustments](../decisions/persistent-adjustments.md). `doctor --stage compile` names
 the active run, its finished and interrupted candidates, and the step it
-stopped at, so a run cut off by a usage limit resumes with `ca-workflow plan`.
+stopped at, so a run cut off by a usage limit resumes through
+`persona-interview` (shared loop; legacy: `ca-workflow plan`). A `--run` ID
+must name one run directory directly; an ID with path separators or `..` is
+rejected.
 Alignment skeleton creates editable cue JSON; build validates all ten cues and
 writes the stamped alignment spec.
 

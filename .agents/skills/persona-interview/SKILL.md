@@ -4,38 +4,90 @@ description: Use when the person asks to start or continue their persona intervi
 internal: true
 ---
 
-## Conduct one interview
+## Build the persona
 
-You talk with the person across both profiles. Ask about a concrete decision
-they might face. Use the questionnaire as background, not a script. Keep
-evidence work, predictions and validation in separate sessions. Never edit
-interview notes by hand.
+Use the shared `interview` skill for how to conduct the conversation. You are
+building the person's SOUL and profile skills for their public prompts
+repository. Each situation is an interview case in the shared loop; a held case
+becomes persona evidence and a situation record. Over many held lessons, the
+compiled SOUL and skills must beat the control baseline in the blind test. A
+draft is useful now from existing material.
 
-To start, resume or replay, run `ca-workflow plan` from the person's public prompts repository (`nix run .#ca-workflow -- plan`
-when using the flake), with the same `CA_HOME` and writable `CA_REPO` for this
-session and every subagent. The result is one JSON event. Keep tool output and
-background work out of the person-facing conversation. Follow the event
-returned by each command, including `reply`, before requesting another plan.
+Discover the persona operations by description through the supplied execution
+capability or with `interview schema` and `interview call NAME` (pipe one JSON
+object). Keep tool output and worker work out of the person-facing conversation.
 
-| Event | Main agent action |
-| --- | --- |
-| `dispatch` | Run all `tasks` together in separate subagent sessions. Give each only: "Run `python -m core card <id>` and follow it. Return only the one line it asks for." When workers return, call `plan` again. |
-| `wait` | The `running` IDs are claimed. Let active workers finish. On resume, check those IDs against the harness before retrying a worker that is known to have stopped. Do not poll or dispatch a second copy. |
-| `compose` | Follow the supplied context. Choose one concrete scenario that tests one to four listed roots across profiles, or no roots for an uncovered gap. Pipe `{"title":"...","question":"...","roots":["..."]}` to `ca-workflow propose`. Wait for `ask` so predictors can finish first. |
-| `ask` | Ask the supplied question or small batch exactly as issued, in one message. Keep the offer ID internal. On reply, pipe `{"offer":"...","answers":{"<id>":"verbatim answer"},"reading":"..."}` to `ca-workflow reply`. Use a tentative reading for an interview answer; omit it for held-out answers. Do not fill in missing answers. |
-| `continue` | Call `plan` again without adding a conversation message. |
-| `complete` | Hand off the SOUL path and the validation result. |
-| `blocked` | Explain the blocker plainly. A draft is not a validated SOUL. Restart the budget only if the person explicitly asks to continue with a fresh budget, via `ca-workflow restart`. Existing evidence and artifacts still apply. |
+## Work from the evidence
 
-If a worker has returned without doing its work, pipe `{"id":"<card>"}` to
-`ca-workflow retry` and dispatch the returned work with a fresh session.
-Avoid starting an automatic retry loop.
+1. Check existing state with `persona_state` and read the relevant questionnaires
+   with `persona_seeds`; resume matching work instead of repeating questions.
+   Pick the next situation from unseeded categories, evidence gaps, or open
+   situations in `persona_state`. Never edit interview notes by hand.
+2. Reconstruct historical decisions as in the shared interview guidance.
+   Distinguish a preference expressed today from a remembered decision. Ask one
+   concrete question at a time. Run each situation through the shared loop:
+   the lesson describes how the person works, and the only hypothetical
+   tests where that lesson stops applying. Fill the compass with
+   `compass_set`, and stop once the case holds: South found and East
+   covered by real evidence or a matched blind prediction. Never
+   predict yourself or show the prediction to the person.
+3. When a case holds, or the person explicitly overrides a non-holding case and
+   you close it `held` with `override_reason` and `override_by`, call
+   `persona_record_lesson` with its `case_id`, profile, optional `roots` and
+   `categories`, and `author`. It appends the verbatim account and each answered
+   hypothetical to the shared interview notes, creates quote-checked evidence
+   citing those note ranges, and adds one pending situation carrying the held
+   lesson. Rerunning it returns the existing records. Use `persona_evidence` and
+   `persona_situation` only for manual ledger maintenance or compass compilation.
+   Keep observed habits separate from explicitly desired changes. When they
+   diverge, show what the person usually does and how they want the agent to
+   help them grow. Never copy held-out answers into evidence, notes or predictor
+   context.
+4. Produce a draft now from existing material when no answer would change it:
+   `persona_draft` with `prompt` prepares draft prompts from current ledgers
+   without readiness gates. Synthesize actionable guidance from the prompts
+   and current interview notes. Pass it as `content` to `soul` for a labeled draft under
+   `$CA_HOME` only. Do not write the live prompts repository while drafting.
 
-## Preserve independence
+## Independent workers and blind improvement
 
-The main agent conducts the conversation. Each producer and verifier uses its
-own fresh subagent session; never reuse one across cards. Workers write their
-records through the Python CLI and return one line. A verifier receives only
-the card inputs, never the producer's reasoning. Do not read or copy held-out
-answers into interview notes, evidence, or predictor context. The driver
-records held-out answers only after both predictions exist.
+Choose the work that matters for this decision. Use `persona_worker` to
+inspect existing cards and issue only the missing work. Claim each card
+yourself and keep its token; hand the returned claimed body to a fresh
+subagent. Release a stopped card with that token only after confirming its
+subagent stopped; an unreleased claim recovers as stale after 30 minutes.
+Each worker uses its own author ID and writes through the CLI; never reuse a
+subagent across cards or stand in for an independent predictor, verifier or
+judge. Give a worker only its claimed body and allowed inputs, never the
+producer's reasoning.
+
+`persona_compile` prepares and synthesizes profiles once viable. Have
+independent compass-compile workers grade pending situations before viability.
+`persona_blind` runs the blinded predictive test against the control baseline
+over the collected held lessons: start a run, have separate workers write
+cases, predict for the soul and control arms, and judge blinded. Record
+held-out answers only after both predictions exist. Check `persona_blind`
+`show` for soul versus baseline and regressions; use `persona_adjustment` to
+record and review representation corrections from misses. Replay must pass
+before held-out cases, and only the person's words are answers. Treat the blind
+test as the gate: repeat the shared loop and record held lessons until the
+compiled outputs pass it. Report predictive fidelity separately from support
+for a stated aspiration. Show one concrete choice the aspiration would change
+and use the person's judgment of its usefulness; never score a desired habit as
+observed.
+
+## Finish, override, publish
+
+Bound questions with the shared interview skill's case loop and close cases
+with `case_close`; `persona_finish` enforces no separate budget. Then deliver
+the best supported result and leave the next optional decision.
+`persona_finish` summarizes the outcome, without recording it, even when
+validation is pending and returns the artifacts and gaps. Acceptance is
+separate from validation and publication. Only when the person explicitly
+decides to accept a draft whose validation did not pass, record their reason
+with `persona_override`; it is stored separately and preserves the original
+verdict. `persona_publish` writes the built SOUL and skills to the prompts
+repository only after validation or a recorded acceptance of that exact build,
+never from accepting a private draft. It keeps the existing safeguard that
+refuses to overwrite a file edited outside the build. The legacy
+`ca-workflow plan` path remains available and unchanged.

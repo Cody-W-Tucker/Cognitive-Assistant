@@ -87,6 +87,9 @@ def _print_schema() -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     if __package__ in (None, ""):
         _install_bundled_package()
+    from interview import persona_path
+
+    persona_path.ensure_persona_path()
     arguments = list(sys.argv[1:] if argv is None else argv)
     try:
         if arguments == ["schema"]:
