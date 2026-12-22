@@ -55,6 +55,9 @@ The root flake exposes Cognitive-Assistant's own outputs:
   over JSON stdin/stdout). It runs the shared loop and the bundled consumers
   a project selects through `.interviews/consumers.json` or
   `CA_INTERVIEW_CONSUMERS`; state is scoped per directory under `$CA_HOME`.
+- `packages.interview-opencode`: the OpenCode plugin bundle for the interview
+  CLI, with the shared `interview` skill and one consumer skill directory
+  per bundled `*-interview` skill under `share/consumers/<name>/`.
 - `packages.turn-check`: the harness turn check, provided for this repository's own use.
 - `packages.langfuse` and `packages.project`: forwarded from the `playbook` input for integration, including the prompts repository development shell.
 - `packages.langfuse-push`: pushes tracked prompts and skills to Langfuse as new versions (`--list` is offline, `--dry-run` is read-only, `--label dev` is for local experiments). A skill whose frontmatter sets `internal: true` is not published: this repository's own workflow skills carry that marker, and their history lives in git. A prompts repository passes `--source NAME`, which names its root instructions `agents/NAME` and keeps its entries in the version cache separate from the library's. In a prompts repository, each `bots/<name>/SOUL.md` publishes as the prompt `bots/<name>/SOUL` and each `bots/<name>/skills/<slug>/SKILL.md` publishes as a bot-layer skill under its slug, so bot skill loads link to the published versions; a slug that duplicates another published skill name fails the push. Each `hermes/suffix/<job>.md` publishes as `hermes/suffix/<job>`, like `hermes/prefix/<job>.md`. The legacy `hermes/soul-suffix.md` still publishes as `hermes/soul-suffix`. Context intents publish as `harness/intent/<name>` prompts, composed into `harness/context/<client>`, from `harness/context.json` when present and otherwise the legacy root `context.json`; see [Workspaces](persona/workspaces.md). A Nix-only prompts repository without `context.json` passes `--harness-manifest PATH` instead: the Nix-generated JSON carries `intents` (each intent's `scope`), `prompts` (each client prompt's intent list) and `composed` (each client prompt's composed text, published verbatim as `harness/context/<client>`). Each named intent must have a tracked `harness/context/<slug>.md` file, whose text publishes as `harness/intent/<name>`; a missing or untracked intent file fails the push. When `--harness-manifest` is passed, it takes precedence over any `context.json`. For a production push, a manifest inside the repository must be committed; an untracked or ignored in-repository manifest fails the push, while a manifest outside the repository does not.
@@ -106,6 +109,10 @@ The root flake exposes Cognitive-Assistant's own outputs:
 - `lib.mkArtifacts`: takes the root of a prompts repository and returns its SOUL
   and skills.
 - `lib.mkContext`: takes the root of a prompts repository and returns the text each coding agent client receives. It reads the `harness/` context layout, with the legacy root layout as fallback; see [Workspaces](persona/workspaces.md).
+- `lib.interviewOpenCode`: takes a `system` and optional `consumers` names and
+  returns the OpenCode `plugins` and `skills` paths from
+  `packages.interview-opencode` — the shared interview skill plus each
+  selected consumer skill.
 - `checks`: repository checks, including `langfuse`, which verifies artifact discovery, the production push guards, prompt-version attribution, Hermes skill attribution, experiment pattern counting with its record lifecycle, the `ca-research` module tests, memory observation scoring, and mode-radar scoring, `otel`, which validates the generated collector configuration with `otelcol-contrib validate`, plus `docs` and `lint`.
 - `devShells.default`: development tools including `interview` and the
   `ca-research` package, with the playbook tools from the locked `playbook`
