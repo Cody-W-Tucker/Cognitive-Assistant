@@ -91,5 +91,5 @@ Each step is its own change, and each starts with every check passing.
 2. `dev-templates` is restored as an independent product repository; this repository consumes it as the `playbook` input for its own development, forwarding only the narrow integration packages its prompts dev shell needs and keeping the rest of the product downstream.
 3. The Langfuse client: prompt push and version tags on traces. What it replaces is deleted.
 4. Duplicates are removed one at a time, each compared against a Langfuse baseline taken before the cut.
-5. The persona workflow becomes the interview, and its code moves into `persona/`.
+5. The reusable interview loop lives in `interview/`; persona runs as its consumer.
 6. Personal harness configuration moves to the system configuration; only minimal integration glue stays here.

@@ -2,7 +2,7 @@
 
 The repository separates the process from its delivered results:
 
-- `.agents/skills/` contains `persona-interview`, the skill that runs the loop.
+- `.agents/skills/persona-interview/` is the persona consumer of the shared interview loop; see [Skills](../../docs/src/persona/skills.md) for the skill inventory.
 - `persona/profiles/<name>/` contains committed process material: questionnaires, ensemble draft and synthesis prompts, compile prompts, and the profile's intent.
 - `$CA_HOME/workspaces/` contains the artifacts being built; finished ones are published to the prompts repository. See [Workspaces](../../docs/src/persona/workspaces.md).
 
