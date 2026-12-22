@@ -240,8 +240,8 @@ def _window(start: datetime, end: datetime) -> None:
 def _source_harness(row: dict[str, Any]) -> str | None:
     """Explicit producer source from span attributes, when present.
 
-    Backfilled traces name their root span after the ask, so the name cannot
-    identify the harness; the importer stamps the source instead.
+    A backfilled trace may name its root span after the ask, so the name may
+    not identify the harness; the importer stamps the source instead.
     """
     metadata = row.get("metadata")
     if isinstance(metadata, dict):
