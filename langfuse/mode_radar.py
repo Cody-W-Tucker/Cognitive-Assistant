@@ -20,6 +20,9 @@ MAX_ROWS = 20000
 MAX_RECOVERIES = 500
 MODES = frozenset({"execution", "scaffolding", "diagnosis", "support"})
 SCORE_NAMES = ("requested_mode", "delivered_mode", "mode_mismatch")
+GENERATION_TYPE = "GENERATION"
+BACKFILL_SOURCES = ("opencode", "hermes")
+SOURCE_KEY = "attributes.asq.source"
 
 
 def langfuse_api(resource: str, action: str, *args: str) -> dict[str, Any]:
@@ -79,11 +82,18 @@ def output_visible(value: Any) -> bool:
         return True
 
 
+def source_of(observation: dict[str, Any]) -> str | None:
+    metadata = observation.get("metadata")
+    if isinstance(metadata, dict):
+        source = metadata.get(SOURCE_KEY)
+        if isinstance(source, str) and source.strip():
+            return source.strip()
+    return None
+
+
 def generation_answer(trace_id: str, since: str) -> str:
     rows = list_paginated(
         "observations",
-        "--name",
-        GENERATION_NAME,
         "--trace-id",
         trace_id,
         "--from-start-time",
@@ -93,6 +103,8 @@ def generation_answer(trace_id: str, since: str) -> str:
     )
     for row in sorted(rows, key=lambda item: item.get("startTime") or "", reverse=True):
         if row.get("traceId") != trace_id:
+            continue
+        if row.get("type") and row.get("type") != GENERATION_TYPE:
             continue
         text = visible_text(row.get("output"))
         if text:
@@ -117,6 +129,22 @@ def fetch_turns(
                 "core,basic,io",
             )
         )
+    for source in BACKFILL_SOURCES:
+        filters = [
+            {"type": "boolean", "column": "isRootObservation", "operator": "=", "value": True},
+            {"type": "stringObject", "column": "metadata", "key": SOURCE_KEY, "operator": "=", "value": source},
+        ]
+        turns.extend(
+            list_paginated(
+                "observations",
+                "--filter",
+                json.dumps(filters),
+                "--from-start-time",
+                since,
+                "--fields",
+                "core,basic,io,metadata",
+            )
+        )
     seen_ids: set[str] = set()
     unique_turns: list[dict[str, Any]] = []
     for obs in turns:
@@ -130,7 +158,7 @@ def fetch_turns(
     missing = [
         obs
         for obs in turns
-        if obs.get("name") == OPENCODE_TURN
+        if (obs.get("name") == OPENCODE_TURN or source_of(obs) == "opencode")
         and obs.get("traceId")
         and not output_visible(obs.get("output"))
     ]
@@ -211,7 +239,7 @@ def truncate_middle(text: str, limit: int = MAX_TEXT_CHARS) -> str:
 def build_state(observation: dict[str, Any]) -> str | None:
     user_text = truncate_middle(visible_text(observation.get("input")))
     assistant_text = visible_text(observation.get("output"))
-    if observation.get("name") == HERMES_TURN and assistant_text.strip() == "NO_REPLY":
+    if (observation.get("name") == HERMES_TURN or source_of(observation) == "hermes") and assistant_text.strip() == "NO_REPLY":
         assistant_text = ""
     assistant_text = truncate_middle(assistant_text)
     if not user_text or not assistant_text:

@@ -223,6 +223,20 @@ def _window(start: datetime, end: datetime) -> None:
         raise Failure(f"window exceeds {MAX_RANGE.days} days; narrow it")
 
 
+def _source_harness(row: dict[str, Any]) -> str | None:
+    """Explicit producer source from span attributes, when present.
+
+    Backfilled traces name their root span after the ask, so the name cannot
+    identify the harness; the importer stamps the source instead.
+    """
+    metadata = row.get("metadata")
+    if isinstance(metadata, dict):
+        source = metadata.get("attributes.asq.source")
+        if isinstance(source, str) and source.strip():
+            return source.strip()
+    return None
+
+
 def _turn(row: dict[str, Any], generation_versions: dict[str, dict[str, int]],
           answers: dict[str, str], end: datetime) -> tuple[str, dict[str, Any], list[dict[str, str]]]:
     trace_id, time = row.get("traceId"), row.get("startTime")
@@ -233,10 +247,10 @@ def _turn(row: dict[str, Any], generation_versions: dict[str, dict[str, int]],
     if missing_session:
         session_id = trace_id
     input_text, output_text = plain(row.get("input")), plain(row.get("output"))
-    if output_text.strip() == "NO_REPLY" and row.get("name") == "Hermes turn":
+    if output_text.strip() == "NO_REPLY" and (row.get("name") == "Hermes turn" or _source_harness(row) == "hermes"):
         output_text = ""
     recovered = False
-    if not output_text and row.get("name") == OPENCODE_TURN:
+    if not output_text and (row.get("name") == OPENCODE_TURN or _source_harness(row) == "opencode"):
         if trace_id not in answers:
             if len(answers) >= MAX_RECOVERIES:
                 raise Failure(f"more than {MAX_RECOVERIES} generation lookups; narrow the window")
@@ -259,7 +273,7 @@ def _turn(row: dict[str, Any], generation_versions: dict[str, dict[str, int]],
         "input": input_text,
         "output": output_text,
         "name": name,
-        "harness": HARNESSES.get(name, name),
+        "harness": _source_harness(row) or HARNESSES.get(name, name),
         "versions": versions,
         "release": str(row.get("release") or ""),
         "recovered": recovered,
