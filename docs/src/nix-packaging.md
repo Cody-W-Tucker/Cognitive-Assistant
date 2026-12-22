@@ -29,7 +29,8 @@ The root flake exposes Cognitive-Assistant's own outputs:
   internal telemetry port. For tool spans
   (`langfuse.observation.type == "tool"`), it preserves the original name in
   `langfuse.observation.metadata.raw_tool` when unset, lowercases the name,
-  strips a leading `tool:` prefix, and maps each alias in
+  strips a leading `tool:` prefix, strips a leading space-separated
+  `execute_tool` prefix, and maps each alias in
   [`harness/tool-aliases.json`](../../harness/tool-aliases.json) to the canonical name keying it there. That file
   is the exact, authoritative alias list shared with the one-off NAS backfill,
   so the backfill normalizes stored traces with the same mappings the
