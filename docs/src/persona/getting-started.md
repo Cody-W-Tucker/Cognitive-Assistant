@@ -30,9 +30,10 @@ found and East is found or covered by a matched blind prediction. The
 verdict reports each direction's status and a grade counting sourced
 found directions. When history already shows the limit, record East as
 found and ask no hypothetical. Otherwise a hypothetical tests only
-where the lesson stops applying, never a variation of the topic. Only a current
-compile and passing independent validation in both profiles produce a
-`complete` result for the build.
+where the lesson stops applying, never a variation of the topic. A validated
+finish requires a current compile and passing independent validation in both
+profiles; a build-scope person override can finish instead (see
+[Workspaces](workspaces.md#publishing)).
 
 For direct legacy driver inspection, start with:
 

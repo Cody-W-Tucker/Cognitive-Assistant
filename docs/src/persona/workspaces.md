@@ -37,8 +37,12 @@ Paths recorded in ledgers, cards, reviews, and compile runs are relative to
 ## Publishing
 
 When every gate passes, the workflow copies the SOUL and the skills to the
-prompts repository and removes skills the build retired. Files it did not
-publish, such as a skill written by hand, are left alone. It refuses to replace
+prompts repository and removes skills the build retired. On the shared-loop
+path, `persona_publish` also publishes after a recorded build-scope
+`persona_override` accepting that exact built SOUL and skills. A
+validation-scope acceptance of a private draft does not authorize publishing
+a different build. Files it did not publish, such as a skill written by hand,
+are left alone. It refuses to replace
 a published file that was edited in the prompts repository: carry the edit into
 the build or restore the file, then rebuild and publish again (legacy:
 `ca-workflow plan`). Commit the result in the prompts repository.

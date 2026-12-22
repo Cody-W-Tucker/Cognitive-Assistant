@@ -54,9 +54,9 @@ evidence cites it or it is skipped, whichever profile the evidence serves.
 `ca-workflow` remains available and unchanged. The primary persona path now
 runs situations through the shared interview loop (see
 [Getting Started](getting-started.md) and [Skills](skills.md#worker-cards));
-this section describes the legacy driver. Its main agent uses
-`persona-interview` and `ca-workflow plan`, not the Python worker CLI, to
-drive the workflow. `plan` emits one JSON event: dispatch tasks,
+this section describes the legacy driver. On that path the main agent
+uses `ca-workflow plan`, not the Python worker CLI, to drive the workflow.
+`plan` emits one JSON event: dispatch tasks,
 wait for claimed work, compose a question, ask an offer, continue, complete, or
 block. Dispatch each task in a separate subagent with its card ID.
 `python -m core card ID` prints its author, commands, and prompt and claims it;
