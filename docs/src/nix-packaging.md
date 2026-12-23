@@ -81,15 +81,6 @@ The root flake exposes Cognitive-Assistant's own outputs:
   single prompt link prefers `agents/root`. Missing or stale entries leave
   the corresponding versions unreported. Check a generation's Preview > Skills
   and the skill version's Usage tab after a successful skill call.
-- `packages.langfuse-pi`: the pinned Pi observability plugin with the same
-  promptVersions stamping, patched at build time by `langfuse/patch-pi.mjs`.
-  Configure its `lib/langfuse-pi` directory as the Pi package instead of
-  loading the stock npm plugin. It reads the same
-  `$XDG_CACHE_HOME/cognitive-assistant/langfuse-versions.json` manifest:
-  the composed `harness/context/<client>` text and the `agents/root`
-  instructions match against the prompt Pi delivered, composed-context
-  intents expand into the recorded versions, and the generation links the
-  preferred primary prompt.
   OpenCode combines instruction files into one block, so attribution checks
   their named headers and current contents; it also checks the running skill
   body because on-disk updates can differ from what the harness has loaded.
@@ -112,6 +103,15 @@ The root flake exposes Cognitive-Assistant's own outputs:
   exporter, and an unavailable or invalid cache must not block model requests.
   The upstream bundle patch uses exact, single matches and fails if the pinned
   bundle changes instead of silently patching the wrong code.
+- `packages.langfuse-pi`: the pinned Pi observability plugin with the same
+  promptVersions stamping, patched at build time by `langfuse/patch-pi.mjs`.
+  Configure its `lib/langfuse-pi` directory as the Pi package instead of
+  loading the stock npm plugin. It reads the same
+  `$XDG_CACHE_HOME/cognitive-assistant/langfuse-versions.json` manifest:
+  the composed `harness/context/<client>` text and the `agents/root`
+  instructions match against the prompt Pi delivered, composed-context
+  intents expand into the recorded versions, and the generation links the
+  preferred primary prompt.
 - `packages.experiment`: counts a conversation pattern in Langfuse, and records and measures a change before and after. Records go to `experiments/` in the prompts repository (`$CA_REPO`).
 - `packages.ca-research`: prepares deterministic Langfuse evidence and checks decisions, with no model calls. It reads and writes JSON only. `discover` samples sessions (default `--window 7d --sample 10 --seed 42`, `--population requests` unless `--population all`). In `requests` mode, injected memory and context blocks are stripped first, and backpass, subagent, autonomous-loop, scheduled, exact-reply probe and shell-probe turns do not count as requests. Session reconstruction reads a turn's harness from `attributes.asq.source` metadata when present, falling back to the live span name. Some backfilled root spans keep the ask as their name (see [Backfilling Langfuse from session stores](decisions/langfuse-backfill.md)), so they read back under their real harness from that metadata instead. Prompt versions and recovered OpenCode answers also come from `GENERATION`-type observations, not only legacy `opencode.generation` spans. A Hermes `NO_REPLY` reads as no visible output, by source or by span name; `contrast` compares one candidate with a packet; `match` joins needs to demonstrated capabilities; `frontier` merges dated question updates; `alternatives` returns unranked intervention probes; `validate --application boundary|capability` checks option structure and leaves review pending. `freeze` previews a replay manifest (`name`, `baseline`, disjoint `search` and `held_out` case families) and `--publish` creates or verifies the Langfuse dataset, completing only hash-verified missing items and refusing extra or differing items. `inputs --sha256 HASH [--split search|held_out]` emits one split's inputs only. `evaluate` decides paired promotion within budget and gates, seals held-out scoring to base and the search winner, and can return `awaiting_confirmation`, `confirmed`, `discarded` or `stopped`. Methods stay stateless; packets, datasets, records and private study data stay in Langfuse or downstream.
 - `packages.memory-observe`: records deterministic scores on Deja and Hindsight tool observations (`memory_source`, `memory_overhead`, `memory_retrieved`). Run `memory-observe [--hours 1..168] [--apply]`; the default 24-hour dry run submits nothing, and `--apply` writes only missing scores. Unknown outcomes and `deja blame` calls on `/tmp/` paths get no `memory_retrieved` score. It requires unarchived, unambiguous Langfuse score configs of those names and types, with `memory_source` categories `deja` and `hindsight`; it exits without scoring when they are missing or incompatible.
