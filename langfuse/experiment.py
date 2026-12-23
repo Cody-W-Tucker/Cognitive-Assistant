@@ -11,7 +11,6 @@ import re
 import sys
 import tempfile
 import urllib.error
-import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -241,39 +240,17 @@ def sync_langfuse(record: dict[str, Any], after: dict[str, int] | None = None) -
         "after": after or (record["verdict"].get("after") if record.get("verdict") else None),
         "verdict": record.get("verdict"),
     }
-    name = f"experiments/{record['id']}"
-    payload: dict[str, Any] = {
-        "name": name,
+    body = json.dumps({
+        "name": f"experiments/{record['id']}",
         "description": f"{record['noticed']} | expect: {record['expect']}",
         "metadata": metadata,
-    }
-    root = base.rstrip("/")
-    authorization = "Basic " + base64.b64encode(f"{public}:{secret}".encode()).decode()
-
-    def request(method: str, path: str, body: dict[str, Any] | None = None) -> None:
-        req = urllib.request.Request(root + path, method=method)
-        req.add_header("Authorization", authorization)
-        if body is not None:
-            req.data = json.dumps(body).encode()
-            req.add_header("Content-Type", "application/json")
+    }).encode()
+    req = urllib.request.Request(f"{base.rstrip('/')}/api/public/v2/datasets", data=body, method="POST")
+    req.add_header("Content-Type", "application/json")
+    req.add_header("Authorization", "Basic " + base64.b64encode(f"{public}:{secret}".encode()).decode())
+    try:
         with urllib.request.urlopen(req, timeout=15):
             pass
-
-    segment = urllib.parse.quote(name, safe="")
-    try:
-        try:
-            request("GET", f"/api/public/v2/datasets/{segment}")
-        except urllib.error.HTTPError as error:
-            if error.code != 404:
-                raise
-            request("POST", "/api/public/v2/datasets", payload)
-            return
-        try:
-            request("PATCH", f"/api/public/v2/datasets/{segment}", payload)
-        except urllib.error.HTTPError as error:
-            if error.code not in (404, 405):
-                raise
-            request("POST", "/api/public/v2/datasets", payload)
     except urllib.error.URLError as error:
         print(f"warning: could not sync experiment {record['id']} to Langfuse: {error}", file=sys.stderr)
         return
