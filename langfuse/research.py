@@ -7,6 +7,7 @@ import sys
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import calibrate
 import evidence
 import freeze
 import frontier
@@ -84,6 +85,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         return opportunities.match(document)
     if args.command == "frontier":
         return frontier.update(document)
+    if args.command == "calibrate":
+        return calibrate.evaluate(document)
     if args.command == "validate":
         return validate(document, args.application)
     if args.command == "freeze":
@@ -136,6 +139,9 @@ def main() -> None:
     inputs.add_argument("--split", choices=freeze.SPLITS, default="search")
     commands.add_parser("evaluate", help="evaluate paired replay scores on stdin",
                         description=optimize.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands.add_parser("calibrate", help="calibrate a binary or categorical detector against human labels on stdin",
+                        description="JSON: name, kind (binary or categorical), cases ([{id, human, predicted, "
+                        "optional stratum, optional resolved}]), optional labels, thresholds, and population.")
     args = parser.parse_args()
     try:
         print(json.dumps(run(args), allow_nan=False, ensure_ascii=False))
