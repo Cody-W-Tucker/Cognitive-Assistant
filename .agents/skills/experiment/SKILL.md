@@ -28,7 +28,7 @@ experiment look --reply '<pattern>' --answer '<pattern>' --project /path/to/proj
 - Read every example. When more than about one in five is something else, tighten the pattern and look again.
 - Run it for each project they work in. Where it happens decides where the fix goes.
 
-It covers OpenCode, Hermes and Pi, though only OpenCode records prompt versions and only OpenCode and Pi record the project. Leave `--project` out for Hermes and `prompt` out outside OpenCode. Say so when the person works mostly in another harness.
+It covers OpenCode, Hermes and Pi. OpenCode and Pi record prompt versions and project paths; Hermes does not. Leave `--project` and `prompt` out for Hermes. Say so when the person works mostly in another harness.
 
 Then tell the person what you found: how often, where, and one typical example.
 When there is no pattern, say that and stop. A single bad moment is worth a correction, not an experiment.
@@ -82,7 +82,12 @@ Change one thing at a time for a pattern, or the result cannot be read.
 ## 5. Judge it later
 
 Whoever made the change does not judge it; the command refuses the same session.
-In a new session, run `experiment check`. For each one ready to judge, run `experiment look` with its detector, read recent examples, and ask whether the trouble went away or only changed its wording.
+In a new session, run `experiment check` to pull the **expected outcome**,
+**previous outcome** (`before`), and **actual outcome** (`after`) for every
+experiment (synced to Langfuse Datasets as `experiments/<id>` so you can also
+inspect them in the Langfuse dashboard). For each one ready to judge, run
+`experiment look` with its detector, read recent examples, and ask whether the
+trouble went away or only changed its wording.
 
 ```bash
 experiment judge short-name "worked" "why, from what you read"

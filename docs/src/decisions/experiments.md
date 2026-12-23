@@ -36,3 +36,11 @@ The [System map](../../../STRATEGY.md) now frames Langfuse as the native system
 of record and leaves downstream projects free to bring other trace or
 evaluation sources. The decision above scoped this repository's experiment
 tooling; it does not forbid those downstream sources.
+
+## 2026-12-23 follow-up
+
+Each experiment also syncs to a Langfuse dataset named `experiments/<id>`,
+so Langfuse is a visible dashboard for the expected, before, and actual
+outcomes. The record still lives in the person's prompts repository and
+holds no transcript text; the dataset metadata carries the same counts
+and verdict, not transcripts.
