@@ -113,7 +113,10 @@
             nodejs = pkgs.nodejs_24;
             npmDeps = pkgs.importNpmLock { npmRoot = ./langfuse; };
             npmConfigHook = pkgs.importNpmLock.npmConfigHook;
-            npmFlags = [ "--ignore-scripts" ];
+            npmFlags = [
+              "--ignore-scripts"
+              "--legacy-peer-deps"
+            ];
             dontNpmBuild = true;
             installPhase = ''
               runHook preInstall
@@ -125,6 +128,28 @@
               echo "${self.rev or "unknown"}" > "$out/lib/langfuse-opencode/CA_REVISION"
               node patch-opencode.mjs "$out/lib/langfuse-opencode"
               cp "$out/lib/langfuse-opencode/index.js" "$out/lib/langfuse-opencode/index.mjs"
+              runHook postInstall
+            '';
+          };
+          langfuse-pi = pkgs.buildNpmPackage {
+            pname = "langfuse-pi";
+            version = "0.1.2";
+            src = ./langfuse;
+            nodejs = pkgs.nodejs_24;
+            npmDeps = pkgs.importNpmLock { npmRoot = ./langfuse; };
+            npmConfigHook = pkgs.importNpmLock.npmConfigHook;
+            npmFlags = [
+              "--ignore-scripts"
+              "--legacy-peer-deps"
+            ];
+            dontNpmBuild = true;
+            installPhase = ''
+              runHook preInstall
+              dir="$out/lib/langfuse-pi"
+              mkdir -p "$dir"
+              cp -r node_modules/@langfuse/pi-observability-plugin/. "$dir/"
+              cp -r node_modules "$dir/node_modules"
+              node patch-pi.mjs "$dir"
               runHook postInstall
             '';
           };

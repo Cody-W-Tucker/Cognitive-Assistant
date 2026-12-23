@@ -81,6 +81,15 @@ The root flake exposes Cognitive-Assistant's own outputs:
   single prompt link prefers `agents/root`. Missing or stale entries leave
   the corresponding versions unreported. Check a generation's Preview > Skills
   and the skill version's Usage tab after a successful skill call.
+- `packages.langfuse-pi`: the pinned Pi observability plugin with the same
+  promptVersions stamping, patched at build time by `langfuse/patch-pi.mjs`.
+  Configure its `lib/langfuse-pi` directory as the Pi package instead of
+  loading the stock npm plugin. It reads the same
+  `$XDG_CACHE_HOME/cognitive-assistant/langfuse-versions.json` manifest:
+  the composed `harness/context/<client>` text and the `agents/root`
+  instructions match against the prompt Pi delivered, composed-context
+  intents expand into the recorded versions, and the generation links the
+  preferred primary prompt.
   OpenCode combines instruction files into one block, so attribution checks
   their named headers and current contents; it also checks the running skill
   body because on-disk updates can differ from what the harness has loaded.

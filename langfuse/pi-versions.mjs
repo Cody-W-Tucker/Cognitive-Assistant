@@ -7,7 +7,6 @@ const hash = (value) => createHash("sha256").update(value).digest("base64");
 const valid = (entry) => Number.isSafeInteger(entry?.version) && entry.version > 0;
 
 function manifestPath() {
-  if (process.env.PI_LANGFUSE_VERSIONS_FILE) return process.env.PI_LANGFUSE_VERSIONS_FILE;
   const cache = process.env.XDG_CACHE_HOME || join(homedir(), ".cache");
   return join(cache, "cognitive-assistant", "langfuse-versions.json");
 }
