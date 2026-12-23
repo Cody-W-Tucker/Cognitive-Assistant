@@ -253,11 +253,14 @@ def sync_langfuse(record: dict[str, Any], after: dict[str, int] | None = None) -
         runs.append(("after", actual))
     try:
         for phase, counts in runs:
+            if not counts["exchanges"]:
+                continue
             exp_name = f"{record['id']}:{phase}"
             exp_id = hashlib.sha256(exp_name.encode()).hexdigest()[:24]
-            trace_id = hashlib.sha256(f"{exp_name}:{counts['hits']}:{counts['exchanges']}".encode()).hexdigest()[:32]
+            trace_id = hashlib.sha256(exp_name.encode()).hexdigest()[:32]
             span_id = trace_id[:16]
-            rate = (counts["hits"] / counts["exchanges"]) if counts["exchanges"] else 0.0
+            rate = counts["hits"] / counts["exchanges"]
+            score_id = hashlib.sha256(f"experiment-score:hit_rate:{exp_name}:{trace_id}".encode()).hexdigest()[:32]
             attrs = [
                 _otel_attr("langfuse.experiment.id", exp_id),
                 _otel_attr("langfuse.experiment.name", exp_name),
@@ -287,6 +290,7 @@ def sync_langfuse(record: dict[str, Any], after: dict[str, int] | None = None) -
             }
             _post_json(f"{base_url}/api/public/otel/v1/traces", auth, otel_payload)
             _post_json(f"{base_url}/api/public/scores", auth, {
+                "id": score_id,
                 "traceId": trace_id,
                 "observationId": span_id,
                 "name": "hit_rate",

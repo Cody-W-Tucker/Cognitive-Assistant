@@ -43,4 +43,6 @@ Each experiment also syncs to a Langfuse dataset named `experiments/<id>`,
 so Langfuse is a visible dashboard for the expected, before, and actual
 outcomes. The record still lives in the person's prompts repository and
 holds no transcript text; the dataset metadata carries the same counts
-and verdict, not transcripts.
+and verdict, not transcripts. Superseded: sync now posts a v4 OTLP
+experiment span with a `hit_rate` score instead of a dataset item, so
+experiments appear in the Langfuse Experiments tab.
