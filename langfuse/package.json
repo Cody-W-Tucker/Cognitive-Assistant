@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
-    "@langfuse/opencode-observability-plugin": "0.7.0"
+    "@langfuse/opencode-observability-plugin": "0.7.0",
+    "@langfuse/pi-observability-plugin": "0.1.2"
   }
 }

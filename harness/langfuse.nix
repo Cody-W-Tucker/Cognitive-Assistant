@@ -8,7 +8,11 @@ claudePackage:
       }/lib/langfuse-opencode"
     ];
     pi-coding-agent = {
-      settings.packages = [ "npm:@langfuse/pi-observability-plugin@0.1.2" ];
+      settings.packages = [
+        "${
+          inputs.cognitive-assistant.packages.${pkgs.stdenv.hostPlatform.system}.langfuse-pi
+        }/lib/langfuse-pi"
+      ];
       extraPackages = [ pkgs.nodejs ];
     };
     claude-code = {
