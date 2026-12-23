@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import random
 import re
 import sys
 import tempfile
+import urllib.error
+import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -219,6 +222,35 @@ def look(args: argparse.Namespace) -> None:
               f"\n  reply: {' '.join(pair['reply'].split())[:300]}")
 
 
+def sync_langfuse(record: dict[str, Any], after: dict[str, int] | None = None) -> None:
+    base, public, secret = (os.environ.get(k) for k in ("LANGFUSE_BASE_URL", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"))
+    if not (base and public and secret):
+        return
+    metadata: dict[str, Any] = {
+        "id": record["id"],
+        "prompt": record.get("prompt"),
+        "expect": record["expect"],
+        "direction": record["direction"],
+        "changed_at": record["changed_at"],
+        "before": record["baseline"],
+        "after": after or (record["verdict"].get("after") if record.get("verdict") else None),
+        "verdict": record.get("verdict"),
+    }
+    body = json.dumps({
+        "name": f"experiments/{record['id']}",
+        "description": f"{record['noticed']} | expect: {record['expect']}",
+        "metadata": metadata,
+    }).encode()
+    req = urllib.request.Request(f"{base.rstrip('/')}/api/public/v2/datasets", data=body, method="POST")
+    req.add_header("Content-Type", "application/json")
+    req.add_header("Authorization", "Basic " + base64.b64encode(f"{public}:{secret}".encode()).decode())
+    try:
+        with urllib.request.urlopen(req, timeout=15):
+            pass
+    except urllib.error.URLError as error:
+        print(f"warning: could not sync experiment {record['id']} to Langfuse: {error}", file=sys.stderr)
+
+
 def start(args: argparse.Namespace) -> None:
     record = validate(json.load(sys.stdin if args.file == "-" else open(args.file, encoding="utf-8")))
     path = root() / f"{record['id']}.json"
@@ -229,9 +261,11 @@ def start(args: argparse.Namespace) -> None:
     baseline = tally(before, record["detector"])
     if not baseline["hits"]:
         raise Failure("the pattern does not occur before the change, so there is nothing to compare with")
-    save(path, {**record, "baseline": {**baseline, "since": since.isoformat(timespec="seconds")}, "opened_at": now().isoformat(timespec="seconds"),
-                "opened_by": session_id(), "verdict": None})
-    print(f"{path}\nbefore: {describe(baseline)}")
+    saved = {**record, "baseline": {**baseline, "since": since.isoformat(timespec="seconds")},
+             "opened_at": now().isoformat(timespec="seconds"), "opened_by": session_id(), "verdict": None}
+    save(path, saved)
+    sync_langfuse(saved)
+    print(f"{path}\nexpect: {saved['expect']}\nbefore: {describe(baseline)}")
 
 
 def measure(record: dict[str, Any]) -> tuple[dict[str, int], str]:
@@ -255,11 +289,17 @@ def check(args: argparse.Namespace) -> None:
     for path in paths:
         try:
             _, record = load(path.stem)
-            print(f"{record['id']}: {record['noticed']}\n  before: {describe(record['baseline'])}")
+            prompt = record.get("prompt")
+            target = f" ({prompt['name']} v{prompt['version']})" if prompt else ""
+            print(f"{record['id']}{target}: {record['noticed']}\n  expect: {record['expect']}\n  before: {describe(record['baseline'])}")
             if record["verdict"]:
+                after = record["verdict"].get("after")
+                if after:
+                    print(f"  after:  {describe(after)}")
                 print(f"  verdict: {record['verdict']['result']} - {record['verdict']['reason']}")
                 continue
             count, state = measure(record)
+            sync_langfuse(record, after=count)
             print(f"  after:  {describe(count)}\n  {state}")
         except (Failure, OSError, ValueError) as error:
             if args.id:
@@ -279,6 +319,7 @@ def judge(args: argparse.Namespace) -> None:
     record["verdict"] = {"result": args.result, "reason": args.reason, "after": count, "judged_by": session_id(),
                          "judged_at": now().isoformat(timespec="seconds")}
     save(path, record)
+    sync_langfuse(record, after=count)
     print(f"{args.id}: {args.result}")
 
 
