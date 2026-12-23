@@ -27,7 +27,7 @@ source = replaceOnce(
 source = replaceOnce(
   source,
   "  turnImages: PiImagePart[];\n}",
-  "  turnImages: PiImagePart[];\n  promptVersions?: Record<string, number>;\n}",
+  "  turnImages: PiImagePart[];\n  promptVersions?: Record<string, number>;\n  promptName?: string;\n  promptVersion?: number;\n}",
 );
 
 source = replaceOnce(
@@ -45,13 +45,13 @@ source = replaceOnce(
 source = replaceOnce(
   source,
   "      turnImages: [...promptImages],\n    };",
-  "      turnImages: [...promptImages],\n      ...(resolvedPrompts.promptVersions ? { promptVersions: resolvedPrompts.promptVersions } : {}),\n    };",
+  "      turnImages: [...promptImages],\n      ...(resolvedPrompts.promptVersions ? { promptVersions: resolvedPrompts.promptVersions } : {}),\n      ...(resolvedPrompts.promptName && resolvedPrompts.promptVersion ? { promptName: resolvedPrompts.promptName, promptVersion: resolvedPrompts.promptVersion } : {}),\n    };",
 );
 
 source = replaceOnce(
   source,
   "        metadata: {\n          assistant_index: index - 1,",
-  "        metadata: {\n          assistant_index: index - 1,\n          ...(state.promptVersions ? { promptVersions: state.promptVersions } : {}),",
+  "        ...(state.promptName && state.promptVersion ? { prompt: { name: state.promptName, version: state.promptVersion, isFallback: false } } : {}),\n        metadata: {\n          assistant_index: index - 1,\n          ...(state.promptVersions ? { promptVersions: state.promptVersions } : {}),",
 );
 
 writeFileSync(indexPath, source);

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { isAbsolute, join } from "node:path";
+import { join } from "node:path";
 
 const hash = (value) => createHash("sha256").update(value).digest("base64");
 const valid = (entry) => Number.isSafeInteger(entry?.version) && entry.version > 0;
@@ -16,26 +16,14 @@ function collectBlocks(systemPrompt, options) {
   const blocks = new Set();
   if (typeof systemPrompt !== "string" || !systemPrompt) return blocks;
   blocks.add(hash(systemPrompt));
-
-  const paths = new Set();
-  for (const [, filePath] of systemPrompt.matchAll(/<project_instructions\s+path="([^"]+)">/g)) {
-    if (isAbsolute(filePath)) paths.add(filePath);
-  }
-  for (const [, filePath] of systemPrompt.matchAll(/^Instructions from: (\/[^\n]+)$/gm)) {
-    paths.add(filePath);
+  for (const value of [options?.customPrompt, options?.appendSystemPrompt]) {
+    for (const text of Array.isArray(value) ? value : [value]) {
+      if (typeof text === "string" && text) blocks.add(hash(text));
+    }
   }
   if (Array.isArray(options?.contextFiles)) {
     for (const item of options.contextFiles) {
       if (typeof item?.content === "string" && item.content) blocks.add(hash(item.content));
-      if (typeof item?.path === "string" && isAbsolute(item.path)) paths.add(item.path);
-    }
-  }
-  for (const filePath of paths) {
-    try {
-      const content = readFileSync(filePath, "utf8");
-      if (content && systemPrompt.includes(content)) blocks.add(hash(content));
-    } catch {
-      // Skip unreadable context files.
     }
   }
   return blocks;
