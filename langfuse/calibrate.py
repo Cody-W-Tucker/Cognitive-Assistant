@@ -18,8 +18,10 @@ def _ratio(numerator: int, denominator: int) -> float | None:
 
 
 def _f1(precision: float | None, recall: float | None) -> float | None:
-    if precision is None or recall is None or (precision + recall) == 0.0:
+    if precision is None or recall is None:
         return None
+    if (precision + recall) == 0.0:
+        return 0.0
     return 2.0 * precision * recall / (precision + recall)
 
 
@@ -98,13 +100,15 @@ def _parse_population(document: dict[str, Any], kind: str) -> dict[str, Any] | N
     positives = raw.get("predicted_positives")
     if count is not None and (type(count) is not int or count < 1):
         raise ValueError("population.count must be a positive integer")
+    if positives is not None and (type(positives) is not int or positives < 0 or (count is not None and positives > count)):
+        raise ValueError("population.predicted_positives must be an integer between 0 and count")
     if rate is not None:
         parsed_rate = _finite_number(rate, "population.predicted_positive_rate")
         if not 0.0 <= parsed_rate <= 1.0:
             raise ValueError("population.predicted_positive_rate must be between 0 and 1")
+        if positives is not None and count is not None and abs(parsed_rate - positives / count) > 0.5 / count + TOLERANCE:
+            raise ValueError("population.predicted_positive_rate disagrees with predicted_positives/count")
     elif positives is not None and count is not None:
-        if type(positives) is not int or not 0 <= positives <= count:
-            raise ValueError("population.predicted_positives must be an integer between 0 and count")
         parsed_rate = positives / count
     else:
         raise ValueError("population needs predicted_positive_rate or both predicted_positives and count")
