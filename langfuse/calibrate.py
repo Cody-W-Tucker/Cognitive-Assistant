@@ -18,10 +18,10 @@ def _ratio(numerator: int, denominator: int) -> float | None:
 
 
 def _f1(precision: float | None, recall: float | None) -> float | None:
+    if precision == 0.0 or recall == 0.0:
+        return 0.0
     if precision is None or recall is None:
         return None
-    if (precision + recall) == 0.0:
-        return 0.0
     return 2.0 * precision * recall / (precision + recall)
 
 
