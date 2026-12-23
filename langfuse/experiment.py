@@ -11,6 +11,7 @@ import re
 import sys
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -166,6 +167,10 @@ def load(slug: str) -> tuple[Path, dict[str, Any]]:
     verdict = record.get("verdict")
     if verdict is not None and (not isinstance(verdict, dict) or "result" not in verdict or "reason" not in verdict):
         raise Failure(f"experiment {slug} needs a verdict with a result and a reason, or none")
+    after = verdict.get("after") if verdict else None
+    if after is not None and (not isinstance(after, dict) or any(
+            type(after.get(key)) is not int for key in ("exchanges", "hits", "sessions", "sessions_hit"))):
+        raise Failure(f"experiment {slug} needs a verdict after with exchange counts, or none")
     return path, record
 
 
@@ -236,19 +241,42 @@ def sync_langfuse(record: dict[str, Any], after: dict[str, int] | None = None) -
         "after": after or (record["verdict"].get("after") if record.get("verdict") else None),
         "verdict": record.get("verdict"),
     }
-    body = json.dumps({
-        "name": f"experiments/{record['id']}",
+    name = f"experiments/{record['id']}"
+    payload: dict[str, Any] = {
+        "name": name,
         "description": f"{record['noticed']} | expect: {record['expect']}",
         "metadata": metadata,
-    }).encode()
-    req = urllib.request.Request(f"{base.rstrip('/')}/api/public/v2/datasets", data=body, method="POST")
-    req.add_header("Content-Type", "application/json")
-    req.add_header("Authorization", "Basic " + base64.b64encode(f"{public}:{secret}".encode()).decode())
-    try:
+    }
+    root = base.rstrip("/")
+    authorization = "Basic " + base64.b64encode(f"{public}:{secret}".encode()).decode()
+
+    def request(method: str, path: str, body: dict[str, Any] | None = None) -> None:
+        req = urllib.request.Request(root + path, method=method)
+        req.add_header("Authorization", authorization)
+        if body is not None:
+            req.data = json.dumps(body).encode()
+            req.add_header("Content-Type", "application/json")
         with urllib.request.urlopen(req, timeout=15):
             pass
+
+    segment = urllib.parse.quote(name, safe="")
+    try:
+        try:
+            request("GET", f"/api/public/v2/datasets/{segment}")
+        except urllib.error.HTTPError as error:
+            if error.code != 404:
+                raise
+            request("POST", "/api/public/v2/datasets", payload)
+            return
+        try:
+            request("PATCH", f"/api/public/v2/datasets/{segment}", payload)
+        except urllib.error.HTTPError as error:
+            if error.code not in (404, 405):
+                raise
+            request("POST", "/api/public/v2/datasets", payload)
     except urllib.error.URLError as error:
         print(f"warning: could not sync experiment {record['id']} to Langfuse: {error}", file=sys.stderr)
+        return
 
 
 def start(args: argparse.Namespace) -> None:
@@ -297,6 +325,7 @@ def check(args: argparse.Namespace) -> None:
                 if after:
                     print(f"  after:  {describe(after)}")
                 print(f"  verdict: {record['verdict']['result']} - {record['verdict']['reason']}")
+                sync_langfuse(record)
                 continue
             count, state = measure(record)
             sync_langfuse(record, after=count)
