@@ -14,13 +14,18 @@ SCHEDULED = ("[IMPORTANT: You are running as a scheduled",
 AUTOMATION = SCHEDULED + (
     "Workspace boundary (important):", "CONTEXT:", "[ASYNC DELEGATION",
     "[Background process ", "Review the conversation above and consider saving to memory",
-    "[IMPORTANT: The user has invoked", "<background-result", "<system-update>")
-INJECTION = re.compile(r"<(memory-context|deja-recall|hindsight_pages|hindsight_page_refresh)>.*?</\1>", re.S)
+    "[IMPORTANT: The user has invoked", "<background-result", "<system-update>",
+    "<!-- backpass:", "You are a subagent spawned by another session", "<subagent sessionID=",
+    "You are working autonomously towards an objective given below")
+INJECTED_TAGS = ("memory-context|deja-recall|hindsight_pages|hindsight_page_refresh|hindsight_memory|"
+                 "hindsight_memories|conversation-checkpoint")
+INJECTION = re.compile(rf"<({INJECTED_TAGS})>.*?</\1>", re.S)
 SHELL_PROBE = re.compile(
     r"^(?:"
     r"Run exactly this shell command\b"
     r"|Run these [^\n]{0,40}?shell commands, one tool call each\b"
     r"|Run the shell command: [^\n]+?\. Then tell me exactly what happened\.?$"
+    r"|Reply with exactly: \S+\.?$"
     r"|Load (?:the )?[\w-]+ skill with the skill tool, then run [^\n]+? in the shell, "
     r"then reply with the single word [\w-]+\.?$"
     r")",
@@ -64,7 +69,7 @@ def signal(text: str) -> tuple[str, str | None]:
         return "", "scheduled_envelope"
     if visible.startswith(AUTOMATION):
         return "", "automation_envelope"
-    excerpt = re.split(r"<(?:memory-context|deja-recall|hindsight_pages|hindsight_page_refresh)>|"
+    excerpt = re.split(rf"<(?:{INJECTED_TAGS})>|"
                        r"\n\[Note: this (?:message is a delegation|is a voice)", visible, maxsplit=1)[0].strip()
     if SHELL_PROBE.match(excerpt):
         return "", "shell_probe"
