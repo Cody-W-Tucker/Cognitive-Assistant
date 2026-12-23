@@ -14,8 +14,9 @@ version. All context intents (both universal and personal) live in the downstrea
 
 `experiment.nix` and `langfuse.nix` are Home Manager modules for evaluation,
 exported as `lib.harness.experiment` and `lib.harness.langfuse`;
-`otel.nix` is the NixOS `lib.harness.otel` module (see Nix Packaging in the
-manual); `lib.mkContext` exposes `context.nix`.
+`otel.nix` is the NixOS `lib.harness.otel` module, and `default.nix`
+also exports the operational skills as `lib.harness.skills` (see Nix
+Packaging in the manual); `lib.mkContext` exposes `context.nix`.
 `experiment` takes the prompts repository path for experiment records and
 installs the `experiment` and `ca-research` commands. It counts patterns in
 Langfuse and records before-and-after changes. The
@@ -23,7 +24,8 @@ Langfuse and records before-and-after changes. The
 [research](../.agents/skills/research/SKILL.md),
 [boundary](../.agents/skills/boundary/SKILL.md) and
 [capability](../.agents/skills/capability/SKILL.md) skills belong to the
-checkout so agents use the methods from the branch they are working on.
+checkout so agents use the methods from the branch they are working on, and
+`lib.harness.skills` exports them for a downstream NixOS harness to ship.
 
 `langfuse.nix` takes the packaged Claude Code Langfuse plugin and enables
 tracing in OpenCode, Pi and Claude Code using the Langfuse OpenCode plugin
