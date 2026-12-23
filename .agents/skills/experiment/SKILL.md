@@ -84,8 +84,10 @@ Change one thing at a time for a pattern, or the result cannot be read.
 Whoever made the change does not judge it; the command refuses the same session.
 In a new session, run `experiment check` to pull the **expected outcome**,
 **previous outcome** (`before`), and **actual outcome** (`after`) for every
-experiment (synced to Langfuse Datasets as `experiments/<id>` so you can also
-inspect them in the Langfuse dashboard). For each one ready to judge, run
+experiment (synced to Langfuse Experiments via v4 OTLP spans + `hit_rate`
+scores so you can also inspect them in the Langfuse **Experiments** tab).
+Load the `langfuse` skill and check the current Langfuse v4 docs before
+changing any Langfuse API calls. For each one ready to judge, run
 `experiment look` with its detector, read recent examples, and ask whether the
 trouble went away or only changed its wording.
 

@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import os
 import random
 import re
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta
@@ -226,31 +228,71 @@ def look(args: argparse.Namespace) -> None:
               f"\n  reply: {' '.join(pair['reply'].split())[:300]}")
 
 
+def _otel_attr(key: str, value: Any) -> dict[str, Any]:
+    return {"key": key, "value": {"stringValue": value if isinstance(value, str) else json.dumps(value)}}
+
+
+def _post_json(url: str, auth: str, payload: dict[str, Any]) -> None:
+    req = urllib.request.Request(url, data=json.dumps(payload).encode(), method="POST")
+    req.add_header("Content-Type", "application/json")
+    req.add_header("Authorization", auth)
+    with urllib.request.urlopen(req, timeout=15):
+        pass
+
+
 def sync_langfuse(record: dict[str, Any], after: dict[str, int] | None = None) -> None:
     base, public, secret = (os.environ.get(k) for k in ("LANGFUSE_BASE_URL", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"))
     if not (base and public and secret):
         return
-    metadata: dict[str, Any] = {
-        "id": record["id"],
-        "prompt": record.get("prompt"),
-        "expect": record["expect"],
-        "direction": record["direction"],
-        "changed_at": record["changed_at"],
-        "before": record["baseline"],
-        "after": after or (record["verdict"].get("after") if record.get("verdict") else None),
-        "verdict": record.get("verdict"),
-    }
-    body = json.dumps({
-        "name": f"experiments/{record['id']}",
-        "description": f"{record['noticed']} | expect: {record['expect']}",
-        "metadata": metadata,
-    }).encode()
-    req = urllib.request.Request(f"{base.rstrip('/')}/api/public/v2/datasets", data=body, method="POST")
-    req.add_header("Content-Type", "application/json")
-    req.add_header("Authorization", "Basic " + base64.b64encode(f"{public}:{secret}".encode()).decode())
+    auth = "Basic " + base64.b64encode(f"{public}:{secret}".encode()).decode()
+    actual = after or (record["verdict"].get("after") if record.get("verdict") else None)
+    base_url = base.rstrip("/")
+    now_ns = str(time.time_ns())
+    runs: list[tuple[str, dict[str, int]]] = [("before", record["baseline"])]
+    if actual is not None:
+        runs.append(("after", actual))
     try:
-        with urllib.request.urlopen(req, timeout=15):
-            pass
+        for phase, counts in runs:
+            exp_name = f"{record['id']}:{phase}"
+            exp_id = hashlib.sha256(exp_name.encode()).hexdigest()[:24]
+            trace_id = hashlib.sha256(f"{exp_name}:{counts['hits']}:{counts['exchanges']}".encode()).hexdigest()[:32]
+            span_id = trace_id[:16]
+            rate = (counts["hits"] / counts["exchanges"]) if counts["exchanges"] else 0.0
+            attrs = [
+                _otel_attr("langfuse.experiment.id", exp_id),
+                _otel_attr("langfuse.experiment.name", exp_name),
+                _otel_attr("langfuse.experiment.description", f"{record['noticed']} | expect: {record['expect']}"),
+                _otel_attr("langfuse.experiment.item.id", record["id"]),
+                _otel_attr("langfuse.experiment.item.root_observation_id", span_id),
+                _otel_attr("langfuse.experiment.item.expected_output", record["expect"]),
+                _otel_attr("langfuse.observation.input", {"prompt": record.get("prompt"), "change": record["change"], "phase": phase}),
+                _otel_attr("langfuse.observation.output", {"summary": describe(counts), "counts": counts, "verdict": record.get("verdict")}),
+            ]
+            otel_payload = {
+                "resourceSpans": [{
+                    "resource": {"attributes": [_otel_attr("service.name", "cognitive-assistant-experiment")]},
+                    "scopeSpans": [{
+                        "scope": {"name": "cognitive-assistant.experiment"},
+                        "spans": [{
+                            "traceId": trace_id,
+                            "spanId": span_id,
+                            "name": exp_name,
+                            "kind": 1,
+                            "startTimeUnixNano": now_ns,
+                            "endTimeUnixNano": now_ns,
+                            "attributes": attrs,
+                        }],
+                    }],
+                }]
+            }
+            _post_json(f"{base_url}/api/public/otel/v1/traces", auth, otel_payload)
+            _post_json(f"{base_url}/api/public/scores", auth, {
+                "traceId": trace_id,
+                "observationId": span_id,
+                "name": "hit_rate",
+                "value": round(rate, 4),
+                "comment": describe(counts),
+            })
     except urllib.error.URLError as error:
         print(f"warning: could not sync experiment {record['id']} to Langfuse: {error}", file=sys.stderr)
         return
