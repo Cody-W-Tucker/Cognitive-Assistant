@@ -18,6 +18,10 @@ The root flake exposes Cognitive-Assistant's own outputs:
   `lib.harness.langfuse` takes
   the Claude plugin package and wires observation into Claude Code, OpenCode
   and Pi. Import only the integrations your configuration supports.
+- `lib.harness.skills` exposes the downstream operational skills `boundary`,
+  `capability`, `experiment` and `research` as store paths to their
+  directories in `.agents/skills/`, for a NixOS harness to ship directly.
+  Repo-local and interview skills are not exported this way.
 - `lib.harness.otel` takes a Langfuse `endpoint`, an optional `listenAddress`
   (default `127.0.0.1:4318`) and an optional `authEnvVar` (default
   `LANGFUSE_OTEL_AUTH`), and returns a NixOS module enabling
