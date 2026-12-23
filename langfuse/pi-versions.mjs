@@ -28,10 +28,9 @@ function collectBlocks(systemPrompt, options) {
   return blocks;
 }
 
-export function resolvePromptVersions(systemPrompt, options) {
+export function resolvePromptVersions(systemPrompt, options, config) {
   try {
-    const baseUrl = process.env.LANGFUSE_BASE_URL;
-    const publicKey = process.env.LANGFUSE_PUBLIC_KEY;
+    const { baseUrl, publicKey } = config ?? {};
     if (!baseUrl || !publicKey) return {};
     const manifest = JSON.parse(readFileSync(manifestPath(), "utf8"));
     const url = new URL(baseUrl);

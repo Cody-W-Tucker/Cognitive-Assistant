@@ -33,7 +33,7 @@ source = replaceOnce(
 source = replaceOnce(
   source,
   "    const sessionId = ctx.sessionManager.getSessionId();\n    const turnNumber = resolveTurnNumber(ctx, event.prompt);",
-  "    const sessionId = ctx.sessionManager.getSessionId();\n    const turnNumber = resolveTurnNumber(ctx, event.prompt);\n    const resolvedPrompts = resolvePromptVersions((event as { systemPrompt?: string }).systemPrompt, (event as { systemPromptOptions?: unknown }).systemPromptOptions);",
+  "    const sessionId = ctx.sessionManager.getSessionId();\n    const turnNumber = resolveTurnNumber(ctx, event.prompt);\n    const resolvedPrompts = resolvePromptVersions((event as { systemPrompt?: string }).systemPrompt, (event as { systemPromptOptions?: unknown }).systemPromptOptions, config);",
 );
 
 source = replaceOnce(
