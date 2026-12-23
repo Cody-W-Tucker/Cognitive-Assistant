@@ -148,7 +148,10 @@
               dir="$out/lib/langfuse-pi"
               mkdir -p "$dir"
               cp -r node_modules/@langfuse/pi-observability-plugin/. "$dir/"
-              cp -r node_modules "$dir/node_modules"
+              mkdir -p "$dir/node_modules/@langfuse" "$dir/node_modules/@opentelemetry"
+              cp -r node_modules/@langfuse/core node_modules/@langfuse/otel node_modules/@langfuse/tracing "$dir/node_modules/@langfuse/"
+              cp -r node_modules/@opentelemetry/. "$dir/node_modules/@opentelemetry/"
+              cp -r node_modules/@opentelemetry/exporter-trace-otlp-http/node_modules/@opentelemetry/otlp-exporter-base "$dir/node_modules/@opentelemetry/"
               node patch-pi.mjs "$dir"
               runHook postInstall
             '';
