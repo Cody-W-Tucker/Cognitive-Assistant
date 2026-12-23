@@ -14,5 +14,9 @@ unknown. Reviewing only hits cannot establish recall. Do not pool enriched
 samples into population estimates without correcting for selection.
 
 Set acceptable error for the decision before scoring. Check errors by task
-type. If the rule fails, revise on development cases and validate on a new
-holdout. Without fresh evidence, mark it provisional and defer the decision.
+type. Pipe the labeled cases and declared thresholds to `ca-research calibrate`
+to compute confusion counts, precision, recall, specificity, Cohen's kappa,
+per-stratum breakdowns, optional Rogan-Gladen prevalence correction, and the
+calibration gate (`calibrated`, `failed`, or `provisional`). If the rule fails,
+revise on development cases and validate on a new holdout. Without fresh
+evidence, mark it provisional and defer the decision.
