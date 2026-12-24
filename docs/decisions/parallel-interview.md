@@ -1,6 +1,6 @@
 # Parallel interview turns
 
-> Superseded in part by [bounded discovery](bounded-discovery.md): one question now tests one to four open situations, and `next --wave` returns pending discovery work or falls through to the next gated step instead of always ending with a question card. See the [CLI reference](../persona/cli-reference.md#doctor) for current behavior.
+> Superseded in part by [bounded discovery](bounded-discovery.md): one question now tests one to four open situations, and `next --wave` returns pending discovery work or falls through to the next gated step instead of always ending with a question card. See the CLI reference for current behavior.
 
 Decided 2026-12-11. Extends [one interview for every profile](shared-interview.md).
 

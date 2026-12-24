@@ -1,6 +1,6 @@
 # Lean main-agent context
 
-> Superseded in part by [bounded discovery](bounded-discovery.md): the CLI now schedules independent readiness reviews and enforces retry limits, so the suggested next moves no longer merely advise and the viability decision no longer rests with the main agent, and the legacy card CLI and driver described below have been removed. See the [CLI reference](../persona/cli-reference.md#doctor) for current thresholds.
+> Superseded in part by [bounded discovery](bounded-discovery.md): the CLI now schedules independent readiness reviews and enforces retry limits, so the suggested next moves no longer merely advise and the viability decision no longer rests with the main agent, and the legacy card CLI and driver described below have been removed. See the CLI reference for current thresholds.
 
 Decided 2026-12-11. Extends [parallel interview turns](parallel-interview.md).
 

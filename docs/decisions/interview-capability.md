@@ -2,7 +2,7 @@
 
 Decided 2026-12-21. Extends the [shared interview](shared-interview.md) and the [interview and situation discovery loop](interview-situation-loop.md).
 
-> Superseded in part: the legacy `ca-workflow` driver and its card command have been removed. Persona workers run only through the shared interview loop and `persona_worker`. See the [CLI reference](../persona/cli-reference.md).
+> Superseded in part: the legacy `ca-workflow` driver and its card command have been removed. Persona workers run only through the shared interview loop and `persona_worker`. See [Persona interview](../src/persona-interview.md).
 
 ## Decision
 

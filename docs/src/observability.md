@@ -16,7 +16,7 @@ The OpenTelemetry normalizer collapses equivalent tool aliases (such as `bash` a
 
 ## Automated scorers
 
-Two deterministic scorers turn raw traces into reviewable signals:
+Two scorers turn raw traces into reviewable signals:
 
 | Scorer | What it measures |
 | --- | --- |

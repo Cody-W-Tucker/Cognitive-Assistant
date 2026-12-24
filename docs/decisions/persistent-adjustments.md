@@ -72,4 +72,4 @@ rather than an unexplained new miss.
 The prompts repository now holds only the finished `SOUL.md` and
 `skills/<slug>/`. Review target paths and blind snapshots are relative to
 `$CA_HOME`, where the build lives, not to that repository. See
-[Workspaces](../persona/workspaces.md) for the current layout.
+[Where private and public data live](../src/persona-interview.md#where-private-and-public-data-live) for the current layout.
