@@ -214,8 +214,6 @@ def versions_by_trace(since: datetime, end: datetime | None = None) -> dict[str,
     stop = end or now()
     while since < stop:
         until = min(since + WINDOW, stop)
-        # Only generations that carry a version: promptVersions metadata, or a
-        # linked prompt without it. The two filters are disjoint.
         fetched = observations(since, VERSION_FIELDS, GENERATIONS, VERSIONED, end=until)
         fetched += observations(since, VERSION_FIELDS, GENERATIONS, UNVERSIONED, LINKED_PROMPT, end=until)
         seen_ids: set[str] = set()
@@ -306,7 +304,7 @@ def _recover_answers(rows: list[dict[str, Any]], end: datetime) -> dict[str, str
         return {}
     with ThreadPoolExecutor(max_workers=RECOVERY_WORKERS) as pool:
         texts = pool.map(lambda item: generation_answer(item[0], item[1], end), pending.items())
-        return dict(zip(pending, texts))
+        return dict(zip(pending, texts, strict=True))
 
 
 def _turn(row: dict[str, Any], generation_versions: dict[str, dict[str, int]],
