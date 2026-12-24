@@ -5,9 +5,12 @@ commands:
 document:
   instructions: |
     Run `nix run --inputs-from . playbook#playbook-docs -- rules` from the project root.
-    Apply the full output (shared standard and local instructions) to docs/src/ using the user's intent.
+    Apply the full output (shared standard and local instructions) to docs/src/ using the user experience in the intent.
     If the command fails, report the failure instead of writing without the rules.
-    Keep README.md as a short entry point to the book.
+    Edit docs/src/ only when what a human sees, chooses or expects changed, or on an explicit documentation request.
+    Ignore review-only implementation notes (flags, schemas, guards, internal helpers) unless they change human experience.
+    Compress or reorganize a page around its reader question instead of bolting on per-PR paragraphs, and sweep docs/src/ for stale mentions when behavior changes or is removed.
+    Keep README.md at 40 lines or fewer as a short entry point to the book.
 
 review:
   path_instructions:
@@ -28,7 +31,10 @@ test:
   instructions: |
     Exercise the product directly. Do not create test files, suites or fixtures.
     From the clean run worktree, drive the affected user-facing workflows in
-    docs/src/persona/getting-started.md#verification using disposable state and sample inputs.
+    persona/VERIFICATION.md using disposable state and sample inputs.
     Report what was run, what output was observed, and what could not be exercised.
     Do not send real session text or make live provider calls without authorization.
     Do not load or approve .envrc.
+
+ci:
+  rebase_behind: true

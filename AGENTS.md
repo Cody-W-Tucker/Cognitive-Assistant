@@ -31,11 +31,11 @@ before editing a page. `playbook/AGENTS.md` covers changes under `playbook/`.
   compiled for a person is committed here. `$CA_REPO` points the CLI at the
   person's public prompts repository, where finished artifacts are published,
   and defaults to the current directory. See
-  [Workspaces](docs/src/persona/workspaces.md).
+  [Persona interview](docs/src/persona-interview.md) and
+  [Compile and publish](docs/src/persona-publishing.md).
 - Registered profiles are `existential` and `operational`. Each is declared in
   `persona/core/config.py` by name and paths, with shared locations in
-  `persona/core/paths.py`; see
-  [Profiles](docs/src/persona/layer-profiles.md).
+  `persona/core/paths.py`.
 
 ## Code Style
 
@@ -48,10 +48,10 @@ functions/variables, PascalCase for classes, UPPER_CASE for constants.
 The turn check evaluates the flake when a turn ends, and the No Mistakes lint
 runs `nix flake check` (`playbook-lint`, the ASCII check, Ruff and ShellCheck);
 do not run them yourself to check your work. Drive the affected
-[workflow scenarios](docs/src/persona/getting-started.md#verification) independently.
+[workflow scenarios](persona/VERIFICATION.md) independently.
 Report what was driven and what could not be verified. Do not load or approve `.envrc`.
-Keep project decisions in `docs/src/decisions/` and operator contracts in the
-corresponding `docs/src/` page.
+Keep project decisions in `docs/decisions/` and user-facing expectations in
+`docs/src/`.
 
 ## Playbook
 
