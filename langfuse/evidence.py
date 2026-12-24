@@ -9,12 +9,15 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 TIMEOUT = 60
-PAGE = 100
+PAGE = 1000
 ATTEMPTS = 4
+MAX_RETRY_AFTER = 300
+RECOVERY_WORKERS = 8
 WINDOW = timedelta(days=1)
 MAX_PAGES = 200
 MAX_ROWS = 20_000
@@ -29,6 +32,10 @@ GENERATION_TYPE = "GENERATION"
 PROMPT_VERSIONS = "promptVersions"
 HARNESSES = {OPENCODE_TURN: "opencode", "Hermes turn": "hermes", PI_TURN: "pi"}
 MESSAGE_KEYS = ("role", "type", "content", "text")
+GENERATIONS = {"type": "stringOptions", "column": "type", "operator": "any of", "value": [GENERATION_TYPE]}
+VERSIONED = {"type": "stringObject", "column": "metadata", "key": PROMPT_VERSIONS, "operator": "is set", "value": ""}
+UNVERSIONED = {**VERSIONED, "operator": "is not set"}
+LINKED_PROMPT = {"type": "null", "column": "promptName", "operator": "is not null", "value": ""}
 ROOT_FIELDS = "core,basic,io,metadata,prompt,trace_context"
 VERSION_FIELDS = "core,basic,metadata,prompt,trace_context"
 
@@ -48,6 +55,15 @@ def moment(value: str) -> datetime:
     return parsed
 
 
+def retry_after(value: str | None, fallback: float) -> float:
+    """Seconds to wait after a 429, from Retry-After, capped at MAX_RETRY_AFTER."""
+    try:
+        seconds = float(value) if value is not None else fallback
+    except ValueError:
+        seconds = fallback
+    return min(max(seconds, 0.0), MAX_RETRY_AFTER)
+
+
 def fetch(query: dict[str, str]) -> dict[str, Any]:
     names = ("LANGFUSE_BASE_URL", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY")
     missing = [name for name in names if not os.environ.get(name)]
@@ -57,16 +73,19 @@ def fetch(query: dict[str, str]) -> dict[str, Any]:
     request = urllib.request.Request(f"{base.rstrip('/')}{OBSERVATIONS}?{urllib.parse.urlencode(query)}")
     request.add_header("Authorization", "Basic " + base64.b64encode(f"{public}:{secret}".encode()).decode())
     for attempt in range(1, ATTEMPTS + 1):
+        delay: float = 2**attempt
         try:
             with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
                 return json.load(response)
         except urllib.error.HTTPError as error:
-            if error.code < 500 or attempt == ATTEMPTS:
+            if (error.code < 500 and error.code != 429) or attempt == ATTEMPTS:
                 raise Failure(f"Langfuse returned HTTP {error.code} for {OBSERVATIONS}") from error
+            if error.code == 429:
+                delay = retry_after(error.headers.get("Retry-After"), delay)
         except (OSError, json.JSONDecodeError) as error:
             if attempt == ATTEMPTS:
                 raise Failure(f"cannot read {OBSERVATIONS}: {error}") from error
-        time.sleep(2**attempt)
+        time.sleep(delay)
     raise Failure(f"cannot read {OBSERVATIONS}")
 
 
@@ -94,12 +113,18 @@ def all_pages(query: dict[str, str]) -> list[dict[str, Any]]:
         current["cursor"] = cursor
 
 
-def observations(since: datetime, fields: str, *conditions: tuple[str, str, Any],
+def observations(since: datetime, fields: str, *conditions: tuple[str, str, Any] | dict[str, Any],
                  end: datetime | None = None) -> list[dict[str, Any]]:
+    """Observations in [since, end), one bounded window at a time.
+
+    A condition is a (column, operator, value) tuple for boolean and string
+    filters, or a complete Langfuse filter condition dict for other types.
+    """
     filters = [
-        {"type": "boolean" if type(value) is bool else "string",
-         "column": column, "operator": operator, "value": value}
-        for column, operator, value in conditions
+        condition if isinstance(condition, dict) else
+        {"type": "boolean" if type(condition[2]) is bool else "string",
+         "column": condition[0], "operator": condition[1], "value": condition[2]}
+        for condition in conditions
     ]
     rows: list[dict[str, Any]] = []
     stop = now() if end is None else end
@@ -189,8 +214,8 @@ def versions_by_trace(since: datetime, end: datetime | None = None) -> dict[str,
     stop = end or now()
     while since < stop:
         until = min(since + WINDOW, stop)
-        fetched = observations(since, VERSION_FIELDS, ("type", "=", GENERATION_TYPE), end=until)
-        fetched += observations(since, VERSION_FIELDS, ("name", "=", GENERATION), end=until)
+        fetched = observations(since, VERSION_FIELDS, GENERATIONS, VERSIONED, end=until)
+        fetched += observations(since, VERSION_FIELDS, GENERATIONS, UNVERSIONED, LINKED_PROMPT, end=until)
         seen_ids: set[str] = set()
         rows = []
         for row in fetched:
@@ -251,6 +276,37 @@ def _source_harness(row: dict[str, Any]) -> str | None:
     return None
 
 
+def _visible_output(row: dict[str, Any]) -> str:
+    output_text = plain(row.get("output"))
+    if output_text.strip() == "NO_REPLY" and (row.get("name") == "Hermes turn" or _source_harness(row) == "hermes"):
+        return ""
+    return output_text
+
+
+def _needs_answer(row: dict[str, Any], output_text: str) -> bool:
+    """An OpenCode root turn without visible output, recoverable from its generations."""
+    return not output_text and (row.get("name") == OPENCODE_TURN or _source_harness(row) == "opencode")
+
+
+def _recover_answers(rows: list[dict[str, Any]], end: datetime) -> dict[str, str]:
+    """Look up missing OpenCode answers concurrently, one bounded request per trace."""
+    pending: dict[str, str] = {}
+    for row in rows:
+        trace_id, time = row.get("traceId"), row.get("startTime")
+        if (row.get("isRootObservation") is False or not isinstance(trace_id, str) or not trace_id
+                or not isinstance(time, str) or not time or trace_id in pending):
+            continue
+        if _needs_answer(row, _visible_output(row)):
+            if len(pending) >= MAX_RECOVERIES:
+                raise Failure(f"more than {MAX_RECOVERIES} generation lookups; narrow the window")
+            pending[trace_id] = time
+    if not pending:
+        return {}
+    with ThreadPoolExecutor(max_workers=RECOVERY_WORKERS) as pool:
+        texts = pool.map(lambda item: generation_answer(item[0], item[1], end), pending.items())
+        return dict(zip(pending, texts, strict=True))
+
+
 def _turn(row: dict[str, Any], generation_versions: dict[str, dict[str, int]],
           answers: dict[str, str], end: datetime) -> tuple[str, dict[str, Any], list[dict[str, str]]]:
     trace_id, time = row.get("traceId"), row.get("startTime")
@@ -260,11 +316,9 @@ def _turn(row: dict[str, Any], generation_versions: dict[str, dict[str, int]],
     missing_session = not isinstance(session_id, str) or not session_id
     if missing_session:
         session_id = trace_id
-    input_text, output_text = plain(row.get("input")), plain(row.get("output"))
-    if output_text.strip() == "NO_REPLY" and (row.get("name") == "Hermes turn" or _source_harness(row) == "hermes"):
-        output_text = ""
+    input_text, output_text = plain(row.get("input")), _visible_output(row)
     recovered = False
-    if not output_text and (row.get("name") == OPENCODE_TURN or _source_harness(row) == "opencode"):
+    if _needs_answer(row, output_text):
         if trace_id not in answers:
             if len(answers) >= MAX_RECOVERIES:
                 raise Failure(f"more than {MAX_RECOVERIES} generation lookups; narrow the window")
@@ -300,7 +354,7 @@ def sessions(start: datetime, end: datetime) -> list[dict[str, Any]]:
     _window(start, end)
     rows = observations(start, ROOT_FIELDS, ("isRootObservation", "=", True), end=end)
     generation_versions = versions_by_trace(start, end)
-    answers: dict[str, str] = {}
+    answers = _recover_answers(rows, end)
     grouped: dict[str, list[dict[str, Any]]] = {}
     session_gaps: dict[str, list[dict[str, str]]] = {}
     seen: set[str] = set()
