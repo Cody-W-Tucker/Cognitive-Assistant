@@ -47,8 +47,8 @@ at that time the library kept only universal intents. Universal intents
 have since moved downstream as well: the library now holds no context
 intents, and each prompts repository keeps all of its intents (universal
 and personal) in its own `context.json` and `context/` and composes each
-client's prompt from those alone. See [Workspaces](../persona/workspaces.md) and [Harness
-configuration](../../../harness/STRATEGY.md).
+client's prompt from those alone. See [Where private and public data live](../src/persona-interview.md#where-private-and-public-data-live) and [Harness
+configuration](../../harness/STRATEGY.md).
 
 2026-12-17 follow-up: the Langfuse catalog holds shared skills. The publisher
 skips a skill whose frontmatter sets `internal: true`, which marks this
@@ -65,9 +65,9 @@ predate this boundary are inventoried separately.
 The prompts repository is now public by choice, so it holds no names or
 private details; the word "private" above is the wording at the time of
 the decision. Specialist bot profiles under `bots/<name>/` also live
-there. See [Workspaces](../persona/workspaces.md).
+there. See [Where private and public data live](../src/persona-interview.md#where-private-and-public-data-live).
 
 Context intents have since moved under `harness/` in the prompts
 repository (`harness/context.json` and `harness/context/`), with the
 legacy root layout still supported during the transition. See
-[Workspaces](../persona/workspaces.md).
+[Where private and public data live](../src/persona-interview.md#where-private-and-public-data-live).

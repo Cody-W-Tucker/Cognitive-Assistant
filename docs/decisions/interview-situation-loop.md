@@ -1,8 +1,8 @@
 # Interview and situation discovery loop
 
-> Superseded in part by [bounded discovery](bounded-discovery.md): `next` now calls for independent readiness review instead of leaving the viability decision to the main agent. See [Situations and Compass](../persona/situations-and-compass.md) for the current loop.
+> Superseded in part by [bounded discovery](bounded-discovery.md): `next` now calls for independent readiness review instead of leaving the viability decision to the main agent. See [Persona interview](../src/persona-interview.md) for the current loop.
 
-Decided 2026-12-11. Supersedes [interview row coverage](interview-row-coverage.md).
+Decided 2026-12-11. Supersedes interview row coverage.
 
 ## Decision
 

@@ -8,5 +8,5 @@ The operational process is run by skills in `.agents/skills/`. The
 profile is built under `$CA_HOME/workspaces/operational/` and its skills under
 `$CA_HOME/workspaces/skills/operational/`.
 
-See [Layer Profiles](../../../docs/src/persona/layer-profiles.md) and
-[Workspaces and Generated Artifacts](../../../docs/src/persona/workspaces.md).
+See [Shape your persona](../../../docs/src/persona-interview.md) and
+[Compile, blind-test and publish](../../../docs/src/persona-publishing.md).

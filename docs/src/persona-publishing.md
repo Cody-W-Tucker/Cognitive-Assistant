@@ -1,0 +1,26 @@
+# Compile, blind-test and publish
+
+Once your interview holds enough sourced situations, Cognitive-Assistant compiles your persona artifacts through independent drafts, tests them blind and publishes finished outputs to your prompts repository.
+
+## Ensemble compile
+
+Multiple independent drafter workers produce candidate profiles from your ledger, and a separate synthesis worker compares them to build your existential profile, operational profile, interaction posture, `SOUL.md` and skills.
+
+## Blind testing and repair
+
+Before anything publishes, fresh blind predictors answer real situations from your history using the new artifacts against a control predictor, without seeing your recorded answer. An independent judge compares both predictions against what you actually did.
+
+When the new artifacts miss a case, a fresh worker diagnoses the miss into a durable adjustment rule, a targeted follow-up question or human review. Repair compiles revise from the tested baseline without copying raw test text into your persona.
+
+## Safe publishing
+
+Publishing copies the finished `SOUL.md` and compiled skills into your prompts repository and removes retired generated skills. Hand-written skills stay untouched.
+
+If you edited a published file directly in your prompts repository, publishing refuses to overwrite it until you fold the edit into the build or restore the file. You can also record an explicit build-scope override to publish a reviewed build directly.
+
+## How it's built
+
+- [Persona core CLI](../../persona/core/)
+- [Persona interview tools](../../interview/persona_tools.py)
+- [Alignment and profile templates](../../persona/profiles/)
+- [Artifact flake builder](../../persona/artifacts.nix)

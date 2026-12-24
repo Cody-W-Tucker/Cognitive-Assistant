@@ -1,19 +1,31 @@
 # Cognitive-Assistant manual
 
-This book documents the methods and operations in this repository. The playbook
-product's manual lives in `dev-templates`.
+Write for a person using coding agents who wants evidence-backed improvements without pausing real work. The playbook product manual lives in `dev-templates`.
 
-## Where a page goes
+## What each page owes the reader
 
-- `src/persona/` and `src/nix-packaging.md`: operator and contributor reference. Keep commands, schemas, paths and limits, and do not add a _Changing it_ table. Keep them accurate and say each thing once.
-- `src/decisions/`: why something was decided, dated. Append a follow-up or a superseded note; never rewrite a record to match today's code, so old names and paths stay.
+- `index.md`: Why does Cognitive-Assistant exist? How does the evidence loop work, and what principles guide it?
+- `research.md`: What happens when I investigate agent friction, test a claim, optimize a prompt or calibrate a judge?
+- `experiments.md`: How do I test one noticed habit or fix before and after against live traces?
+- `opportunities.md`: What do I get when I ask for adjacent capabilities or cross-boundary handoffs?
+- `persona-interview.md`: What does running, resuming or replaying a persona interview feel like, and where does private state live?
+- `persona-publishing.md`: How do compiled persona artifacts get blind-tested, repaired and published safely?
+- `alignment-review.md`: How do past Langfuse turns and mode mismatches become held lessons through alignment review?
+- `observability.md`: What do I see in Langfuse once wired: prompt and skill versions, normalized tool names and automated scores?
+- `playbook-methods.md`: How do the playbook method skills evaluate, extract and prune a target project's practices?
+- `downstream-wiring.md`: What does a prompts repository or system configuration receive when consuming this flake?
 
-## Where to verify the experience
+Keep `README.md`, `index.md` and `SUMMARY.md` aligned with these questions. Leave CLI flags, JSON schemas and step-by-step procedures to skills, `--help` and `persona/VERIFICATION.md`. Keep dated architectural records in `docs/decisions/`, outside `docs/src/`.
 
-- Check persona commands against `python -m core --help` and the operations in `.agents/skills/persona-interview/SKILL.md`.
-- Check publication against both docs workflows. Distinguish readable Markdown in a PR from a deployed preview. Only changes that affect the user or explicit docs requests need page edits.
-- Do not document the playbook product here; its consumer pages and commands belong in `dev-templates`.
+## Where to verify claims
+
+- Check vision and component boundaries against `STRATEGY.md` and `flake.nix`.
+- Check research, calibration and experiment behavior against `.agents/skills/research/SKILL.md`, `.agents/skills/experiment/SKILL.md` and `langfuse/`.
+- Check capability and boundary methods against `.agents/skills/capability/SKILL.md` and `.agents/skills/boundary/SKILL.md`.
+- Check interview, persona and alignment flows against `.agents/skills/interview/`, `.agents/skills/persona-interview/`, `.agents/skills/alignment-interview/`, `interview/` and `persona/`.
+- Check observability, version attribution and scorers against `langfuse/` and `harness/`.
+- Check playbook methods against `playbook/AGENTS.md` and `.agents/skills/playbook-*/`.
 
 ## Local validation
 
-Run `nix run --inputs-from . playbook#playbook-docs -- check` from the repository root. `nix flake check` runs it too, and the `Manual` workflow publishes from `main`.
+`nix run --inputs-from . playbook#playbook-docs -- check` validates links and the human-experience lint rules. `nix flake check` runs it too, and the `Manual` workflow publishes from `main`.

@@ -32,7 +32,7 @@ not.
 
 ## 2026-12-17 follow-up
 
-The [System map](../../../STRATEGY.md) now frames Langfuse as the native system
+The [System map](../../STRATEGY.md) now frames Langfuse as the native system
 of record and leaves downstream projects free to bring other trace or
 evaluation sources. The decision above scoped this repository's experiment
 tooling; it does not forbid those downstream sources.

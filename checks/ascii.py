@@ -7,10 +7,6 @@ PATTERNS = (
     "checks/*.py",
     "langfuse/*.py",
     "persona/profiles/alignment/**/*.md",
-    "docs/src/persona/alignment-artifacts.md",
-    "docs/src/persona/layer-profiles.md",
-    "docs/src/persona/cli-reference.md",
-    "docs/src/persona/workspaces.md",
 )
 
 
