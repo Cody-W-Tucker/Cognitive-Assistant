@@ -110,8 +110,9 @@ When the traces hold no eligible edits, or their harness and tool cannot be read
 - `warned` in at least 5 distinct files across at least 3 sessions, at least 80% of those pairs `fixed`, and at most 1 in 10 `wrong`: set the rule to `severity: error`, and the lesson to `status: extracted` and `form: check` with the rule in `mechanism`.
 - At least 3 `wrong` pairs, at least 1 in 5 of the `warned` pairs: narrow the rule, or delete it with its test and set the lesson to `retired`.
 - Never `warned` in two full evaluation windows, each at least 14 days long and each with at least 50 eligible edits: delete the rule and its test, and set the lesson to `retired` with both windows' numbers in the change.
-  A window cut short because the rule went on trial partway through it is not a full window and does not count.
-  The two windows are the current one and the one before it: split the traces at the `reviewed` date this lesson carried into this evaluation, and search the earlier part back to the later of the `reviewed` date before that one in the lesson's git history and when the rule was put on trial, counting eligible edits and warnings in each part.
+  A window is full only when the rule was put on trial on or before its starting `reviewed` date: the previous `reviewed` date for the earlier window, and the `reviewed` date carried into this evaluation for the current one.
+  Put on trial partway through a window, that window is cut short and never counts, however long the part from the trial date to its end is and however many eligible edits it holds.
+  The two windows are the current one and the one before it: split the traces at the `reviewed` date this lesson carried into this evaluation, and search the earlier part back to the previous `reviewed` date in the lesson's git history, counting eligible edits and warnings in each part.
   When there is no earlier `reviewed` date, there is no prior window. The search in the window above counts only the current part.
 - Anything else stays on trial, with the counts reported; set `reviewed` to today.
 
