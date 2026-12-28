@@ -92,20 +92,24 @@ Run `nix run --inputs-from . playbook#playbook-lessons -- check --dir lessons`.
 A rule on trial ships with `severity: hint` and a lesson whose status is `new`.
 Committed code under-counts what agents write, because a corrected mistake leaves no trace there; count the warnings agents were shown instead.
 After an edit, OpenCode and Antigravity append `This file breaks the project's rules.` to its result, then one `<file>:<line>: <severity> [<rule id>] <message>` line per finding.
-Search this project's Langfuse traces in the window for that sentence, in the edit's output or in the input of the generation after it, and count for each rule:
+Search this project's Langfuse traces in the window for that sentence, in the edit's output or in the input of the generation after it, to count the warnings.
+Count exposure separately, from the harness and tool recorded in the traces: an eligible edit is OpenCode's `edit`, `write` or `patch`, or Antigravity's `edit_file` or `write_file`, on a file in the rule's language, counted whether or not its result carried the sentence, so a clean edit counts too.
+Writes by shell commands or any other tool are not eligible, even in a session that receives these warnings, and neither are edits in other harnesses, which show no such warning.
+Count for each rule:
 
-- `edits`: edits to files in the rule's language, in sessions that receive these warnings.
+- `edits`: eligible edits.
 - `warned`: distinct pairs of session and file where the rule appeared. A warning repeated by later edits to the same file counts once.
-- `fixed`: those pairs where a later edit in the same session no longer brought the warning back and the code shows the cause gone.
+- `fixed`: those pairs where a later eligible edit in the same session no longer brought the warning back and the code shows the cause gone.
 - `wrong`: those pairs where the code was right and the rule was not, from reading them.
 
 Leave out a finding the file already had before the session.
 Claude Code and Pi show rules through a language server and other harnesses may show none, so a missing warning there says nothing.
-When the traces hold no such edits, or cannot be read, the count is unknown, not zero: leave the rule on trial and report the gap.
+When the traces hold no eligible edits, or their harness and tool cannot be read, the count is unknown, not zero: leave the rule on trial and report the gap.
 
 - `warned` and mostly `fixed`, with `wrong` rare: set the rule to `severity: error`, and the lesson to `status: extracted` and `form: check` with the rule in `mechanism`.
 - Often `wrong`: narrow the rule, or delete it with its test and set the lesson to `retired`.
-- Never `warned` over two evaluation windows, with `edits` in both: delete the rule and its test, and set the lesson to `retired` with the numbers in the change.
+- Never `warned` over two evaluation windows, with `edits` in both: delete the rule and its test, and set the lesson to `retired` with both windows' numbers in the change.
+  The two windows are the current one and the one before it: split the traces at the `reviewed` date this lesson carried into this evaluation, and search back to the `reviewed` date before that one in the lesson's git history, or all the history there is when it has none, counting eligible edits and warnings in each part. The search in the window above counts only the current part.
 - Anything else stays on trial; set `reviewed` to today.
 
 ## Review the lessons already recorded
