@@ -129,6 +129,18 @@ def interval(hits: int, total: int) -> tuple[float, float]:
     return (middle - spread) / (1 + z * z / total), (middle + spread) / (1 + z * z / total)
 
 
+def least(baseline: dict[str, int], direction: str) -> int:
+    """Fewest later exchanges whose range can clear the baseline's, if every one goes as hoped."""
+    low, high = interval(baseline["hits"], baseline["exchanges"])
+    best = 0 if direction == "down" else 1
+    size = 1
+    while True:
+        after = interval(best * size, size)
+        if (after[1] < low) if direction == "down" else (after[0] > high):
+            return size
+        size += 1
+
+
 def describe(count: dict[str, int]) -> str:
     total, hits = count["exchanges"], count["hits"]
     if not total:
@@ -312,6 +324,13 @@ def start(args: argparse.Namespace) -> None:
     baseline = tally(before, record["detector"])
     if not baseline["hits"]:
         raise Failure("the pattern does not occur before the change, so there is nothing to compare with")
+    if record["direction"] == "up" and baseline["hits"] == baseline["exchanges"]:
+        raise Failure("the pattern is in every exchange before the change, so its rate cannot go up")
+    floor = least(baseline, record["direction"])
+    if record["enough"] < floor:
+        raise Failure(f"enough is {record['enough']}, but it takes at least {floor} exchanges after the change to tell "
+                      f"a difference from {describe(baseline)}, even if every one goes as expected; raise enough, "
+                      "or look for a project where the pattern is common")
     saved = {**record, "baseline": {**baseline, "since": since.isoformat(timespec="seconds")},
              "opened_at": now().isoformat(timespec="seconds"), "opened_by": session_id(), "verdict": None}
     save(path, saved)

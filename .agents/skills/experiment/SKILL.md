@@ -73,7 +73,7 @@ JSON
 ```
 
 - `changed_at` is when agents began receiving the change, not when it merged.
-- `enough` is the number of exchanges afterwards before anyone judges.
+- `enough` is the number of exchanges afterwards before anyone judges. `experiment start` refuses a number too small to show any difference and prints the least that could. That least assumes the trouble vanishes; ask for more when it should only become rarer.
 - Add `"prompt": {"name": "agents/root", "version": 6}` when Langfuse tags the changed prompt, so work still running on the old version counts as before.
 - Records are committed and may be public. Never put quotes, names or client details in them.
 
