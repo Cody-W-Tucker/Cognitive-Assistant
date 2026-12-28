@@ -87,15 +87,25 @@ For each lesson the person accepts, write `lessons/<id>.json` with these fields:
 
 Run `nix run --inputs-from . playbook#playbook-lessons -- check --dir lessons`.
 
-## Replay the rules on trial
+## Judge the rules on trial
 
 A rule on trial ships with `severity: hint` and a lesson whose status is `new`.
-Committed code under-counts what agents write, because a corrected mistake leaves no trace there.
-Run `nix run --inputs-from . playbook#playbook-replay -- --since <window date>`, without `--since` when the window is `never`.
-`writes` is what agents wrote in the rule's language, `matched` and `sessions` how often that code brought in the pattern, and `corrected` how often a later edit in the same session took it out.
+Committed code under-counts what agents write, because a corrected mistake leaves no trace there; count the warnings agents were shown instead.
+After an edit, OpenCode and Antigravity append `This file breaks the project's rules.` to its result, then one `<file>:<line>: <severity> [<rule id>] <message>` line per finding.
+Search this project's Langfuse traces in the window for that sentence, in the edit's output or in the input of the generation after it, and count for each rule:
 
-- Agents write it and it gets corrected: set the rule to `severity: error`, and the lesson to `status: extracted` and `form: check` with the rule in `mechanism`.
-- Agents do not write it over two evaluation windows, with writes in its language in both: delete the rule and its test, and set the lesson to `retired` with the numbers in the change.
+- `edits`: edits to files in the rule's language, in sessions that receive these warnings.
+- `warned`: distinct pairs of session and file where the rule appeared. A warning repeated by later edits to the same file counts once.
+- `fixed`: those pairs where a later edit in the same session no longer brought the warning back and the code shows the cause gone.
+- `wrong`: those pairs where the code was right and the rule was not, from reading them.
+
+Leave out a finding the file already had before the session.
+Claude Code and Pi show rules through a language server and other harnesses may show none, so a missing warning there says nothing.
+When the traces hold no such edits, or cannot be read, the count is unknown, not zero: leave the rule on trial and report the gap.
+
+- `warned` and mostly `fixed`, with `wrong` rare: set the rule to `severity: error`, and the lesson to `status: extracted` and `form: check` with the rule in `mechanism`.
+- Often `wrong`: narrow the rule, or delete it with its test and set the lesson to `retired`.
+- Never `warned` over two evaluation windows, with `edits` in both: delete the rule and its test, and set the lesson to `retired` with the numbers in the change.
 - Anything else stays on trial; set `reviewed` to today.
 
 ## Review the lessons already recorded
