@@ -6,6 +6,8 @@ When you notice an agent habit, a repeated correction or needless back-and-forth
 
 Describe the friction you noticed. Your agent inspects recent Langfuse traces to establish the before baseline, agrees on one concrete change with you and records the experiment in your downstream prompts repository.
 
+You also agree how many later exchanges to collect before judging. If that number is too small to show any difference from the baseline, starting stops and tells you the least that could work. That least assumes the trouble disappears, so choose more when you expect it only to become rarer. If the pattern already appears in every baseline exchange and should become more common, an experiment cannot start.
+
 After you live with the change across real sessions, ask whether it worked. Your agent compares the expected outcome, the before baseline and the actual post-change hit rate alongside the prompt versions in force.
 
 ## Seeing experiments in Langfuse
