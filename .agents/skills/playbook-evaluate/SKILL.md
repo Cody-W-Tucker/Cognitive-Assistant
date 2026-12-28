@@ -90,6 +90,7 @@ Run `nix run --inputs-from . playbook#playbook-lessons -- check --dir lessons`.
 ## Judge the rules on trial
 
 A rule on trial ships with `severity: hint` and a lesson whose status is `new`.
+Count traces for it only from when it was on trial: the commit in git history that shipped it at `severity: hint` as its lesson became `new`.
 Committed code under-counts what agents write, because a corrected mistake leaves no trace there; count the warnings agents were shown instead.
 After an edit, OpenCode and Antigravity append `This file breaks the project's rules.` to its result, then one `<file>:<line>: <severity> [<rule id>] <message>` line per finding.
 Search this project's Langfuse traces in the window for that sentence, in the edit's output or in the input of the generation after it, to count the warnings.
@@ -109,7 +110,8 @@ When the traces hold no eligible edits, or their harness and tool cannot be read
 - `warned` and mostly `fixed`, with `wrong` rare: set the rule to `severity: error`, and the lesson to `status: extracted` and `form: check` with the rule in `mechanism`.
 - Often `wrong`: narrow the rule, or delete it with its test and set the lesson to `retired`.
 - Never `warned` over two evaluation windows, with `edits` in both: delete the rule and its test, and set the lesson to `retired` with both windows' numbers in the change.
-  The two windows are the current one and the one before it: split the traces at the `reviewed` date this lesson carried into this evaluation, and search back to the `reviewed` date before that one in the lesson's git history, or all the history there is when it has none, counting eligible edits and warnings in each part. The search in the window above counts only the current part.
+  The two windows are the current one and the one before it: split the traces at the `reviewed` date this lesson carried into this evaluation, and search the earlier part back to the later of the `reviewed` date before that one in the lesson's git history and when the rule was put on trial, counting eligible edits and warnings in each part.
+  When there is no earlier `reviewed` date, there is no prior window. The search in the window above counts only the current part.
 - Anything else stays on trial; set `reviewed` to today.
 
 ## Review the lessons already recorded
