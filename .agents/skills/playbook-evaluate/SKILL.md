@@ -107,12 +107,13 @@ Leave out a finding the file already had before the session.
 Claude Code and Pi show rules through a language server and other harnesses may show none, so a missing warning there says nothing.
 When the traces hold no eligible edits, or their harness and tool cannot be read, the count is unknown, not zero: leave the rule on trial and report the gap.
 
-- `warned` and mostly `fixed`, with `wrong` rare: set the rule to `severity: error`, and the lesson to `status: extracted` and `form: check` with the rule in `mechanism`.
-- Often `wrong`: narrow the rule, or delete it with its test and set the lesson to `retired`.
-- Never `warned` over two evaluation windows, with `edits` in both: delete the rule and its test, and set the lesson to `retired` with both windows' numbers in the change.
+- `warned` in at least 5 distinct files across at least 3 sessions, at least 80% of those pairs `fixed`, and at most 1 in 10 `wrong`: set the rule to `severity: error`, and the lesson to `status: extracted` and `form: check` with the rule in `mechanism`.
+- At least 3 `wrong` pairs, at least 1 in 5 of the `warned` pairs: narrow the rule, or delete it with its test and set the lesson to `retired`.
+- Never `warned` in two full evaluation windows, each at least 14 days long and each with at least 50 eligible edits: delete the rule and its test, and set the lesson to `retired` with both windows' numbers in the change.
+  A window cut short because the rule went on trial partway through it is not a full window and does not count.
   The two windows are the current one and the one before it: split the traces at the `reviewed` date this lesson carried into this evaluation, and search the earlier part back to the later of the `reviewed` date before that one in the lesson's git history and when the rule was put on trial, counting eligible edits and warnings in each part.
   When there is no earlier `reviewed` date, there is no prior window. The search in the window above counts only the current part.
-- Anything else stays on trial; set `reviewed` to today.
+- Anything else stays on trial, with the counts reported; set `reviewed` to today.
 
 ## Review the lessons already recorded
 
