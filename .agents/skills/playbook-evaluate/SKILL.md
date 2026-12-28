@@ -94,6 +94,7 @@ Count traces for it only from when it was on trial: the commit in git history th
 Committed code under-counts what agents write, because a corrected mistake leaves no trace there; count the warnings agents were shown instead.
 After an edit, OpenCode and Antigravity append `This file breaks the project's rules.` to its result, then one `<file>:<line>: <severity> [<rule id>] <message>` line per finding.
 Search this project's Langfuse traces in the window for that sentence, in the edit's output or in the input of the generation after it, to count the warnings.
+Count a harness's eligible edits only from the first time that sentence appears in that harness's traces, for any rule and in any project; this is the one search that looks beyond this project, because a project with clean code may never show a warning of its own.
 Count exposure separately, from the harness and tool recorded in the traces: an eligible edit is OpenCode's `edit`, `write` or `patch`, or Antigravity's `edit_file` or `write_file`, on a file in the rule's language, counted whether or not its result carried the sentence, so a clean edit counts too.
 Writes by shell commands or any other tool are not eligible, even in a session that receives these warnings, and neither are edits in other harnesses, which show no such warning.
 Count for each rule:
@@ -105,12 +106,14 @@ Count for each rule:
 
 Leave out a finding the file already had before the session.
 Claude Code and Pi show rules through a language server and other harnesses may show none, so a missing warning there says nothing.
+Before that first appearance, or when it never appears, warnings may not have been reaching agents: the count is unknown, not zero, and the rule stays on trial.
 When the traces hold no eligible edits, or their harness and tool cannot be read, the count is unknown, not zero: leave the rule on trial and report the gap.
 
 - `warned` in at least 5 distinct files across at least 3 sessions, at least 80% of those pairs `fixed`, and at most 1 in 10 `wrong`: set the rule to `severity: error`, and the lesson to `status: extracted` and `form: check` with the rule in `mechanism`.
 - At least 3 `wrong` pairs, at least 1 in 5 of the `warned` pairs: narrow the rule, or delete it with its test and set the lesson to `retired`.
 - Never `warned` in two full evaluation windows, each at least 14 days long and each with at least 50 eligible edits: delete the rule and its test, and set the lesson to `retired` with both windows' numbers in the change.
   A window is full only when the rule was put on trial on or before its starting `reviewed` date: the previous `reviewed` date for the earlier window, and the `reviewed` date carried into this evaluation for the current one.
+  A window that starts before a harness's first appearance of the sentence is not a full window for that harness, the same as one cut short by the trial date.
   Put on trial partway through a window, that window is cut short and never counts, however long the part from the trial date to its end is and however many eligible edits it holds.
   The two windows are the current one and the one before it: split the traces at the `reviewed` date this lesson carried into this evaluation, and search the earlier part back to the previous `reviewed` date in the lesson's git history, counting eligible edits and warnings in each part.
   When there is no earlier `reviewed` date, there is no prior window. The search in the window above counts only the current part.
