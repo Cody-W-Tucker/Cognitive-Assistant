@@ -71,3 +71,10 @@ Context intents have since moved under `harness/` in the prompts
 repository (`harness/context.json` and `harness/context/`), with the
 legacy root layout still supported during the transition. See
 [Where private and public data live](../src/persona-interview.md#where-private-and-public-data-live).
+
+2026-12-29 follow-up: a blind-test run or adjustment-coverage review
+recorded under an old digest counts as current when the snapshot saved
+for that digest holds exactly the current artifacts. The comparison
+ignores only the snapshot's retired `workspaces/skills/tools` folder.
+An edited, missing or extra artifact still needs a new run or review;
+the ledger is not rewritten.
