@@ -42,11 +42,14 @@ def targets(profile: str) -> dict[str, str]:
 
 
 def latest(profile: str) -> dict[str, Any] | None:
-    key = snapshot(profile)
-    return next((
-        row for row in reversed(paths.read_jsonl(ledger_path()))
-        if isinstance(row, dict) and row.get("profile") == profile and row.get("snapshot") == key
-    ), None)
+    fingerprint = adjustments.fingerprint(profile)
+    for row in reversed(paths.read_jsonl(ledger_path())):
+        if not isinstance(row, dict) or row.get("profile") != profile:
+            continue
+        rules, _, outputs = str(row.get("snapshot")).rpartition(":")
+        if rules == fingerprint and blind.tested_outputs(profile, outputs):
+            return row
+    return None
 
 
 def blocker(profile: str) -> str:
