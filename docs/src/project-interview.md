@@ -5,7 +5,7 @@ Unlike a persona interview, it records the project itself: why it matters, what 
 
 ## Running the interview
 
-Ask your agent to interview you about a project, or to pick up, check or revise an earlier outline.
+Ask your agent to interview you about a project, or to pick up, check or revise an earlier outline. A chat agent that speaks MCP, such as Hermes, can run it the same way; see [Shape your persona](persona-interview.md) for that access.
 It first reads what already answers its questions: earlier outlines, the project's vision and decisions, open issues, code and your past notes.
 It tells you in a sentence or two what it thinks you already want, then asks about the most important gap instead of anything it could look up.
 

@@ -17,6 +17,12 @@ Discover the persona operations by description through the supplied execution
 capability or with `interview schema` and `interview call NAME` (pipe one JSON
 object). Keep tool output and worker work out of the person-facing conversation.
 
+Some harnesses reach these operations through an MCP server's `search` and
+`call` tools, without the ones that build, test or publish and without access to
+files under `$CA_HOME`. There, run the interview and record held lessons, then
+tell the person that building continues in a coding session in their prompts
+repository.
+
 ## Work from the evidence
 
 1. Check existing state with `persona_state` and read the relevant questionnaires

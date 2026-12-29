@@ -8,6 +8,8 @@ Ask your agent to start, resume or replay your persona interview from your promp
 
 When history already shows a lesson's boundary, the interview records it without asking a hypothetical. Otherwise it asks one sharp edge question and uses a fresh worker to test whether the lesson predicts your actual choice.
 
+A chat agent that speaks MCP, such as Hermes, can run the interview the same way and record held lessons in the same ledger. That setup hides building, testing and publishing and gives the chat agent no access to files under `$CA_HOME`. It tells you that building continues in a coding session in your prompts repository.
+
 ## Resuming across sessions
 
 Open cases, interview notes and ledgers survive across sessions. Starting a new chat picks up the open case right where you left off instead of repeating answered ground.
