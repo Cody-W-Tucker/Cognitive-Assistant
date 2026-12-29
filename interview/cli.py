@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone interview CLI: `schema` and `call NAME` over JSON stdin/stdout."""
+"""Standalone interview CLI: `schema`, `call NAME` and `mcp` over JSON stdin/stdout."""
 
 from __future__ import annotations
 
@@ -84,6 +84,21 @@ def _print_schema() -> int:
     return 0
 
 
+def _serve_mcp(without: Sequence[str]) -> int:
+    from interview import mcp
+
+    all_tools, _callers = _load_tools()
+    unknown = sorted(set(without) - set(all_tools))
+    if unknown:
+        raise ValueError(f"--without names unknown operations: {', '.join(unknown)}")
+
+    def operations() -> dict[str, Any]:
+        tools, _ = _load_tools()
+        return {name: definition for name, definition in tools.items() if name not in without}
+
+    return mcp.serve(sys.stdin.buffer, sys.stdout.buffer, operations, _dispatch)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     if __package__ in (None, ""):
         _install_bundled_package()
@@ -99,7 +114,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             result = _dispatch(arguments[1], args)
             print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False))
             return 0
-        raise ValueError("usage: cli.py schema | cli.py call NAME  (JSON arguments on stdin)")
+        if arguments == ["mcp"]:
+            return _serve_mcp(())
+        if len(arguments) == 3 and arguments[:2] == ["mcp", "--without"]:
+            return _serve_mcp(arguments[2].split(","))
+        raise ValueError(
+            "usage: cli.py schema | cli.py call NAME  (JSON arguments on stdin) | cli.py mcp [--without NAME,NAME]"
+        )
     except (ValueError, OSError, TypeError, KeyError, RuntimeError, ImportError, SyntaxError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
