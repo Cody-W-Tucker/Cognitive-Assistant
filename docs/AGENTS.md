@@ -8,6 +8,7 @@ Write for a person using coding agents who wants evidence-backed improvements wi
 - `research.md`: What happens when I investigate agent friction, test a claim, optimize a prompt or calibrate a judge?
 - `experiments.md`: How do I test one noticed habit or fix before and after against live traces?
 - `opportunities.md`: What do I get when I ask for adjacent capabilities or cross-boundary handoffs?
+- `project-interview.md`: What does being interviewed about a project feel like, and where does the outline land?
 - `persona-interview.md`: What does running, resuming or replaying a persona interview feel like, and where does private state live?
 - `persona-publishing.md`: How do compiled persona artifacts get blind-tested, repaired and published safely?
 - `alignment-review.md`: How do past Langfuse turns and mode mismatches become held lessons through alignment review?
@@ -22,7 +23,7 @@ Keep `README.md`, `index.md` and `SUMMARY.md` aligned with these questions. Leav
 - Check vision and component boundaries against `STRATEGY.md` and `flake.nix`.
 - Check research, calibration and experiment behavior against `.agents/skills/research/SKILL.md`, `.agents/skills/experiment/SKILL.md` and `langfuse/`.
 - Check capability and boundary methods against `.agents/skills/capability/SKILL.md` and `.agents/skills/boundary/SKILL.md`.
-- Check interview, persona and alignment flows against `.agents/skills/interview/`, `.agents/skills/persona-interview/`, `.agents/skills/alignment-interview/`, `interview/` and `persona/`.
+- Check interview, persona, project and alignment flows against `.agents/skills/interview/`, `.agents/skills/persona-interview/`, `.agents/skills/project-interview/`, `.agents/skills/alignment-interview/`, `interview/` and `persona/`.
 - Check observability, version attribution and scorers against `langfuse/` and `harness/`.
 - Check playbook methods against `playbook/AGENTS.md` and `.agents/skills/playbook-*/`.
 

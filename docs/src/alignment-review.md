@@ -10,7 +10,7 @@ For each case, you react to what the agent actually did versus what you wanted. 
 
 ## Reusing the interview loop
 
-Both persona interviews and alignment reviews share the same subject-neutral interview engine and OpenCode plugin. State stays scoped per working directory under `$CA_HOME`, so an alignment review never mixes with a persona interview.
+Persona, project and alignment interviews share the same subject-neutral interview engine and OpenCode plugin. State stays scoped per working directory under `$CA_HOME`, so an alignment review never mixes with a persona or project interview.
 
 ## How it's built
 
