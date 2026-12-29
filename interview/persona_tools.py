@@ -31,7 +31,8 @@ from interview import persona_schema, persona_workers
 PROFILES = list_profiles()
 _BLIND_STATE_FIELDS = (
     "run", "cases", "held_out", "replay_passed", "judged",
-    "soul_matched", "control_matched", "passed",
+    "soul_matched", "control_matched", "held_out_judged",
+    "held_out_soul_matched", "held_out_control_matched", "passed",
 )
 _BLIND_VALIDATION_FIELDS = (*_BLIND_STATE_FIELDS, "previous_run", "regressions")
 
@@ -735,8 +736,8 @@ def _blind(args: dict[str, Any]) -> dict[str, Any]:
         return {
             **result,
             "cases": blind.cases(profile),
-            "baseline": {"arm": "control", "matched": result["control_matched"]},
-            "improved": result["soul_matched"] > result["control_matched"],
+            "baseline": {"arm": "control", "matched": result["held_out_control_matched"]},
+            "improved": result["held_out_soul_matched"] > result["held_out_control_matched"],
         }
     if action in {"case", "predict", "judge", "diagnose"}:
         handlers = {

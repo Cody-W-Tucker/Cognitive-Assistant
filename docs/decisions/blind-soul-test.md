@@ -1,6 +1,8 @@
 # Blind test of the compiled outputs
 
-> Extended by [bounded discovery](bounded-discovery.md): replay must pass before held-out cases, perfect ties add one extra case at a time (at most two), and scored misses go through an independent diagnosis to recompile, targeted interview, or human review with retry limits. See [Blind testing and repair](../src/persona-publishing.md#blind-testing-and-repair) for current behavior.
+> Pass rule superseded 2026-12-29; see [Pass on new questions](#pass-on-new-questions-2026-12-29).
+
+> Extended by [bounded discovery](bounded-discovery.md): scored misses go through an independent diagnosis to recompile, targeted interview, or human review with retry limits. Its replay gate and perfect-tie rule are superseded below. See [Blind testing and repair](../src/persona-publishing.md#blind-testing-and-repair) for current behavior.
 
 Decided 2026-12-11.
 
@@ -63,3 +65,22 @@ injection is off.
 ## Superseding decision (2026-12-12)
 
 The settled-hypothetical replay rule above is superseded: replay cases are the original primary interview question and its paired verbatim answer, one case per entry per profile, without post-answer hints.
+
+## Pass on new questions (2026-12-29)
+
+Only held-out cases decide the test. A profile passes with at least five judged
+held-out cases when the outputs match at least 80% of them and at least two
+more than the control. Enough matches without that lead means the questions
+were too easy, so up to two extra cases are asked, one at a time, before it
+counts as a failure. Replay cases are optional; their misses are notes and
+block neither held-out cases nor the pass. A failed run is still diagnosed, and
+a recompile still needs an adjustment for every held-out miss. A failed run in
+which no held-out answer was wrong — only the lead over the control fell short
+— can be diagnosed for interview or review but never for recompile, since the
+persona made no mistake and harder questions are needed.
+
+Requiring every case to match meant no persona ever passed. Over 23 runs in
+December, repairs raised replay to a perfect score, but only five held-out
+cases were ever judged, and the outputs and the control matched one each.
+Replay measured memory of answers that had shaped the outputs. The person
+agreed to this mark on 2026-12-29.

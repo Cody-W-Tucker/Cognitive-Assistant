@@ -1,5 +1,7 @@
 # Draft when ready; measure prediction after compilation
 
+> Superseded in part 2026-12-29: replay no longer gates the fresh blind test. See [Pass on new questions](blind-soul-test.md#pass-on-new-questions-2026-12-29).
+
 Readiness is a judgment about whether the evidence supports a useful draft.
 Requiring the interviewer to anticipate every future situation kept moving
 the finish line. This replaces the discretionary exit and unconditional

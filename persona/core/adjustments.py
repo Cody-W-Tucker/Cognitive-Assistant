@@ -181,9 +181,10 @@ def _require_recompile(profile: str, run_id: str, case_ids: list[str]) -> tuple[
     if not run or run["id"] != run_id or not diagnosis or diagnosis.get("action") != "recompile":
         raise ValueError("run must be the current blind run diagnosed for recompile")
     cases = blind.cases(profile)
-    misses = {case["id"]: case for case in cases if (case.get("judgment") or {}).get("soul") == "missed"}
-    if not misses or set(case_ids) != set(misses):
-        raise ValueError("batch must cover every missed case from the current run exactly once")
+    misses = {case["id"]: case["origin"] for case in cases if (case.get("judgment") or {}).get("soul") == "missed"}
+    held_out = {identifier for identifier, origin in misses.items() if origin == "held-out"}
+    if not case_ids or not held_out <= set(case_ids) <= set(misses):
+        raise ValueError("batch must cover every missed held-out case from the current run once, and only missed cases")
     if covered(profile, run_id):
         raise ValueError("this run has already been handled")
     return cases, diagnosis
