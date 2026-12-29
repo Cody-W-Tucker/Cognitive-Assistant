@@ -78,11 +78,38 @@ record and review representation corrections from misses. Only held-out cases
 decide the test, and only the person's words are answers. It passes with five
 judged held-out cases when the soul matches at least 80% and at least two more
 than the control. Replay cases are optional and never block; read their misses
-as notes. Ask the held-out questions as soon as both predictions exist. After a
+as notes. Ask fresh held-out questions (ones with no recorded answer yet) as
+soon as both predictions exist; banked cases reused from an earlier run already
+have an answer and are not asked again. After a
 failure, repeat the shared loop and record held lessons before recompiling. Report predictive fidelity separately from support
 for a stated aspiration. Show one concrete choice the aspiration would change
 and use the person's judgment of its usefulness; never score a desired habit as
 observed.
+
+### Held-out questions asked in another harness
+
+The person may want to answer held-out questions where the blind-test
+operations are missing. After both predictions exist for a fresh held-out
+question with no recorded answer yet (never a banked case reused from an
+earlier run, whose answer already exists), the building session queues it as
+a case with the subject `blind-test`, the source `blind:<case id>` and the
+exact question as its situation. Cases are scoped to the directory they were
+opened in, and the chat agent reaches the interview over MCP, whose directory
+is fixed, so queue the case in that directory. Before queueing, check
+`case_list` there for an open case with the same source and do not queue a
+second one for the same blind case. Nothing about a prediction goes in the
+case.
+
+Whoever asks takes the open `blind-test` cases that have no account, one at a
+time. Ask the question as written, without hints, examples, your own view or a
+probing follow-up. If the person asks what it means, clarify the wording only.
+Save their whole answer verbatim with one `case_account`. Skip the rest of the
+loop: no lesson, compass, hypothetical or prediction, and leave the case open.
+Say how many are left, and that scoring happens in a coding session.
+
+In that same MCP directory, the building session reads each answer back,
+records it verbatim with `persona_blind` `answer`, then closes the case as
+`abandoned`, because it never held a lesson.
 
 ## Finish, override, publish
 
