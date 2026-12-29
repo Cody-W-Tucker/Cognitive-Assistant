@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 import uuid
 from pathlib import Path
@@ -98,6 +99,25 @@ def snapshot_outputs(profile: str) -> Path:
     return target
 
 
+def tested_outputs(profile: str, outputs: Any) -> bool:
+    """Whether digest ``outputs`` names the current artifacts.
+
+    Digests recorded before the build moved to CA home hashed other paths and the
+    retired ``tools`` skills, so fall back to the content of the saved snapshot.
+    """
+    if outputs == artifact_digest(profile):
+        return True
+    if not isinstance(outputs, str) or not re.fullmatch(r"[0-9a-f]{12}", outputs):
+        return False
+    root = snapshot_dir(outputs)
+    retired = root / "workspaces" / "skills" / "tools"
+    saved = {
+        path.relative_to(root): path.read_bytes()
+        for path in root.rglob("*") if path.is_file() and not path.is_relative_to(retired)
+    }
+    return bool(saved) and saved == {path.relative_to(paths.BUILD_ROOT): path.read_bytes() for path in artifacts(profile)}
+
+
 def _runs(rows: list[dict[str, Any]], profile: str) -> list[dict[str, Any]]:
     return [
         row for row in rows if row["type"] == "run" and row.get("profile") == profile
@@ -107,11 +127,10 @@ def _runs(rows: list[dict[str, Any]], profile: str) -> list[dict[str, Any]]:
 
 def current_run(profile: str) -> dict[str, Any] | None:
     stamp = current_stamp(profile)
-    outputs = artifact_digest(profile)
-    runs = [
-        row for row in _runs(records(), profile) if row.get("stamp") == stamp and row.get("outputs") == outputs
-    ]
-    return runs[-1] if runs else None
+    return next((
+        row for row in reversed(_runs(records(), profile))
+        if row.get("stamp") == stamp and tested_outputs(profile, row.get("outputs"))
+    ), None)
 
 
 def earlier_held_out(profile: str) -> list[dict[str, Any]]:
