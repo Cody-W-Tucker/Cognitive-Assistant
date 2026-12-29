@@ -182,8 +182,10 @@ def _validate_gate(profiles: list[Any]) -> tuple[bool, list[str]]:
         if problem:
             details.append(f"{p.name}: {problem}")
         details.append(
-            f"{p.name}: replay {'passed' if result['replay_passed'] else 'pending or failed'}; blind test {'passed' if result['passed'] else 'not passed'}; {result['cases']} cases "
-            f"({result['held_out']} held-out), {result['judged']} judged, soul {result['soul_matched']} vs control {result['control_matched']} matched"
+            f"{p.name}: blind test {'passed' if result['passed'] else 'not passed'}; {result['cases']} cases "
+            f"({result['held_out']} held-out), {result['judged']} judged, "
+            f"held-out soul {result['held_out_soul_matched']} vs control {result['held_out_control_matched']} of {result['held_out_judged']} judged, "
+            f"all cases soul {result['soul_matched']} vs control {result['control_matched']} matched"
         )
     return healthy, details
 

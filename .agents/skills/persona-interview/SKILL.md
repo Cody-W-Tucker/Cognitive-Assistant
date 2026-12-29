@@ -68,10 +68,12 @@ over the collected held lessons: start a run, have separate workers write
 cases, predict for the soul and control arms, and judge blinded. Record
 held-out answers only after both predictions exist. Check `persona_blind`
 `show` for soul versus baseline and regressions; use `persona_adjustment` to
-record and review representation corrections from misses. Replay must pass
-before held-out cases, and only the person's words are answers. Treat the blind
-test as the gate: repeat the shared loop and record held lessons until the
-compiled outputs pass it. Report predictive fidelity separately from support
+record and review representation corrections from misses. Only held-out cases
+decide the test, and only the person's words are answers. It passes with five
+judged held-out cases when the soul matches at least 80% and at least two more
+than the control. Replay cases are optional and never block; read their misses
+as notes. Ask the held-out questions as soon as both predictions exist. After a
+failure, repeat the shared loop and record held lessons before recompiling. Report predictive fidelity separately from support
 for a stated aspiration. Show one concrete choice the aspiration would change
 and use the person's judgment of its usefulness; never score a desired habit as
 observed.
