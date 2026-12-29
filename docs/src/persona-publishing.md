@@ -8,9 +8,11 @@ Multiple independent drafter workers produce candidate profiles from your ledger
 
 ## Blind testing and repair
 
-Before anything publishes, fresh blind predictors answer real situations from your history using the new artifacts against a control predictor, without seeing your recorded answer. An independent judge compares both predictions against what you actually did.
+Before anything publishes, fresh blind predictors answer new questions using the new artifacts against a control predictor, without seeing your answers. An independent judge compares both predictions against what you actually say.
 
-When the new artifacts miss a case, a fresh worker diagnoses the miss into a durable adjustment rule, a targeted follow-up question or human review. Repair compiles revise from the tested baseline without copying raw test text into your persona.
+With five judged new questions, the artifacts pass when they match at least 80% of your answers and at least two more than the control. When the matches are enough but the lead is not, the test asks up to two more questions, one at a time. After seven judged questions without that lead, the test fails. Questions drawn from situations already in your history do not decide the test. A miss there is a note, not a blocker.
+
+When the new questions fail the test, a fresh worker diagnoses each held-out miss into a durable adjustment rule, a targeted follow-up question or human review. If every new answer matched but the control stayed close, diagnosis can route to a question or review, never a recompile. Repair compiles revise from the tested baseline without copying raw test text into your persona.
 
 ## Safe publishing
 
