@@ -540,10 +540,14 @@ def diagnose(record: Any) -> dict[str, Any]:
     with paths.ledger_lock(ledger_path()):
         result = results(profile)
         rows = cases(profile)
-        if result["run"] != record["run"] or not result["misses"] or diagnosis(record["run"]):
-            raise ValueError("expected undiagnosed misses from the current run")
+        if result["run"] != record["run"] or diagnosis(record["run"]):
+            raise ValueError("expected undiagnosed current run")
         if held_out_verdict(_held_out_judgments(rows)) is not False:
             raise ValueError("diagnose only a run whose judged held-out cases failed the pass mark")
+        if record["action"] == "recompile" and not any(
+            row["origin"] == "held-out" and row["judgment"] and row["judgment"]["soul"] != "matched" for row in rows
+        ):
+            raise ValueError("no held-out answer was wrong, so ask harder questions or send it to human review")
         for case in rows:
             if record["author"] in {
                 case["author"], (case["judgment"] or {}).get("author"), *(arm["author"] for arm in case["predictions"].values()),

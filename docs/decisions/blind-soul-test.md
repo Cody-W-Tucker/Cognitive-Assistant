@@ -74,7 +74,10 @@ more than the control. Enough matches without that lead means the questions
 were too easy, so up to two extra cases are asked, one at a time, before it
 counts as a failure. Replay cases are optional; their misses are notes and
 block neither held-out cases nor the pass. A failed run is still diagnosed, and
-a recompile still needs an adjustment for every held-out miss.
+a recompile still needs an adjustment for every held-out miss. A failed run in
+which no held-out answer was wrong — only the lead over the control fell short
+— can be diagnosed for interview or review but never for recompile, since the
+persona made no mistake and harder questions are needed.
 
 Requiring every case to match meant no persona ever passed. Over 23 runs in
 December, repairs raised replay to a perfect score, but only five held-out
