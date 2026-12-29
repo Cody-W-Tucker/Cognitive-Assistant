@@ -9,7 +9,6 @@ from typing import Any, BinaryIO, Callable
 
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 MAX_LINE_BYTES = 1024 * 1024
-OPERATION_ERRORS = (ValueError, OSError, TypeError, KeyError, RuntimeError, ImportError, SyntaxError)
 PARSE_ERROR = -32700
 INVALID_REQUEST = -32600
 METHOD_NOT_FOUND = -32601
@@ -97,7 +96,7 @@ def _run_tool(params: Any, operations: Operations, dispatch: Dispatch) -> dict[s
             available = operations()
             result = _search(available, args) if params["name"] == "search" else _call(available, dispatch, args)
         text = json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False)
-    except OPERATION_ERRORS as error:
+    except Exception as error:
         return {"content": [{"type": "text", "text": f"error: {error}"}], "isError": True}
     return {"content": [{"type": "text", "text": text}]}
 
@@ -141,13 +140,15 @@ def respond(line: bytes, operations: Operations, dispatch: Dispatch) -> dict[str
         result = _result(message["method"], message.get("params"), operations, dispatch)
     except ProtocolError as error:
         return _error(message["id"], error.code, str(error))
+    except Exception as error:
+        return _error(message["id"], INTERNAL_ERROR, f"internal error: {error}")
     return {"jsonrpc": "2.0", "id": message["id"], "result": result}
 
 
 def _send(sink: BinaryIO, response: dict[str, Any]) -> None:
     try:
         payload = json.dumps(response, ensure_ascii=False, allow_nan=False).encode("utf-8")
-    except (TypeError, ValueError):
+    except Exception:
         payload = json.dumps(
             _error(None, INTERNAL_ERROR, "internal error: unserializable response"),
             ensure_ascii=False,
