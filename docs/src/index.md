@@ -30,5 +30,5 @@ flowchart LR
 Read the manual by what you want to do:
 
 - **Applied research:** [investigate agent behavior](research.md), [run a live experiment](experiments.md), [find opportunities](opportunities.md).
-- **Interviews & persona:** [shape your persona](persona-interview.md), [compile and publish artifacts](persona-publishing.md), [review past turns](alignment-review.md).
+- **Interviews & persona:** [outline a project](project-interview.md), [shape your persona](persona-interview.md), [compile and publish artifacts](persona-publishing.md), [review past turns](alignment-review.md).
 - **Observability & downstream:** [read Langfuse traces and scores](observability.md), [refine a playbook](playbook-methods.md), [connect a downstream repo](downstream-wiring.md).
