@@ -2,7 +2,7 @@
 
 > Pass rule superseded 2026-12-29; see [Pass on new questions](#pass-on-new-questions-2026-12-29).
 
-> Extended by [bounded discovery](bounded-discovery.md): replay must pass before held-out cases, perfect ties add one extra case at a time (at most two), and scored misses go through an independent diagnosis to recompile, targeted interview, or human review with retry limits. See [Blind testing and repair](../src/persona-publishing.md#blind-testing-and-repair) for current behavior.
+> Extended by [bounded discovery](bounded-discovery.md): scored misses go through an independent diagnosis to recompile, targeted interview, or human review with retry limits. Its replay gate and perfect-tie rule are superseded below. See [Blind testing and repair](../src/persona-publishing.md#blind-testing-and-repair) for current behavior.
 
 Decided 2026-12-11.
 
