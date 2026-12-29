@@ -13,10 +13,10 @@ in it.
 
 Name each case after the project, with the subject `project`, and make the
 situation name this project or goal uniquely, since every project case shares
-that subject. For a goal spanning projects, open the case in the person's
-notes directory, where `case_list` will find it; cases are scoped to the
-directory they were opened in. This interview needs only the core operations,
-so select no consumer for it.
+that subject. Cases are scoped to the directory they were opened in. For a goal
+spanning projects, open the case in the person's notes directory; when the
+operations come from an MCP server, its directory is fixed, so open it there.
+This interview needs only the core operations, so select no consumer for it.
 
 ## Before the first question
 

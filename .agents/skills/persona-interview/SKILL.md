@@ -84,6 +84,24 @@ for a stated aspiration. Show one concrete choice the aspiration would change
 and use the person's judgment of its usefulness; never score a desired habit as
 observed.
 
+### Held-out questions asked in another harness
+
+The person may want to answer held-out questions where the blind-test
+operations are missing. After both predictions exist for a question, the
+building session queues it as a case with the subject `blind-test`, the source
+`blind:<case id>` and the exact question as its situation. Nothing about a
+prediction goes in the case.
+
+Whoever asks takes the open `blind-test` cases that have no account, one at a
+time. Ask the question as written, without hints, examples, your own view or a
+probing follow-up. If the person asks what it means, clarify the wording only.
+Save their whole answer verbatim with one `case_account`. Skip the rest of the
+loop: no lesson, compass, hypothetical or prediction, and leave the case open.
+Say how many are left, and that scoring happens in a coding session.
+
+The building session records each answer verbatim with `persona_blind` `answer`,
+then closes the case as `abandoned`, because it never held a lesson.
+
 ## Finish, override, publish
 
 Bound questions with the shared interview skill's case loop and close cases
