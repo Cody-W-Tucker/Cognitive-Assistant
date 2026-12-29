@@ -9,12 +9,11 @@ from typing import Any, BinaryIO, Callable
 
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 MAX_LINE_BYTES = 1024 * 1024
-OPERATION_ERRORS = (ValueError, OSError, TypeError, KeyError, RuntimeError, ImportError, SyntaxError)
-
 PARSE_ERROR = -32700
 INVALID_REQUEST = -32600
 METHOD_NOT_FOUND = -32601
 INVALID_PARAMS = -32602
+INTERNAL_ERROR = -32603
 
 SERVER_TOOLS: list[dict[str, Any]] = [
     {
@@ -89,7 +88,7 @@ def _call(operations: dict[str, Any], dispatch: Dispatch, args: dict[str, Any]) 
 def _run_tool(params: Any, operations: Operations, dispatch: Dispatch) -> dict[str, Any]:
     if not isinstance(params, dict) or params.get("name") not in ("search", "call"):
         raise ProtocolError(INVALID_PARAMS, "unknown tool; expected search or call")
-    args = params.get("arguments") or {}
+    args = params.get("arguments", {})
     if not isinstance(args, dict):
         raise ProtocolError(INVALID_PARAMS, "tool arguments must be a JSON object")
     try:
@@ -97,7 +96,7 @@ def _run_tool(params: Any, operations: Operations, dispatch: Dispatch) -> dict[s
             available = operations()
             result = _search(available, args) if params["name"] == "search" else _call(available, dispatch, args)
         text = json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False)
-    except OPERATION_ERRORS as error:
+    except Exception as error:
         return {"content": [{"type": "text", "text": f"error: {error}"}], "isError": True}
     return {"content": [{"type": "text", "text": text}]}
 
@@ -123,11 +122,15 @@ def _error(identifier: Any, code: int, message: str) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": identifier, "error": {"code": code, "message": message}}
 
 
+def _reject_constant(value: str) -> Any:
+    raise ValueError(f"invalid JSON constant: {value}")
+
+
 def respond(line: bytes, operations: Operations, dispatch: Dispatch) -> dict[str, Any] | None:
     """The response to one JSON-RPC line, or None for a notification."""
     try:
-        message = json.loads(line)
-    except ValueError as error:
+        message = json.loads(line, parse_constant=_reject_constant)
+    except (ValueError, RecursionError) as error:
         return _error(None, PARSE_ERROR, f"invalid JSON: {error}")
     if not isinstance(message, dict) or not isinstance(message.get("method"), str):
         return _error(None, INVALID_REQUEST, "expected a JSON-RPC request object")
@@ -137,19 +140,41 @@ def respond(line: bytes, operations: Operations, dispatch: Dispatch) -> dict[str
         result = _result(message["method"], message.get("params"), operations, dispatch)
     except ProtocolError as error:
         return _error(message["id"], error.code, str(error))
+    except Exception as error:
+        return _error(message["id"], INTERNAL_ERROR, f"internal error: {error}")
     return {"jsonrpc": "2.0", "id": message["id"], "result": result}
+
+
+def _send(sink: BinaryIO, response: dict[str, Any]) -> None:
+    try:
+        payload = json.dumps(response, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    except Exception:
+        payload = json.dumps(
+            _error(None, INTERNAL_ERROR, "internal error: unserializable response"),
+            ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8")
+    sink.write(payload + b"\n")
+    sink.flush()
 
 
 def serve(source: BinaryIO, sink: BinaryIO, operations: Operations, dispatch: Dispatch) -> int:
     """Answer requests in order until the client closes the stream."""
-    while line := source.readline(MAX_LINE_BYTES + 1):
-        if len(line) > MAX_LINE_BYTES:
+    while True:
+        line = source.readline(MAX_LINE_BYTES + 2)
+        if not line:
+            return 0
+        oversized = len(line) > MAX_LINE_BYTES + 1 or (len(line) == MAX_LINE_BYTES + 1 and not line.endswith(b"\n"))
+        if oversized:
+            if not line.endswith(b"\n"):
+                while chunk := source.readline(64 * 1024):
+                    if chunk.endswith(b"\n"):
+                        break
             print(f"error: request exceeds {MAX_LINE_BYTES} bytes", file=sys.stderr)
-            return 1
+            _send(sink, _error(None, PARSE_ERROR, f"request exceeds {MAX_LINE_BYTES} bytes"))
+            continue
         if not line.strip():
             continue
         response = respond(line, operations, dispatch)
         if response is not None:
-            sink.write(json.dumps(response, ensure_ascii=False, allow_nan=False).encode("utf-8") + b"\n")
-            sink.flush()
-    return 0
+            _send(sink, response)
