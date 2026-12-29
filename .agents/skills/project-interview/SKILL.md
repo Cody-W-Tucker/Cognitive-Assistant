@@ -11,8 +11,12 @@ different. That skill writes a lesson about working together; this one writes
 an outline of what the person wants and why. Facts about the project belong
 in it.
 
-Name each case after the project, with the subject `project`. This interview
-needs only the core operations, so select no consumer for it.
+Name each case after the project, with the subject `project`, and make the
+situation name this project or goal uniquely, since every project case shares
+that subject. For a goal spanning projects, open the case in the person's
+notes directory, where `case_list` will find it; cases are scoped to the
+directory they were opened in. This interview needs only the core operations,
+so select no consumer for it.
 
 ## Before the first question
 
@@ -24,7 +28,9 @@ important gap. Never ask for something you could look up.
 ## The conversation
 
 Open with `case_open` and save every answer with `case_account`. Resume an
-open case from `case_list` instead of starting over. Work out:
+open case from `case_list` instead of starting over, but only the case whose
+subject is `project` and whose situation matches this project or goal; if
+none matches, open a new case rather than appending to another project's.
 
 - **Why it matters:** what is happening now that they want to change, and who
   it is for.
@@ -55,9 +61,12 @@ implementation plans and technology choices unless the person made them.
 - For a goal that spans projects, write a note in the person's notes and link
   the projects it touches.
 
-Show them the outline and ask what is wrong or missing. Then save its text with
-`lesson_draft`, and use `compass_set` to record what they care about most as
-South, with their own words as the source. A case cannot hold without it.
+Show them the outline and ask what is wrong or missing. Make their corrections
+in the outline first, then save that exact final text with `lesson_draft`,
+and use `compass_set` to record what they care about most as South, with their
+own words as the source. A case cannot hold without it. Whenever the outline
+changes afterwards, save its exact revised text with `lesson_draft` again
+before any prediction is made from it.
 
 ## Check it on a larger project
 
@@ -72,9 +81,11 @@ enough on its own:
    the answer with `hypothetical_answer`.
 4. Have a different fresh worker record `comparison_add`.
 
-A miss means the outline is missing something: revise it from their answer and
-try one more choice at most.
+A miss means the outline is missing something: revise it from their answer,
+save the revised outline's exact text with `lesson_draft`, and only then try
+one more choice at most, so the next prediction comes from the revised outline.
 
-Close with `case_close`: `held` when a check matched, or with the person's
-words as the override reason when they accept the outline without one. Tell them
-where the outline is and what is still undecided.
+Close with `case_close`: `held` when a check matched, or, when they accept the
+outline without one, with `override_reason` in their own words accepting it
+and `override_by` set to the person's name, never yourself. Tell them where
+the outline is and what is still undecided.
