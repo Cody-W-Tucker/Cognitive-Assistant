@@ -2,6 +2,28 @@
 
 A persona interview captures how you think, decide and work so your guidance survives model upgrades instead of vanishing into ad-hoc prompts.
 
+```mermaid
+flowchart LR
+    person["You"] -->|"starts, resumes or replays"| skill["Persona interview skill"]
+    skill -->|"runs each situation through"| loop["Shared interview loop"]
+    skill -->|"drafts prompts and records evidence"| core["Persona core CLI"]
+    chat["Chat agent"] -->|"calls search and call over MCP"| mcp["MCP interview server"]
+    mcp -->|"serves core interview operations"| loop
+    loop -->|"reads and writes cases"| store["Interview store"]
+    core -->|"keeps notes, ledgers and drafts under"| home["$CA_HOME"]
+    chat -->|"saves your verbatim answer"| store
+```
+
+| Part | How it's set up now | Lives in |
+| --- | --- | --- |
+| Persona interview skill | Guides the conversation and records held lessons as persona evidence. | [SKILL.md](../../.agents/skills/persona-interview/SKILL.md) |
+| Shared interview loop | Runs case, account, lesson, compass, blind prediction and compare steps. | [SKILL.md](../../.agents/skills/interview/SKILL.md), [loop.py](../../interview/loop.py) |
+| Interview engine | Stores cases, notes, evidence and situations under `$CA_HOME` and serves operations over CLI and MCP. | [interview/](../../interview/) |
+| Persona core CLI | Compiles drafts, runs blind tests, records adjustments and publishes finished artifacts. | [persona/core/](../../persona/core/) |
+| Profile prompts | Supply existential and operational questionnaires and drafter prompts. | [persona/profiles/](../../persona/profiles/) |
+| MCP interview server | Lets a chat agent search and call the shared interview operations without build, test or publish. | [mcp.py](../../interview/mcp.py), [cli.py](../../interview/cli.py) |
+| OpenCode interview plugin | Runs interview operations inside OpenCode. | [persona/driver/](../../persona/driver/) |
+
 ## Running the interview
 
 Ask your agent to start, resume or replay your persona interview from your prompts repository. Instead of marching through a static questionnaire, the interview works situation by situation through a shared loop that recalls real examples, drafts a lesson and checks where that lesson stops applying.
@@ -22,11 +44,3 @@ This repository holds only the stateless method. Everything personal stays separ
 | --- | --- |
 | `$CA_HOME` | Private interview notes, evidence ledgers, draft compiles and blind-test records. Back this up; it cannot be rebuilt from git. |
 | Your prompts repository | Finished public-by-choice `SOUL.md`, skills, agent context intents and specialist bot profiles, with no personal names or private details. |
-
-## How it's built
-
-- [Persona interview skill](../../.agents/skills/persona-interview/SKILL.md)
-- [Shared interview loop skill](../../.agents/skills/interview/SKILL.md)
-- [Interview engine](../../interview/)
-- [Persona core CLI](../../persona/core/)
-- [Profile prompts](../../persona/profiles/)

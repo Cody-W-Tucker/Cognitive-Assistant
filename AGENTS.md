@@ -45,10 +45,7 @@ functions/variables, PascalCase for classes, UPPER_CASE for constants.
 
 ## Verification
 
-The turn check evaluates the flake when a turn ends, and the No Mistakes lint
-runs `nix flake check` (`playbook-lint`, the ASCII check, Ruff and ShellCheck);
-do not run them yourself to check your work. Drive the affected
-[workflow scenarios](persona/VERIFICATION.md) independently.
+Drive the affected [workflow scenarios](persona/VERIFICATION.md) independently.
 Report what was driven and what could not be verified. Do not load or approve `.envrc`.
 Keep project decisions in `docs/decisions/` and user-facing expectations in
 `docs/src/`.
@@ -60,4 +57,4 @@ It says how a change is delivered, what the checks expect, where decisions go an
 Do not copy its text here: it comes from the playbook version this project runs, so an update brings the new text with it.
 Where this file says something different about this project, this file wins.
 
-For this repository, merge pull requests yourself at `checks-passed` without asking, after reading every commit the pipeline added, unless an `ask-user` finding is open or the person asked to review.
+When you start a change for the person: merge pull requests yourself at `checks-passed` without asking, after reading every commit the pipeline added, unless an `ask-user` finding is open or the person asked to review.

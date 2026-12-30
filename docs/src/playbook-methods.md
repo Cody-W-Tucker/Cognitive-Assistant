@@ -2,6 +2,22 @@
 
 Cognitive-Assistant holds the methods for creating and sharpening a project playbook, while the finished playbook product (templates, starter rules, checks and shipping tools) lives downstream in [dev-templates](https://github.com/Cody-W-Tucker/dev-templates).
 
+```mermaid
+flowchart LR
+    person["You"] -->|"asks a method skill about a repository"| methods["Evaluate, extract, coherence or prune skill"]
+    methods -->|"reads practices, checks and instructions"| target["Target repository"]
+    methods -->|"returns findings or proposed rules"| person
+    methods -->|"sends product changes to"| product["dev-templates"]
+```
+
+| Part | How it's set up now | Lives in |
+| --- | --- | --- |
+| Evaluate skill | Reviews how a repository's practices, checks and agent instructions hold up against real work. | [SKILL.md](../../.agents/skills/playbook-evaluate/SKILL.md) |
+| Extract skill | Turns recurring project lessons into deterministic lint rules or tool checks. | [SKILL.md](../../.agents/skills/playbook-extract/SKILL.md) |
+| Coherence skill | Checks that rules, instructions and documentation agree without contradictions. | [SKILL.md](../../.agents/skills/playbook-coherence/SKILL.md) |
+| Prune skill | Identifies stale prose, redundant rules and unnecessary complexity to remove. | [SKILL.md](../../.agents/skills/playbook-prune/SKILL.md) |
+| Playbook method guidance | Records the boundary between method guidance here and the playbook product downstream. | [AGENTS.md](../../playbook/AGENTS.md) |
+
 ## Available playbook methods
 
 Run these method skills against any target repository in your working directory:
@@ -9,18 +25,10 @@ Run these method skills against any target repository in your working directory:
 | Method | What it does |
 | --- | --- |
 | **Evaluate** | Reviews how a repository's practices, checks and agent instructions hold up against real work. |
-| **Extract** | Turns recurring project lessons into deterministic lint rules or tool checks instead of prose. |
+| **Extract** | Turns recurring project lessons into deterministic lint rules or tool checks. |
 | **Coherence** | Checks that rules, instructions and documentation across a project agree without contradictions. |
 | **Prune** | Identifies stale prose, redundant rules and unnecessary complexity to remove. |
 
 ## Separation from the playbook product
 
 Changes to starter rules, templates or shipping tools belong in `dev-templates`, not here. This repository consumes `dev-templates` as its own `playbook` input for development and does not re-export the playbook product.
-
-## How it's built
-
-- [Playbook method guidance](../../playbook/AGENTS.md)
-- [Evaluate skill](../../.agents/skills/playbook-evaluate/SKILL.md)
-- [Extract skill](../../.agents/skills/playbook-extract/SKILL.md)
-- [Coherence skill](../../.agents/skills/playbook-coherence/SKILL.md)
-- [Prune skill](../../.agents/skills/playbook-prune/SKILL.md)
