@@ -4,6 +4,8 @@
   inputs = {
     nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
     playbook.url = "github:Cody-W-Tucker/dev-templates";
+    playbook.inputs.llm-agents.inputs.nixpkgs.follows = "nixpkgs";
+    playbook.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs =
@@ -23,7 +25,7 @@
         nixpkgs.lib.genAttrs supportedSystems (
           system:
           f {
-            pkgs = import nixpkgs { inherit system; };
+            pkgs = nixpkgs.legacyPackages.${system};
           }
         );
       playbookPackages = pkgs: playbook.packages.${pkgs.stdenv.hostPlatform.system} or { };

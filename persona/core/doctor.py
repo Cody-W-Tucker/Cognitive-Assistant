@@ -60,7 +60,7 @@ def run_after_verdict(profile: str, run: Any) -> bool:
 def _corrupt(path: Any, is_valid: Any = None) -> int:
     try:
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-    except OSError:
+    except FileNotFoundError:
         return 0
     count = 0
     for line in lines:

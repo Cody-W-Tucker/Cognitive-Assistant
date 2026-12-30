@@ -342,17 +342,7 @@ def _turn_text(row: dict[str, Any]) -> tuple[str, str]:
         trace_id = row.get("traceId")
         start = row.get("startTime")
         if isinstance(trace_id, str) and trace_id and isinstance(start, str) and start:
-            try:
-                reply = _generation_answer(trace_id, start).strip()
-            except (
-                ValueError,
-                OSError,
-                KeyError,
-                TypeError,
-                RuntimeError,
-                subprocess.SubprocessError,
-            ):
-                reply = ""
+            reply = _generation_answer(trace_id, start).strip()
     return _request_text(row), reply
 
 

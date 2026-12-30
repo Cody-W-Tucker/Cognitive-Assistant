@@ -56,8 +56,9 @@ reason, and mark anything you inferred as an assumption. Leave out
 implementation plans and technology choices unless the person made them.
 
 - For one project, write it where that repository already keeps its vision or
-  plans, otherwise to `docs/outline.md`, through the repository's own change
-  process. Update an existing outline instead of adding a second one.
+  plans, otherwise as an outline in its documentation directory, through the
+  repository's own change process. Update an existing outline instead of
+  adding a second one.
 - For a goal that spans projects, write a note in the person's notes and link
   the projects it touches.
 

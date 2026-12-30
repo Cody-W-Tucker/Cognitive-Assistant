@@ -154,7 +154,7 @@ def add(record: Any) -> dict[str, Any]:
 def notes_lines() -> int:
     try:
         return len(paths.INTERVIEW_NOTES_PATH.read_text(encoding="utf-8").splitlines())
-    except OSError:
+    except FileNotFoundError:
         return 0
 
 
