@@ -370,7 +370,6 @@ def import_records(record: Any) -> list[tuple[dict[str, Any], bool]]:
         by_key = {(row["claim"], row["source"], row["quote"]): row for row in current}
         new_rows: list[dict[str, Any]] = []
         results: list[tuple[dict[str, Any], bool]] = []
-        seen: dict[tuple[str, str, str], dict[str, Any]] = {}
         for row in staged:
             key = (row["claim"], row["source"], row["quote"])
             existing = by_key.get(key)
@@ -380,20 +379,15 @@ def import_records(record: Any) -> list[tuple[dict[str, Any], bool]]:
                         "current evidence already has this claim, source and quote without matching retired provenance: "
                         f"{existing['id']}"
                     )
-                if existing.get("profile") != row.get("profile") or existing.get(
-                    "model"
-                ) != row.get("model"):
+                if (
+                    existing.get("author") != row.get("author")
+                    or existing.get("profile") != row.get("profile")
+                    or existing.get("model") != row.get("model")
+                ):
                     raise ValueError(
-                        "already imported retired evidence has different profile or model"
+                        "already imported retired evidence has different author, profile or model"
                     )
                 results.append((existing, False))
-                continue
-            if key in seen:
-                if seen[key] != row:
-                    raise ValueError(
-                        "duplicate evidence key in import with different metadata"
-                    )
-                results.append((seen[key], False))
                 continue
             created = {
                 **row,
@@ -401,7 +395,6 @@ def import_records(record: Any) -> list[tuple[dict[str, Any], bool]]:
                 "id": str(uuid.uuid4()),
                 "created_at": paths.utc_now(),
             }
-            seen[key] = created
             by_key[key] = created
             new_rows.append(created)
             results.append((created, True))
