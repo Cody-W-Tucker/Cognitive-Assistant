@@ -19,7 +19,7 @@ flowchart LR
 | Persona interview skill | Guides the conversation and records held lessons as persona evidence. | [SKILL.md](../../.agents/skills/persona-interview/SKILL.md) |
 | Shared interview loop | Runs case, account, lesson, compass, blind prediction and compare steps. | [SKILL.md](../../.agents/skills/interview/SKILL.md), [loop.py](../../interview/loop.py) |
 | Interview engine | Stores cases, notes, evidence and situations under `$CA_HOME` and serves operations over CLI and MCP. | [interview/](../../interview/) |
-| Persona core CLI | Compiles drafts, runs blind tests, records adjustments and publishes finished artifacts. | [persona/core/](../../persona/core/) |
+| Persona core CLI | Compiles drafts, runs blind and confirmation tests, records adjustments and publishes finished artifacts. | [persona/core/](../../persona/core/) |
 | Profile prompts | Supply existential and operational questionnaires and drafter prompts. | [persona/profiles/](../../persona/profiles/) |
 | MCP interview server | Lets a chat agent search and call the shared interview operations without build, test or publish. | [mcp.py](../../interview/mcp.py), [cli.py](../../interview/cli.py) |
 | OpenCode interview plugin | Runs interview operations inside OpenCode. | [persona/driver/](../../persona/driver/) |
@@ -42,5 +42,5 @@ This repository holds only the stateless method. Everything personal stays separ
 
 | Location | Holds |
 | --- | --- |
-| `$CA_HOME` | Private interview notes, evidence ledgers, draft compiles and blind-test records. Back this up; it cannot be rebuilt from git. |
+| `$CA_HOME` | Private interview notes, evidence ledgers, draft compiles, blind-test records and confirmation records and snapshots. Back this up; it cannot be rebuilt from git. |
 | Your prompts repository | Finished public-by-choice `SOUL.md`, skills, agent context intents and specialist bot profiles, with no personal names or private details. |

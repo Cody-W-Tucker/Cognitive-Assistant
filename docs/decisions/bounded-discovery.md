@@ -1,6 +1,8 @@
 # Draft when ready; measure prediction after compilation
 
 > Superseded in part 2026-12-29: replay no longer gates the fresh blind test. See [Pass on new questions](blind-soul-test.md#pass-on-new-questions-2026-12-29).
+>
+> Superseded for publication 2026-12-29: [Independent real decisions confirm publication](behavioral-confirmation.md) replaces the hypothetical blind test at the validate gate. The blind test remains for development, diagnosis and repair, with its history preserved.
 
 Readiness is a judgment about whether the evidence supports a useful draft.
 Requiring the interviewer to anticipate every future situation kept moving

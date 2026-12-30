@@ -15,7 +15,7 @@ the profile and skills.
 2. Record atomic evidence and compass situations with the evidence and situation
    commands, then compile the profile and skills with
    `python -m core compile prepare|synthesize` and the compile worker cards.
-   See [Compile, blind-test and publish](../../../docs/src/persona-publishing.md).
+   See [Compile, confirm and publish](../../../docs/src/persona-publishing.md).
 
 The earlier Question Asker and QMD retrieval services have been replaced by this
 skill and CLI workflow.

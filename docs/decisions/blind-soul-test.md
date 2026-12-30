@@ -1,6 +1,6 @@
 # Blind test of the compiled outputs
 
-> Pass rule superseded 2026-12-29; see [Pass on new questions](#pass-on-new-questions-2026-12-29).
+> Superseded for publication 2026-12-29: [Independent real decisions confirm publication](behavioral-confirmation.md) replaces the hypothetical requirement at the validate gate. The blind test, its ledger and its historical runs remain for development, diagnosis and repair. Pass rule superseded 2026-12-29; see [Pass on new questions](#pass-on-new-questions-2026-12-29).
 
 > Extended by [retired blind-test answers](retired-answer-reuse.md): after a round is finished and scored, its retired answers may be explicitly imported as development evidence.
 
