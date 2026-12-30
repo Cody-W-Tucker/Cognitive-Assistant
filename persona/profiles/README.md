@@ -4,7 +4,7 @@ The repository separates the process from its delivered results:
 
 - `.agents/skills/persona-interview/` is the persona consumer of the shared interview loop; see [Shape your persona](../../docs/src/persona-interview.md).
 - `persona/profiles/<name>/` contains committed process material: questionnaires, ensemble draft and synthesis prompts, compile prompts, and the profile's intent.
-- `$CA_HOME/workspaces/` contains the artifacts being built; finished ones are published to the prompts repository. See [Compile, blind-test and publish](../../docs/src/persona-publishing.md).
+- `$CA_HOME/workspaces/` contains the artifacts being built; finished ones are published to the prompts repository. See [Compile, confirm and publish](../../docs/src/persona-publishing.md).
 
 The profile READMEs preserve the purpose and ideals behind each profile: [alignment](alignment/README.md), [existential](existential/README.md), and [operational](operational/README.md).
 

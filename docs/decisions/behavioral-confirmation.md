@@ -33,7 +33,9 @@ session or task family; confirmation cases carry real source provenance and an
 observed outcome, not invented hypotheticals. Confirmation cases must be fresh
 against every prior run for that profile, pending or completed, and against
 both splits of those runs. The dataset name, canonical digest, baseline and
-development and confirmation case identities are recorded with the run.
+development and confirmation case identities are recorded with the run. A result
+must name that same sealed baseline; a stored result naming another baseline
+is corrupt.
 
 The result compares each confirmation case's candidate and baseline verdicts
 and records safety violations and judge calibration. The CLI computes the
@@ -50,7 +52,11 @@ outcome rather than accepting a caller's verdict:
   calibration that is provisional or below the threshold.
 
 The evaluator must be independent of the main agent and of the profile's
-evidence, situation, prediction and adjustment producers. Three non-passing
+evidence, situation, prediction and adjustment producers. Shared evidence,
+situation and prediction producers count for both profiles. Adjustment
+producers include retired and superseded adjustments, not only active ones.
+Stored run, result and resume records naming the main agent are corrupt.
+Three non-passing
 results exhaust the bounded attempt budget; another attempt needs a
 person-authored `confirmation resume` decision. A failed confirmation still
 preserves its snapshot and result history so the next compile can start from
