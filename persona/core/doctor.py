@@ -171,22 +171,17 @@ def _compile_gate(profiles: list[Any]) -> tuple[bool, list[str]]:
 
 def _validate_gate(profiles: list[Any]) -> tuple[bool, list[str]]:
     from core.adjustment_review import blocker
-    from core.blind import results
+    from core.confirmation import gate
 
     healthy = True
     details: list[str] = []
     for p in profiles:
         problem = blocker(p.name)
-        result = results(p.name)
-        healthy &= result["passed"] and not problem
+        confirmed, confirmation = gate(p.name)
+        healthy &= confirmed and not problem
         if problem:
             details.append(f"{p.name}: {problem}")
-        details.append(
-            f"{p.name}: blind test {'passed' if result['passed'] else 'not passed'}; {result['cases']} cases "
-            f"({result['held_out']} held-out), {result['judged']} judged, "
-            f"held-out soul {result['held_out_soul_matched']} vs control {result['held_out_control_matched']} of {result['held_out_judged']} judged, "
-            f"all cases soul {result['soul_matched']} vs control {result['control_matched']} matched"
-        )
+        details.append(confirmation)
     return healthy, details
 
 
@@ -242,10 +237,11 @@ def report(profile: str | None = None) -> dict[str, Any]:
     from core.adjustment_review import ledger_path as reviews_path, _stored_record as _stored_review
     from core.adjustments import _stored_batch as _stored_adjustments
     from core.blind import _stored_record as _stored_blind, ledger_path as blind_path
+    from core.confirmation import _stored_record as _stored_confirmation, ledger_path as confirmation_path
 
     rows = stage_results(profile)
     current = next((r["stage"] for r in rows if not r["healthy"]), "complete")
-    corrupt = {"evidence": _corrupt(evidence_path(), _stored_evidence), "situations": _corrupt(situation_path(), _stored_situation), "predictions": _corrupt(predictions_path(), _stored_prediction), "viability": _corrupt(viability_path(), _stored_viability), "interview-skips": _corrupt(skips_path(), _stored_skip), "blind": _corrupt(blind_path(), _stored_blind), "adjustments": _corrupt(adjustments_path(), _stored_adjustments), "adjustment-reviews": _corrupt(reviews_path(), _stored_review)}
+    corrupt = {"evidence": _corrupt(evidence_path(), _stored_evidence), "situations": _corrupt(situation_path(), _stored_situation), "predictions": _corrupt(predictions_path(), _stored_prediction), "viability": _corrupt(viability_path(), _stored_viability), "interview-skips": _corrupt(skips_path(), _stored_skip), "blind": _corrupt(blind_path(), _stored_blind), "confirmation": _corrupt(confirmation_path(), _stored_confirmation), "adjustments": _corrupt(adjustments_path(), _stored_adjustments), "adjustment-reviews": _corrupt(reviews_path(), _stored_review)}
     return {"current_stage": current, "stages": rows, "corrupt_lines": corrupt, "stamp": current_stamp()}
 
 

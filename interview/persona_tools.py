@@ -15,6 +15,7 @@ from core import (
     blind,
     compile,
     compile_runs,
+    confirmation,
     doctor,
     evidence,
     interview,
@@ -35,6 +36,10 @@ _BLIND_STATE_FIELDS = (
     "held_out_soul_matched", "held_out_control_matched", "passed",
 )
 _BLIND_VALIDATION_FIELDS = (*_BLIND_STATE_FIELDS, "previous_run", "regressions")
+_CONFIRMATION_FIELDS = (
+    "state", "passed", "outcome", "run", "cases", "expected_cases",
+    "candidate_matched", "baseline_matched", "regressions", "attempts_remaining", "reason",
+)
 
 
 def _required(args: dict[str, Any], key: str) -> str:
@@ -83,15 +88,19 @@ def _latest_override(profile: str | None = None) -> dict[str, Any] | None:
 def _validation_snapshot() -> dict[str, Any]:
     health = doctor.report()
     blind_summary: dict[str, Any] = {}
+    confirmation_summary: dict[str, Any] = {}
     for name in PROFILES:
         result = blind.results(name)
         blind_summary[name] = {key: result[key] for key in _BLIND_VALIDATION_FIELDS}
+        confirmed = confirmation.results(name)
+        confirmation_summary[name] = {key: confirmed[key] for key in _CONFIRMATION_FIELDS}
     passed = health["current_stage"] == "complete" and not any(health["corrupt_lines"].values())
     return {
         "passed": passed,
         "current_stage": health["current_stage"],
         "corrupt_lines": health["corrupt_lines"],
         "blind": blind_summary,
+        "confirmation": confirmation_summary,
     }
 
 
@@ -114,6 +123,7 @@ def _state(args: dict[str, Any]) -> dict[str, Any]:
         run = compile_runs.active_run(name)
         complete, unfinished = compile_runs.candidates(run) if run is not None else ([], [])
         result = validation["blind"][name]
+        confirmed = validation["confirmation"][name]
         used = {category for row in mine_situations for category in row.get("categories", [])}
         profiles[name] = {
             "evidence": len(mine_evidence),
@@ -140,6 +150,7 @@ def _state(args: dict[str, Any]) -> dict[str, Any]:
                 "unfinished": [path.name for path in unfinished],
             },
             "blind": {key: result[key] for key in _BLIND_STATE_FIELDS},
+            "confirmation": {key: confirmed[key] for key in _CONFIRMATION_FIELDS},
             "unseeded": [category for category in interview.seeds(name) if category not in used],
         }
     notes = interview.note_lines()
