@@ -58,27 +58,20 @@ def _stored_dataset(value: Any) -> dict[str, Any]:
     sha = _text(dataset.get("sha256"), "dataset.sha256")
     if len(sha) != 64 or any(char not in "0123456789abcdef" for char in sha.casefold()):
         raise ValueError("dataset.sha256 must be a sha256 hex digest")
+    splits: dict[str, list[dict[str, Any]]] = {}
     for split in ("development", "confirmation"):
         count = _integer(dataset.get(split), f"dataset.{split}")
         cases = dataset.get(f"{split}_cases")
         if not isinstance(cases, list) or not cases or len(cases) != count:
             raise ValueError(f"dataset.{split}_cases must list exactly dataset.{split} cases")
-        for index, case in enumerate(cases):
-            _stored_case_identity(case, f"dataset.{split}_cases[{index}]")
+        splits[split] = [_stored_case_identity(case, f"dataset.{split}_cases[{index}]") for index, case in enumerate(cases)]
+    identities = [case["id"] for split in splits.values() for case in split]
+    if len(set(identities)) != len(identities):
+        raise ValueError("stored dataset cases must have unique IDs across both splits")
+    for key in ("family", "session"):
+        if {case[key] for case in splits["development"]} & {case[key] for case in splits["confirmation"]}:
+            raise ValueError(f"stored dataset splits must share no {key}")
     return dataset
-
-
-def _stored_metrics(value: Any) -> dict[str, Any]:
-    metrics = _object(value, "metrics")
-    for key in ("cases", "expected_cases", "candidate_matched", "baseline_matched"):
-        _integer(metrics.get(key), f"metrics.{key}")
-    for key in ("regressions", "missing", "safety_violations"):
-        items = metrics.get(key)
-        if not isinstance(items, list) or any(not isinstance(item, str) or not item.strip() for item in items):
-            raise ValueError(f"metrics.{key} must be a list of non-empty strings")
-    if not isinstance(metrics.get("calibration_ok"), bool):
-        raise ValueError("metrics.calibration_ok must be a boolean")
-    return metrics
 
 
 def _stored_profile(row: dict[str, Any], kind: str) -> None:
@@ -99,6 +92,30 @@ def _stored_run(row: dict[str, Any]) -> None:
     _stored_dataset(row.get("dataset"))
 
 
+def _stored_run_row(run_id: str) -> dict[str, Any] | None:
+    for raw in paths.read_jsonl(ledger_path()):
+        if isinstance(raw, dict) and raw.get("type") == "run" and raw.get("id") == run_id:
+            try:
+                return _stored_record(raw)
+            except ValueError:
+                return None
+    return None
+
+
+def _stored_result_outcome(row: dict[str, Any], cases: list[dict[str, Any]], safety: dict[str, Any], calibration: dict[str, Any]) -> None:
+    run = _stored_run_row(str(row["run"]))
+    if run is None:
+        raise ValueError("stored result run must identify a valid stored confirmation run")
+    if row.get("profile") != run.get("profile"):
+        raise ValueError("stored result profile must match its run")
+    expected_ids = [case["id"] for case in run.get("dataset", {}).get("confirmation_cases", [])]
+    if {case["id"] for case in cases} - set(expected_ids):
+        raise ValueError("stored result cases must be in the sealed confirmation split of its run")
+    outcome, reason, metrics = _outcome(cases, expected_ids, safety, calibration)
+    if row.get("outcome") != outcome or row.get("reason") != reason or row.get("metrics") != metrics:
+        raise ValueError("stored result outcome, reason and metrics must match its cases, safety and calibration")
+
+
 def _stored_result(row: dict[str, Any]) -> None:
     _stored_profile(row, "result")
     _text(row.get("run"), "run")
@@ -113,9 +130,9 @@ def _stored_result(row: dict[str, Any]) -> None:
     cases = [_validate_case(raw, index) for index, raw in enumerate(raw_cases)]
     if len({case["id"] for case in cases}) != len(cases):
         raise ValueError("stored result cases contain duplicate IDs")
-    _validate_safety(row.get("safety"))
-    _validate_calibration(row.get("calibration"))
-    _stored_metrics(row.get("metrics"))
+    safety = _validate_safety(row.get("safety"))
+    calibration = _validate_calibration(row.get("calibration"))
+    _stored_result_outcome(row, cases, safety, calibration)
 
 
 def _stored_resume(row: dict[str, Any]) -> None:
