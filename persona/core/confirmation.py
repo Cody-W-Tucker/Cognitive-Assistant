@@ -224,8 +224,10 @@ def records() -> list[dict[str, Any]]:
         profile = str(stored.get("profile"))
         if stored["type"] == "result":
             if stored.get("outcome") == "passed":
-                failure_counts.pop(profile, None)
-                latest_failure.pop(profile, None)
+                latest = latest_failure.get(profile)
+                if latest is None or _timestamp(stored.get("created_at"), "created_at") >= latest:
+                    failure_counts.pop(profile, None)
+                    latest_failure.pop(profile, None)
             else:
                 failure_counts[profile] = failure_counts.get(profile, 0) + 1
                 failed_at = _timestamp(stored.get("created_at"), "created_at")
@@ -381,11 +383,20 @@ def _result_for(run_id: str) -> dict[str, Any] | None:
 
 def failure_count(profile: str) -> int:
     count = 0
+    latest: datetime | None = None
     for row in records():
         if row["type"] == "result" and row.get("profile") == profile:
-            count = 0 if row.get("outcome") == "passed" else count + 1
+            failed_at = _timestamp(row.get("created_at"), "created_at")
+            if row.get("outcome") == "passed":
+                if latest is None or failed_at >= latest:
+                    count = 0
+                    latest = None
+            else:
+                count += 1
+                latest = failed_at if latest is None else max(failed_at, latest)
         elif row["type"] == "resume" and row.get("profile") == profile:
             count = 0
+            latest = None
     return count
 
 
