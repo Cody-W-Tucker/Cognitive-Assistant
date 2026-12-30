@@ -31,8 +31,9 @@ digest, per-file hashes and a saved snapshot. It reads a sealed dataset of real
 decisions whose development and confirmation splits have no shared source
 session or task family; confirmation cases carry real source provenance and an
 observed outcome, not invented hypotheticals. Confirmation cases must be fresh
-against completed runs for that profile. The dataset name, canonical digest,
-baseline and confirmation case identities are recorded with the run.
+against every prior run for that profile, pending or completed, and against
+both splits of those runs. The dataset name, canonical digest, baseline and
+development and confirmation case identities are recorded with the run.
 
 The result compares each confirmation case's candidate and baseline verdicts
 and records safety violations and judge calibration. The CLI computes the
