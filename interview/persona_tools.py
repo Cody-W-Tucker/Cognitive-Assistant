@@ -810,7 +810,7 @@ def _acceptance_target() -> dict[str, Any]:
     draft = paths.ca_home() / "interview" / "drafts" / "SOUL.md"
     files = publish.finished() if paths.BOOTSTRAP_SOUL_PATH.is_file() else {}
     return {
-        "repository": str(paths.REPO_ROOT.resolve()),
+        "repository": str(publish.repository_root(paths.REPO_ROOT)),
         "draft": hashlib.sha256(draft.read_bytes()).hexdigest() if draft.is_file() else None,
         "build": {name: hashlib.sha256(data).hexdigest() for name, data in files.items()},
     }

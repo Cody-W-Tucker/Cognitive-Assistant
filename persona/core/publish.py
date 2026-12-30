@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import subprocess
 from pathlib import Path
+from typing import Any
 
 from core import paths, skill_engine
 
@@ -15,6 +17,32 @@ def record_path() -> Path:
 
 def _digest(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
+
+
+def repository_root(repository: Path | None = None) -> Path:
+    """The primary checkout root shared by every linked worktree of the prompts repository."""
+    root = (repository or paths.REPO_ROOT).resolve()
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        if (root / ".git").exists():
+            raise ValueError(f"cannot resolve the primary repository for {root}") from error
+        return root
+    common = Path(result.stdout.strip())
+    if not common.is_absolute():
+        common = (root / common).resolve()
+    if common.name != ".git" or not common.is_dir():
+        raise ValueError(f"cannot resolve the primary repository for {root}: unexpected git common directory {common}")
+    primary = common.parent.resolve()
+    if not primary.is_dir():
+        raise ValueError(f"cannot resolve the primary repository for {root}: primary directory is missing")
+    return primary
 
 
 def finished() -> dict[str, bytes]:
@@ -29,39 +57,83 @@ def finished() -> dict[str, bytes]:
     return files
 
 
+def _legacy_path(name: str) -> str | None:
+    if name == "SOUL.md":
+        return "hermes/SOUL.md"
+    if name.startswith("skills/"):
+        return "hermes/" + name
+    return None
+
+
+def _previous_files(destination: Path, previous: dict[str, Any]) -> dict[str, str]:
+    normalized: dict[str, str] = {}
+    for name, digest in previous.items():
+        if not isinstance(name, str) or not isinstance(digest, str):
+            raise ValueError("published record entries must map file paths to digests")
+        if _legacy_path(name) is None:
+            normalized[name] = digest
+    for name, digest in previous.items():
+        moved = _legacy_path(name)
+        if moved is None or moved in normalized:
+            continue
+        if (destination / name).exists():
+            normalized[name] = digest
+            continue
+        target = destination / moved
+        if not target.is_file():
+            continue
+        normalized[moved] = digest
+    return normalized
+
+
+def _prune(target: Path, destination: Path) -> None:
+    parent = target.parent
+    stops = {
+        destination,
+        destination / "skills",
+        destination / "hermes",
+        destination / "hermes" / "skills",
+    }
+    while (
+        parent not in stops
+        and parent.is_relative_to(destination)
+        and parent.is_dir()
+        and not any(parent.iterdir())
+    ):
+        parent.rmdir()
+        parent = parent.parent
+
+
 def publish() -> list[str]:
     """Write changed files and remove retired ones, leaving files published by hand alone."""
     files = finished()
-    repository = str(paths.REPO_ROOT)
+    destination = paths.REPO_ROOT.resolve()
+    repository = str(repository_root(destination))
     record = json.loads(record_path().read_text(encoding="utf-8")) if record_path().exists() else {}
-    previous = record.get(repository, {})
+    if not isinstance(record, dict):
+        raise ValueError("published record must be a JSON object")
+    previous_record = record.get(repository, {})
+    if not isinstance(previous_record, dict):
+        raise ValueError(f"published record entry for {repository} must be an object")
+    previous = _previous_files(destination, previous_record)
     changed = []
     for name in sorted({*files, *previous}):
-        target = paths.REPO_ROOT / name
+        target = destination / name
         existing = _digest(target.read_bytes()) if target.is_file() else None
         wanted = _digest(files[name]) if name in files else None
         if existing == wanted:
             continue
-        if existing is not None and existing != previous.get(name):
+        expected = previous.get(name)
+        if existing is not None and existing != expected:
             raise ValueError(f"{target} was edited outside the build; carry the edit into the build or restore the file")
         changed.append(name)
     for name in changed:
-        target = paths.REPO_ROOT / name
+        target = destination / name
         if name in files:
             paths.atomic_write(target, files[name])
         else:
             target.unlink(missing_ok=True)
-            parent = target.parent
-            while (
-                parent != paths.REPO_ROOT
-                and parent != paths.REPO_ROOT / "hermes"
-                and parent != paths.REPO_ROOT / "hermes" / "skills"
-                and parent.is_relative_to(paths.REPO_ROOT)
-                and parent.is_dir()
-                and not any(parent.iterdir())
-            ):
-                parent.rmdir()
-                parent = parent.parent
+            _prune(target, destination)
     record[repository] = {name: _digest(content) for name, content in files.items()}
     paths.atomic_write(record_path(), json.dumps(record, indent=2, sort_keys=True) + "\n")
     return changed

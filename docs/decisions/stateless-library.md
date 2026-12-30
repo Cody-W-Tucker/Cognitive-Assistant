@@ -78,3 +78,12 @@ for that digest holds exactly the current artifacts. The comparison
 ignores only the snapshot's retired `workspaces/skills/tools` folder.
 An edited, missing or extra artifact still needs a new run or review;
 the ledger is not rewritten.
+
+2026-12-30 follow-up: `published.json` is keyed by the primary checkout of
+the prompts Git repository, resolved from the common Git directory, so a
+linked worktree writes to its own branch under the same publish record and
+hand-edit safeguard. Legacy root paths (`SOUL.md` and `skills/...`) are
+recognized as the moved `hermes/` paths only when the old target is absent
+and the new target matches the recorded digest. A hand-edited published or
+retired file still stops publishing until the edit is restored or carried
+into the build, and the record itself is never edited by hand.
