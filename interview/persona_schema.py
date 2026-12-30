@@ -772,8 +772,24 @@ def tools() -> dict[str, dict[str, Any]]:
         ),
         "persona_publish": _tool(
             "Publish built SOUL and skills to the prompts repository with the existing hand-edit "
-            "safeguard; requires passing validation or a separately recorded build override.",
-            {},
+            "safeguard; requires passing validation or a separately recorded build override. "
+            "A reviewed hand edit can be reconciled only by naming its exact previous and current digests.",
+            {
+                "reconcile": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": _object(
+                        {
+                            "path": _text("Relative path of the hand-edited published file."),
+                            "previous_digest": _text("Expected digest recorded when the file was published."),
+                            "current_digest": _text("Expected digest of the hand-edited file now."),
+                        },
+                        ["path", "previous_digest", "current_digest"],
+                        description="Explicit post-review reconciliation for one or more hand-edited published files.",
+                    ),
+                    "description": "Optional exact-digest opt-in to reconcile reviewed hand-edited files.",
+                },
+            },
         ),
     }
 
