@@ -73,7 +73,9 @@ The evaluator must be independent of the main agent and of the profile's
 evidence, situation, prediction and adjustment producers. Shared evidence,
 situation and prediction producers count for both profiles. Adjustment
 producers include retired and superseded adjustments, not only active ones.
-Stored run, result and resume records naming the main agent are corrupt.
+Stored run, result and resume records naming the main agent, or an author who
+was a producer for that profile at the record's claimed decision time, are
+corrupt.
 Three non-passing
 results exhaust the bounded attempt budget; another attempt needs a
 person-authored `confirmation resume` decision. A failed confirmation still

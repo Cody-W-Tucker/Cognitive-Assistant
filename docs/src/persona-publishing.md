@@ -51,7 +51,7 @@ After a blind round is finished and decided, you can turn a retired answer into 
 - **What goes in:** one retired interview-notes entry whose question and answer match a held-out blind case, plus your claim and author for the evidence record.
 - **What comes out:** verified evidence under `$CA_HOME` naming the case, run, blind profile and judgment. Rerunning the same import returns the existing record instead of a duplicate.
 - **Who uses it:** You, through the persona core CLI. Pending, unscored, unretired or mismatched entries are refused, and quotes must come from the answer, not the question.
-- **What it relies on:** every held-out case in the run being judged with the held-out verdict decided; the entry must match the recorded blind case.
+- **What it relies on:** every held-out case in the run having a single valid judgment, with the held-out verdict decided; the entry must match the recorded blind case.
 - **What you can change:** whether to import at all, and which quoted passage or the whole answer to import.
 
 ## Behavioral confirmation
@@ -61,7 +61,7 @@ Only current artifacts with a passed confirmation clear the validate gate for pu
 - **What goes in:** A sealed dataset of real decisions with observed outcomes and source provenance, never hypothetical cases. Its development and confirmation splits share no source session or task family. Confirmation cases must also be fresh against every prior run for that profile, in either split. The evaluator also submits paired actual-decision scores for every evaluated case.
 - **What comes out:** A run frozen to the exact artifact digest, per-file hashes and a saved snapshot. The result scores actual candidate and baseline agent decisions on every evaluated case, records safety violations and judge calibration, and computes passed, failed or inconclusive itself. A result naming a different baseline is rejected.
 - **Who uses it:** The validate gate checks each profile, keeping its adjustment coverage. The confirmation author must be independent of the main agent and of that profile's evidence, situation, prediction and adjustment producers. Shared producers count for both profiles, and adjustment authors count even when retired or superseded. Persona validation snapshots expose confirmation state alongside legacy blind state.
-- **What it relies on:** Stored run, result and resume records naming the main agent are counted corrupt, so they cannot pass the gate or lift the attempt limit. Stored results whose outcome, reason or metrics disagree with their cases, safety, calibration and paired scoring are corrupt too. Zero baseline avoidable-repeat opportunities is inconclusive, because the reduction cannot be measured.
+- **What it relies on:** Stored records naming the main agent or a producer at decision time are counted corrupt, so they cannot pass the gate or lift the attempt limit. Stored results whose outcome, reason or metrics disagree with their cases, safety, calibration and paired scoring are corrupt too. Zero baseline avoidable-repeat opportunities is inconclusive, because the reduction cannot be measured.
 - **What you can change:** A pass needs every sealed case judged, at least five cases, 80% candidate matches, a two-case lead, no regression or safety violation, and a judge calibrated at 80% on five human-labeled examples. Paired actual-decision scoring for every case must also cut avoidable repeat objections by at least 25% on relevant opportunities, losing no baseline correctness or completion.
 
 ## Safe publishing

@@ -21,9 +21,9 @@ shared convention for the person's words, while provenance keeps the blind
 profile.
 
 Import is allowed only when the held-out case's whole run is finished and
-scored: every held-out case in the run has a judgment and the held-out verdict
-is decided. The retired notes entry's question and answer must match the
-recorded blind case, and the quote must come from the answer lines rather than
+scored: every held-out case in the run has a single case row and a single
+valid judgment, and the held-out verdict is decided. The retired notes
+entry's question and answer must match the recorded blind case, and the quote must come from the answer lines rather than
 the question or tentative reading. Pending runs, unscored cases, unretired test
 notes and entries that do not match the blind record are refused. The retired
 notes entry keeps the case in the interview notes — naming either the original
