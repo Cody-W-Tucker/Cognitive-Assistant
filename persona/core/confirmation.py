@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from core import paths
-from core.adjustments import active as active_adjustments
+from core.adjustments import _records as adjustment_records
 from core.blind import artifact_digest, artifacts
 from core.config import list_profiles
 from core.predictions import MAIN_AGENT
@@ -326,7 +326,11 @@ def _producers(profile: str) -> set[str]:
         for row in situation_records()
         if row.get("profile") in (None, profile) and isinstance(row.get("author"), str)
     )
-    authors.update(str(row["author"]) for row in active_adjustments(profile) if isinstance(row.get("author"), str))
+    authors.update(
+        str(row["author"])
+        for row in adjustment_records()
+        if row.get("profile") == profile and isinstance(row.get("author"), str)
+    )
     return {author.casefold() for author in authors} | {MAIN_AGENT.casefold()}
 
 
