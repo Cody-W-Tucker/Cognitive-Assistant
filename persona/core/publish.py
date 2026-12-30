@@ -116,7 +116,12 @@ def publish() -> list[str]:
     destination = paths.REPO_ROOT.resolve()
     repository = str(repository_root(destination))
     record = json.loads(record_path().read_text(encoding="utf-8")) if record_path().exists() else {}
-    previous, legacy_mismatched = _previous_files(destination, record.get(repository, {}))
+    if not isinstance(record, dict):
+        raise ValueError("published record must be a JSON object")
+    previous_record = record.get(repository, {})
+    if not isinstance(previous_record, dict):
+        raise ValueError(f"published record entry for {repository} must be an object")
+    previous, legacy_mismatched = _previous_files(destination, previous_record)
     changed = []
     for name in sorted({*files, *previous, *legacy_mismatched}):
         target = destination / name
