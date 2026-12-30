@@ -214,7 +214,8 @@ def _stored_record(row: Any) -> dict[str, Any]:
 
 def records() -> list[dict[str, Any]]:
     rows = []
-    last_failure: dict[str, datetime] = {}
+    failure_counts: dict[str, int] = {}
+    latest_failure: dict[str, datetime] = {}
     for row in paths.read_jsonl(ledger_path()):
         try:
             stored = _stored_record(row)
@@ -223,14 +224,19 @@ def records() -> list[dict[str, Any]]:
         profile = str(stored.get("profile"))
         if stored["type"] == "result":
             if stored.get("outcome") == "passed":
-                last_failure.pop(profile, None)
+                failure_counts.pop(profile, None)
+                latest_failure.pop(profile, None)
             else:
-                last_failure[profile] = _timestamp(stored.get("created_at"), "created_at")
+                failure_counts[profile] = failure_counts.get(profile, 0) + 1
+                failed_at = _timestamp(stored.get("created_at"), "created_at")
+                latest_failure[profile] = max(failed_at, latest_failure.get(profile, failed_at))
         elif stored["type"] == "resume":
-            failure = last_failure.get(profile)
-            if failure is not None and _timestamp(stored.get("created_at"), "created_at") < failure:
+            if failure_counts.get(profile, 0) < MAX_FAILURES:
                 continue
-            last_failure.pop(profile, None)
+            if _timestamp(stored.get("created_at"), "created_at") < latest_failure[profile]:
+                continue
+            failure_counts.pop(profile, None)
+            latest_failure.pop(profile, None)
         rows.append(stored)
     return rows
 
