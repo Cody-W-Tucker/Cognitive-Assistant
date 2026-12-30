@@ -815,7 +815,13 @@ def results(profile: str) -> dict[str, Any]:
     run = None
     result_row = None
     if matching:
-        run = matching[-1]
+        _, run = max(
+            enumerate(matching),
+            key=lambda pair: (
+                _timestamp((_result_for(pair[1]["id"]) or pair[1]).get("created_at"), "created_at"),
+                pair[0],
+            ),
+        )
         result_row = _result_for(run["id"])
         state = "pending" if result_row is None else str(result_row.get("outcome", "inconclusive"))
     elif _runs(profile):

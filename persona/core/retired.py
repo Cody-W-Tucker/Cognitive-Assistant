@@ -163,11 +163,6 @@ def _judgment(case_id: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _finished_run(run_id: str, rows: list[dict[str, Any]]) -> None:
-    judged = {
-        row["case"]: row
-        for row in rows
-        if row.get("type") == "judgment" and isinstance(row.get("case"), str)
-    }
     held_out = [
         row
         for row in rows
@@ -178,9 +173,25 @@ def _finished_run(run_id: str, rows: list[dict[str, Any]]) -> None:
     ]
     if not held_out:
         raise ValueError("blind run has no held-out cases")
-    if any(row["id"] not in judged for row in held_out):
-        raise ValueError("blind run has unscored held-out cases")
-    if blind.held_out_verdict([judged[row["id"]] for row in held_out]) is None:
+    held_ids = [row["id"] for row in held_out]
+    if len(set(held_ids)) != len(held_ids):
+        raise ValueError("blind run has duplicate held-out cases")
+    judgments = []
+    for case_id in held_ids:
+        case_judgments = [
+            row
+            for row in rows
+            if row.get("type") == "judgment" and row.get("case") == case_id
+        ]
+        if len(case_judgments) != 1:
+            raise ValueError(f"blind run held-out case {case_id} does not have a single judgment")
+        judgment = case_judgments[0]
+        if any(judgment.get(arm) not in blind.VERDICTS for arm in blind.ARMS) or not isinstance(
+            judgment.get("id"), str
+        ) or not judgment["id"].strip():
+            raise ValueError(f"blind run held-out case {case_id} judgment is malformed")
+        judgments.append(judgment)
+    if blind.held_out_verdict(judgments) is None:
         raise ValueError("blind run is still pending")
 
 
