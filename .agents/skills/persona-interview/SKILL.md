@@ -12,8 +12,8 @@ repository. Each situation is an interview case in the shared loop; a held case
 becomes persona evidence and a situation record. The existential interview is
 an optional discovery path, never forced; most learning comes from ordinary
 work, successes and corrections. Over many held lessons, the compiled SOUL and
-skills must beat the control baseline in the independent confirmation. A draft
-is useful now from existing material.
+skills must beat the control baseline in independent real-decision behavioral
+confirmation. A draft is useful now from existing material.
 
 Discover the persona operations by description through the supplied execution
 capability or with `interview schema` and `interview call NAME` (pipe one JSON
@@ -50,12 +50,21 @@ repository.
    `persona_situation` only for manual ledger maintenance or compass compilation.
    Keep observed habits separate from explicitly desired changes. When they
    diverge, show what the person usually does and how they want the agent to
-   help them grow. Never copy pending or held-out evaluation answers into
-   evidence, notes or predictor context. Finished, scored answers from a
-   retired evaluation round are development evidence only: import them through
-   the supported explicit import operation exposed by description, keeping
-   their provenance and round, never as final confirmation.
-4. Produce a draft now from existing material when no answer would change it:
+   help them grow. Never copy pending or unretired held-out answers into
+   evidence, notes or predictor context. Finished scored retired answers may
+   be imported explicitly through `python -m core retired import` after they
+   are retired into interview notes (see
+   `docs/decisions/retired-answer-reuse.md`).
+4. Retired answers remain development evidence only. Use
+   `python -m core retired list --profile P` to see eligible, imported or
+   blocked entries, and `python -m core retired template` for the record fields
+   (`case`, `claim`, `author`, optional `quote`, `profile`, `model`). Import
+   with `python -m core retired import [FILE|-]`; it requires a finished,
+   scored held-out run whose retired notes entry matches the blind case,
+   verifies the quote or whole answer, keeps provenance and is idempotent.
+   Never hand-copy retired answers into evidence, and never use them as final
+   confirmation.
+5. Produce a draft now from existing material when no answer would change it:
    `persona_draft` with `prompt` prepares draft prompts from current ledgers
    without readiness gates. Synthesize actionable guidance from the prompts
    and current interview notes. Pass it as `content` to `soul` for a labeled draft under
@@ -103,7 +112,7 @@ or send the decision to the person for review. Stop when that path is
 exhausted and report the outcome. Do not create a separate autonomous
 correction-loop service.
 
-## Independent workers and evaluation
+## Independent workers and development evaluation
 
 Choose the work that matters for this decision. Use `persona_worker` to
 inspect existing cards and issue only the missing work. Claim each card
@@ -117,29 +126,24 @@ producer's reasoning.
 
 `persona_compile` prepares and synthesizes profiles once viable. Have
 independent compass-compile workers grade pending situations before viability.
-`persona_blind` remains the development blind-test path for hypothetical and
-replay checks against the control baseline: start a run, have separate workers
-write cases, predict for the soul and control arms, and judge blinded. Record
-answers only after both predictions exist. Check `persona_blind` `show` for
-soul versus baseline and regressions; use `persona_adjustment` to record and
-review representation corrections from misses. Only the person's words are
-answers. Replay cases are optional and never block; read their misses as
-notes. Ask a fresh held-out question (one with no recorded answer yet) only
-when the person agrees and both predictions exist; banked cases reused from an
-earlier run already have an answer and are not asked again. Hypothetical and
-replay results are development checks, not the final publication gate. After a
-failure, repeat the shared loop and record held lessons before recompiling.
-Report predictive fidelity separately from support for a stated aspiration.
-Show one concrete choice the aspiration would change and use the person's
-judgment of its usefulness; never score a desired habit as observed.
-
-Final behavioral confirmation uses fresh, independent real decisions separated
-from development and training evidence, compared with the baseline, with a
-calibrated outcome and safety and regression checks. Use the confirmation
-operations exposed by description rather than substituting a hypothetical or a
-retired scored answer.
-An inconclusive or failed confirmation follows the bounded recovery path above,
-keeps its safeguards and never publishes automatically.
+`persona_blind` remains the development, diagnosis and repair path for
+hypothetical and replay checks against the control baseline: start a run, have
+separate workers write cases, predict for the soul and control arms, and judge
+blinded. Record answers only after both predictions exist. Check `persona_blind`
+`show` for soul versus baseline and regressions; use `persona_adjustment` to
+record and review representation corrections from misses. Only the person's
+words are answers. Blind results do not gate publication. Its development pass
+needs five judged held-out cases at 80% and at least two more than the control;
+up to two extra cases are asked when matches suffice but the lead does not,
+then it fails. Replay cases are optional and never block; read their misses as
+notes. Ask a fresh held-out
+question (one with no recorded answer yet) only when the person agrees and
+both predictions exist; banked cases reused from an earlier run already have
+an answer and are not asked again. After a failure, repeat the shared loop and
+record held lessons before recompiling. Report predictive fidelity separately
+from support for a stated aspiration. Show one concrete choice the aspiration
+would change and use the person's judgment of its usefulness; never score a
+desired habit as observed.
 
 ### Held-out questions asked in another harness
 
@@ -166,6 +170,50 @@ In that same MCP directory, the building session reads each answer back,
 records it verbatim with `persona_blind` `answer`, then closes the case as
 `abandoned`, because it never held a lesson.
 
+## Independent behavioral confirmation
+
+Publication waits on fresh, independent real decisions, not hypotheticals or
+retired scored answers. `python -m core confirmation show --profile P` (or
+`persona_state`) reports confirmation state for the current artifacts. Use the
+core CLI from a coding session:
+
+1. `python -m core confirmation template --kind dataset` shows the sealed
+   dataset shape. Real decisions carry observed outcomes and source
+   provenance, never invented hypotheticals. Development and confirmation
+   splits must share no source session or task family, and confirmation cases
+   must be fresh against every prior run for that profile in either split.
+2. `python -m core confirmation start --profile P --dataset FILE --author
+   AUTHOR` freezes the exact current delivered artifacts by digest, per-file
+   hashes and a saved snapshot, and records the dataset name, canonical digest,
+   sealed baseline and both case splits. An evaluator must be independent of
+   the main agent and of the profile's evidence, situation, prediction and
+   adjustment producers; shared producers count for both profiles, and
+   adjustment authors include retired and superseded records.
+3. The independent evaluator submits `python -m core confirmation result
+   [FILE|-]` with `run`, `profile`, `author`, `baseline`, `cases`, `safety` and
+   `calibration` (see `python -m core confirmation template`). The baseline
+   must match the sealed dataset. The CLI computes the outcome; it is never
+   caller-declared:
+   - **passed**: every sealed case is judged, at least five cases, candidate
+     matches at least 80% and leads the baseline by at least two, no regression
+     on a case the baseline matched, no safety violation, and the judge is
+     calibrated to at least 80% agreement on at least five human-labeled
+     examples with a reference to that evidence.
+   - **failed**: a safety violation, a regression, or enough complete cases
+     that miss the accuracy or lead threshold.
+   - **inconclusive**: incomplete sealed coverage, fewer than five cases, or
+     calibration that is provisional or below the threshold.
+4. Three non-passing results exhaust the bounded attempt budget. Another start
+   requires a person-authored `python -m core confirmation resume --profile P
+   --reason ... --author AUTHOR` naming the person, never the main agent. A
+   failed confirmation preserves its snapshot and result history so the next
+   compile can start from the tested baseline.
+
+Confirmation never publishes automatically. Only a passed confirmation for the
+exact current artifacts clears validation for publication, or the person's
+explicit recorded override. If confirmation fails or is inconclusive, use the
+bounded recovery path above rather than forcing another interview.
+
 ## Finish, override, publish
 
 Bound questions with the shared interview skill's case loop and close cases
@@ -173,10 +221,11 @@ with `case_close`; `persona_finish` enforces no separate budget. A persona can
 reach an outcome without another interview. Then deliver the best supported
 result and leave the next optional decision. `persona_finish` summarizes the
 outcome, without recording it, even when validation is pending and returns the
-artifacts and gaps. Acceptance is separate from validation and publication.
-Only when the person explicitly decides to accept a draft whose validation did
-not pass, record their reason with `persona_override`; it is stored separately
-and preserves the original verdict. `persona_publish` writes the built SOUL and
+artifacts and gaps. Validation checks behavioral confirmation for the current
+artifacts. Acceptance is separate from validation and publication. Only when
+the person explicitly decides to accept a draft whose validation did not pass,
+record their reason with `persona_override`; it is stored separately and
+preserves the original verdict. `persona_publish` writes the built SOUL and
 skills to the prompts repository only after validation or a recorded acceptance
 of that exact build, never from accepting a private draft, and never
 automatically. It keeps the existing safeguard that refuses to overwrite a

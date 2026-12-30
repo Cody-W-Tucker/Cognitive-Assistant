@@ -12,7 +12,7 @@
 
 - [Outline a project](project-interview.md)
 - [Shape your persona](persona-interview.md)
-- [Compile, blind-test and publish](persona-publishing.md)
+- [Compile, confirm and publish](persona-publishing.md)
 - [Review past turns and alignment](alignment-review.md)
 
 # Observability & downstream use
