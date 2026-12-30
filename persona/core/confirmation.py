@@ -214,6 +214,8 @@ def _stored_record(row: Any) -> dict[str, Any]:
 
 def records() -> list[dict[str, Any]]:
     rows = []
+    run_ids: set[str] = set()
+    result_runs: set[str] = set()
     failure_counts: dict[str, int] = {}
     latest_failure: dict[str, datetime] = {}
     for row in paths.read_jsonl(ledger_path()):
@@ -222,7 +224,14 @@ def records() -> list[dict[str, Any]]:
         except ValueError:
             continue
         profile = str(stored.get("profile"))
-        if stored["type"] == "result":
+        if stored["type"] == "run":
+            if stored["id"] in run_ids:
+                continue
+            run_ids.add(stored["id"])
+        elif stored["type"] == "result":
+            if stored["run"] in result_runs:
+                continue
+            result_runs.add(stored["run"])
             if stored.get("outcome") == "passed":
                 latest = latest_failure.get(profile)
                 if latest is None or _timestamp(stored.get("created_at"), "created_at") >= latest:
