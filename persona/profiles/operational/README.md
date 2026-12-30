@@ -9,4 +9,4 @@ profile is built under `$CA_HOME/workspaces/operational/` and its skills under
 `$CA_HOME/workspaces/skills/operational/`.
 
 See [Shape your persona](../../../docs/src/persona-interview.md) and
-[Compile, blind-test and publish](../../../docs/src/persona-publishing.md).
+[Compile, confirm and publish](../../../docs/src/persona-publishing.md).

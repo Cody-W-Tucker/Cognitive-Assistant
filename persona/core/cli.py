@@ -17,7 +17,9 @@ from core.interview import add_parsers as add_interview_parsers
 from core.viability import add_parsers as add_viability_parsers
 from core.predictions import add_parsers as add_prediction_parsers
 from core.blind import add_parsers as add_blind_parsers
+from core.confirmation import add_parsers as add_confirmation_parsers
 from core.adjustments import add_parsers as add_adjustment_parsers
+from core.retired import add_parsers as add_retired_parsers
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -31,7 +33,9 @@ def _build_parser() -> argparse.ArgumentParser:
     add_viability_parsers(subparsers)
     add_prediction_parsers(subparsers)
     add_blind_parsers(subparsers)
+    add_confirmation_parsers(subparsers)
     add_adjustment_parsers(subparsers)
+    add_retired_parsers(subparsers)
     add_compile_parsers(subparsers)
     add_alignment_parsers(subparsers)
     add_skill_parsers(subparsers)
@@ -47,7 +51,20 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
-    if args.command in {"situation", "evidence", "interview", "viability", "prediction", "blind", "adjustment", "compile", "alignment-spec", "skill"}:
+    if args.command in {
+        "situation",
+        "evidence",
+        "interview",
+        "viability",
+        "prediction",
+        "blind",
+        "confirmation",
+        "adjustment",
+        "retired",
+        "compile",
+        "alignment-spec",
+        "skill",
+    }:
         try:
             args.func(args)
         except (OSError, ValueError) as error:

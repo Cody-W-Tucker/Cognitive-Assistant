@@ -33,8 +33,8 @@ def _stored_header(row: Any) -> str:
 
 
 def _stored_prediction(row: dict[str, Any]) -> dict[str, Any]:
-    if row.get("profile") not in list_profiles():
-        raise ValueError("profile must be a registered profile")
+    if row.get("profile") not in (None, *list_profiles()):
+        raise ValueError("profile must be a registered profile or null")
     for key in ("situation", "hypothetical", "prediction", "author"):
         if not isinstance(row.get(key), str) or not row[key].strip():
             raise ValueError(f"{key} must be a non-empty string")
