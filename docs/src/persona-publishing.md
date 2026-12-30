@@ -23,7 +23,7 @@ flowchart LR
 | --- | --- | --- |
 | Persona core CLI | Compiles candidates, runs blind and confirmation tests, records adjustments and publishes changed files. | [persona/core/](../../persona/core/) |
 | Persona interview tools | Records held-out answers, and reports blind and confirmation state beside each other. | [persona_tools.py](../../interview/persona_tools.py) |
-| Behavioral confirmation | Seals real-decision cases, compares candidate with baseline and computes pass, fail or inconclusive. | [confirmation.py](../../persona/core/confirmation.py) |
+| Behavioral confirmation | Seals real-decision cases, scores actual candidate and baseline agent decisions, and computes pass, fail or inconclusive. | [confirmation.py](../../persona/core/confirmation.py) |
 | Retired-answer import | Imports finished scored retired answers as development evidence after the whole run is judged. | [retired.py](../../persona/core/retired.py) |
 | Profile prompts | Supply existential and operational questionnaires, drafter prompts and schemas. | [persona/profiles/](../../persona/profiles/) |
 | Artifact flake builder | Exposes compiled SOUL and skills to downstream flake consumers. | [artifacts.nix](../../persona/artifacts.nix) |
@@ -58,10 +58,10 @@ After a blind round is finished and decided, you can turn a retired answer into 
 Only current artifacts with a passed confirmation clear the validate gate for publication. The blind ledger still records its history, but no longer gates publishing.
 
 - **What goes in:** A sealed dataset of real decisions with observed outcomes and source provenance, never hypothetical cases. Its development and confirmation splits share no source session or task family. Confirmation cases must also be fresh against every prior run for that profile, in either split.
-- **What comes out:** A run frozen to the exact artifact digest, per-file hashes and a saved snapshot. The result compares candidate against baseline on each sealed case, records safety violations and judge calibration, and computes passed, failed or inconclusive itself. A result naming a different baseline than the sealed dataset is rejected.
+- **What comes out:** A run frozen to the exact artifact digest, per-file hashes and a saved snapshot. The result scores actual candidate and baseline agent decisions on every evaluated case, records safety violations and judge calibration, and computes passed, failed or inconclusive itself. A result naming a different baseline is rejected.
 - **Who uses it:** The validate gate checks each profile, keeping its adjustment coverage. The confirmation author must be independent of the main agent and of that profile's evidence, situation, prediction and adjustment producers. Shared producers count for both profiles, and adjustment authors count even when retired or superseded. Persona validation snapshots expose confirmation state alongside legacy blind state.
-- **What it relies on:** Stored run, result and resume records naming the main agent are counted corrupt, so they cannot pass the gate or lift the attempt limit.
-- **What you can change:** A pass needs every sealed case judged, at least five cases, 80% candidate matches, a lead of at least two, no regression, no safety violation, and a judge calibrated on at least five human-labeled examples at 80% agreement. Three non-passing results stop further starts until you authorize a resume.
+- **What it relies on:** Stored run, result and resume records naming the main agent are counted corrupt, so they cannot pass the gate or lift the attempt limit. Stored results whose outcome or metrics disagree with their paired scoring are corrupt too. Zero baseline avoidable-repeat opportunities is inconclusive, because the reduction cannot be measured.
+- **What you can change:** A pass needs every sealed case judged, at least five cases, 80% candidate matches, a two-case lead, no regression or safety violation, and a judge calibrated at 80% on five human-labeled examples. Paired actual-decision scoring for every case must also cut avoidable repeat objections by at least 25% on relevant opportunities, losing no baseline correctness or completion.
 
 ## Safe publishing
 
