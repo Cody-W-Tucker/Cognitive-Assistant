@@ -2,6 +2,25 @@
 
 Ask your agent to investigate recurring friction, test a claim about agent behavior, compare a capability against a simpler baseline or optimize a prompt over replay cases.
 
+```mermaid
+flowchart LR
+    person["You"] -->|"names a decision and asks"| skill["Research skill"]
+    skill -->|"samples, contrasts and freezes"| cli["Research CLI"]
+    cli -->|"reads traces from"| langfuse["Langfuse"]
+    langfuse -->|"returns evidence to"| cli
+    cli -->|"produces packets, evaluations and findings"| skill
+    skill -->|"returns numbered options or a conclusion"| person
+    skill -->|"graduates recurring failures to"| enforcement["Tightest enforcement layer"]
+```
+
+| Part | How it's set up now | Lives in |
+| --- | --- | --- |
+| Research skill | Guides the question, evidence selection, independent review and final decision. | [SKILL.md](../../.agents/skills/research/SKILL.md) |
+| Research CLI | Samples sessions, contrasts traces, freezes evaluations and validates options. | [research.py](../../langfuse/research.py) |
+| Replay freeze and optimization | Splits replay cases and evaluates paired scores against the frozen split. | [optimize.py](../../langfuse/optimize.py), [freeze.py](../../langfuse/freeze.py) |
+| Detector calibration | Calibrates a detector or model judge against human labels before trusting it. | [calibrate.py](../../langfuse/calibrate.py) |
+| Evidence extraction | Extracts session evidence and supports discovery over sampled turns. | [evidence.py](../../langfuse/evidence.py) |
+
 ## What you experience
 
 Instead of guessing from memory or rewriting prompts by feel, your agent pulls real session evidence from Langfuse, checks counterexamples and returns numbered, independently executable options backed by trace links.
@@ -18,11 +37,3 @@ An inconclusive finding is reported honestly instead of forced into a win. When 
 ## Graduating findings
 
 When trace research confirms a recurring failure, your agent routes it to the tightest enforcement layer instead of piling prose into `AGENTS.md`. Deterministic tool mistakes go to command guardrails, code patterns go to lint rules and judgment stays in targeted prompts.
-
-## How it's built
-
-- [Research skill](../../.agents/skills/research/SKILL.md)
-- [Research CLI](../../langfuse/research.py)
-- [Replay freeze and optimization](../../langfuse/optimize.py)
-- [Detector calibration](../../langfuse/calibrate.py)
-- [Evidence extraction](../../langfuse/evidence.py)

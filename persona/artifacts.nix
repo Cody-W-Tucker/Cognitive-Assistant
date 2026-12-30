@@ -4,7 +4,10 @@ let
   directory = repository + "/hermes/skills";
   names =
     if builtins.pathExists directory then
-      builtins.attrNames (lib.filterAttrs (_: type: type == "directory") (builtins.readDir directory))
+      let
+        entries = builtins.readDir directory;
+      in
+      builtins.filter (name: entries.${name} == "directory") (builtins.attrNames entries)
     else
       [ ];
 in

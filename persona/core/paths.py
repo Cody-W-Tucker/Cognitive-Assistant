@@ -93,7 +93,7 @@ def read_jsonl(path: Path) -> List[Any]:
         return []
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
-    except OSError:
+    except FileNotFoundError:
         return []
     rows = []
     for line in text.splitlines():

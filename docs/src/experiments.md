@@ -2,6 +2,22 @@
 
 When you notice an agent habit, a repeated correction or needless back-and-forth, turn that observation into one measured before-and-after experiment instead of editing instructions blindly.
 
+```mermaid
+flowchart LR
+    person["You"] -->|"describes the friction"| skill["Experiment skill"]
+    skill -->|"searches replies and answers in"| langfuse["Langfuse traces"]
+    skill -->|"agrees one change and records it"| cli["Experiment CLI"]
+    cli -->|"syncs runs and hit-rate scores to"| langfuse
+    person -->|"asks later whether it worked"| judge["New session"]
+    judge -->|"reads records and judges"| cli
+```
+
+| Part | How it's set up now | Lives in |
+| --- | --- | --- |
+| Experiment skill | Finds the pattern, agrees one change, records it and waits before judging. | [SKILL.md](../../.agents/skills/experiment/SKILL.md) |
+| Experiment CLI | Searches Langfuse, keeps records under `$CA_REPO/experiments` and syncs scores to Langfuse. | [experiment.py](../../langfuse/experiment.py) |
+| Harness experiment module | Adds the experiment command and its records repository to downstream setup. | [experiment.nix](../../harness/experiment.nix) |
+
 ## Starting and measuring a change
 
 Describe the friction you noticed. Your agent inspects recent Langfuse traces to establish the before baseline, agrees on one concrete change with you and records the experiment in your downstream prompts repository.
@@ -17,9 +33,3 @@ When Langfuse credentials are present, starting, checking or judging an experime
 ## Independent judgment
 
 The agent that made the change never grades whether it succeeded. Judgment waits until enough real turns arrive and uses an independent review so you can keep what helped or cleanly revert what did not.
-
-## How it's built
-
-- [Experiment skill](../../.agents/skills/experiment/SKILL.md)
-- [Experiment CLI](../../langfuse/experiment.py)
-- [Harness experiment module](../../harness/experiment.nix)

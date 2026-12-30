@@ -2,15 +2,25 @@ name: Playbook PR
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize, ready_for_review]
+  push:
+    branches: [main, master]
 permissions:
   contents: read
   pull-requests: read
 jobs:
   pr-gate:
     name: Playbook PR gate
-    uses: Cody-W-Tucker/dev-templates/.github/workflows/pr-gate.yml@7e05edf8f492f8200b97fd53b5f5356c1332f628
+    if: github.event_name == 'pull_request'
+    uses: Cody-W-Tucker/dev-templates/.github/workflows/pr-gate.yml@568d28bcce449951e52f812ef3968162f5e87403
   verify:
-    name: Playbook CI
+    name: ${{ github.event.action == 'edited' && !github.event.changes.base && 'Playbook CI base unchanged' || 'Playbook CI' }}
+    if: >-
+      (github.event_name == 'push' && github.ref_name == github.event.repository.default_branch) ||
+      (github.base_ref == github.event.repository.default_branch &&
+      (github.event.action != 'edited' || github.event.changes.base))
+    concurrency:
+      group: playbook-verify-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     permissions:
       contents: read
-    uses: Cody-W-Tucker/dev-templates/.github/workflows/verify.yml@7e05edf8f492f8200b97fd53b5f5356c1332f628
+    uses: Cody-W-Tucker/dev-templates/.github/workflows/verify.yml@568d28bcce449951e52f812ef3968162f5e87403

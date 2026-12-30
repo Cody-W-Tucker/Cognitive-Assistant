@@ -16,7 +16,7 @@ Write for a person using coding agents who wants evidence-backed improvements wi
 - `playbook-methods.md`: How do the playbook method skills evaluate, extract and prune a target project's practices?
 - `downstream-wiring.md`: What does a prompts repository or system configuration receive when consuming this flake?
 
-Keep `README.md`, `index.md` and `SUMMARY.md` aligned with these questions. Leave CLI flags, JSON schemas and step-by-step procedures to skills, `--help` and `persona/VERIFICATION.md`. Keep dated architectural records in `docs/decisions/`, outside `docs/src/`.
+Keep `README.md`, `index.md` and `SUMMARY.md` aligned with these questions. Each page opens with a map and a parts table whose `Lives in` links identify the files it owns. Leave CLI flags, JSON schemas and step-by-step procedures to skills, `--help` and `persona/VERIFICATION.md`. Keep dated architectural records in `docs/decisions/`, outside `docs/src/`.
 
 ## Where to verify claims
 

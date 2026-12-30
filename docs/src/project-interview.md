@@ -3,6 +3,25 @@
 A project interview works out what you want from a project, feature or larger goal before anyone plans or builds it.
 Unlike a persona interview, it records the project itself: why it matters, what you want, what is out, and what done looks like.
 
+```mermaid
+flowchart LR
+    person["You"] -->|"states what you want"| skill["Project interview skill"]
+    chat["Chat agent"] -->|"uses the same operations over MCP"| mcp["MCP interview server"]
+    skill -->|"runs each situation through"| loop["Shared interview loop"]
+    skill -->|"checks a larger outline with"| worker["Fresh worker"]
+    worker -->|"predicts your answer"| skill
+    skill -->|"lands the outline in"| outline["Project outline"]
+    loop -->|"reads and writes cases"| engine["Interview engine"]
+    mcp -->|"serves core interview operations"| engine
+```
+
+| Part | How it's set up now | Lives in |
+| --- | --- | --- |
+| Project interview skill | Guides the outline interview and writes the final outline where the repository or person keeps it. | [SKILL.md](../../.agents/skills/project-interview/SKILL.md) |
+| Shared interview loop | Runs case, account, lesson, compass, blind prediction and compare steps. | [SKILL.md](../../.agents/skills/interview/SKILL.md), [loop.py](../../interview/loop.py) |
+| Interview engine | Stores project cases under `$CA_HOME`, scoped by working directory, and serves operations over CLI and MCP. | [interview/](../../interview/) |
+| OpenCode interview plugin | Runs interview operations inside OpenCode. | [persona/driver/](../../persona/driver/) |
+
 ## Running the interview
 
 Ask your agent to interview you about a project, or to pick up, check or revise an earlier outline. A chat agent that speaks MCP, such as Hermes, can run it the same way; see [Shape your persona](persona-interview.md) for that access.
@@ -39,10 +58,3 @@ A fresh worker sees only the outline and predicts your answer to a hard choice i
 If the prediction misses, the outline is revised from your answer and at most one more choice is tried from the revised outline.
 
 You are told where the outline is and what is still undecided when the interview closes.
-
-## How it's built
-
-- [Project interview skill](../../.agents/skills/project-interview/SKILL.md)
-- [Shared interview loop skill](../../.agents/skills/interview/SKILL.md)
-- [Interview engine](../../interview/)
-- [OpenCode interview plugin](../../persona/driver/)

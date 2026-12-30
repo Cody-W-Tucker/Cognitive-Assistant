@@ -5,12 +5,15 @@ commands:
 document:
   instructions: |
     Run `nix run --inputs-from . playbook#playbook-docs -- rules` from the project root.
-    Apply the full output (shared standard and local instructions) to docs/src/ using the user experience in the intent.
+    Apply the full output (shared standard and local instructions) to docs/src/ by reading the changed code, not only the intent.
     If the command fails, report the failure instead of writing without the rules.
-    Edit docs/src/ only when what a human sees, chooses or expects changed, or on an explicit documentation request.
-    Ignore review-only implementation notes (flags, schemas, guards, internal helpers) unless they change human experience.
-    Compress or reorganize a page around its reader question instead of bolting on per-PR paragraphs, and sweep docs/src/ for stale mentions when behavior changes or is removed.
-    Keep README.md at 40 lines or fewer as a short entry point to the book.
+    For each changed file, find the page whose "Lives in" column links it and update that page's map, parts table, sections and gaps together.
+    Edit only when a part, a connection, who can reach it, a choice or a gap changed, or on an explicit documentation request.
+    Check every arrow you draw or keep on that page against the code, and name the members a connection does not reach.
+    Draw a missing connection in red as the rules say, and remove it when the change closes it. When you cannot tell whether
+    a missing connection is deliberate, leave it out and report it as a question for the person.
+    Sweep docs/src/ for stale mentions when something is removed or renamed.
+    On adoption, replace the seeded introduction and list the first pages in SUMMARY.md. Keep README.md at 40 lines or fewer.
 
 review:
   path_instructions:
@@ -20,8 +23,7 @@ review:
     - path: "docs/src/**"
       instructions: |
         Run `nix run --inputs-from . playbook#playbook-docs -- rules` from the project root.
-        Judge prose against the full output. Report a failure to load it. Leave writing to the document step.
-        Do not request test coverage for prose.
+        Judge pages against the full output, and check each changed arrow and gap against the code. Report a failure to load it. Leave writing and the initial scaffold to the document step. Do not request test coverage for prose.
     - path: "checks/playbook.yml"
       instructions: |
         Check whether any rule switched off with `playbook-rules off` carries a reason that holds for this project.

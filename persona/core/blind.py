@@ -41,7 +41,7 @@ def notes_path(profile: str) -> Path:
 def _notes(profile: str) -> list[str]:
     try:
         return notes_path(profile).read_text(encoding="utf-8").splitlines()
-    except OSError:
+    except FileNotFoundError:
         return []
 
 
@@ -172,7 +172,7 @@ def _entry(profile: str, case_id: str, after: int) -> str | None:
 def _interview_text() -> str:
     try:
         return paths.INTERVIEW_NOTES_PATH.read_text(encoding="utf-8")
-    except OSError:
+    except FileNotFoundError:
         return ""
 
 
