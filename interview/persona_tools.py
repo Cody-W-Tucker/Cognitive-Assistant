@@ -38,7 +38,11 @@ _BLIND_STATE_FIELDS = (
 _BLIND_VALIDATION_FIELDS = (*_BLIND_STATE_FIELDS, "previous_run", "regressions")
 _CONFIRMATION_FIELDS = (
     "state", "passed", "outcome", "run", "cases", "expected_cases",
-    "candidate_matched", "baseline_matched", "regressions", "attempts_remaining", "reason",
+    "candidate_matched", "baseline_matched", "regressions",
+    "paired_opportunities", "relevant_opportunities",
+    "baseline_repeat_objections", "candidate_repeat_objections", "relative_reduction",
+    "correctness_regressions", "completion_regressions",
+    "attempts_remaining", "reason",
 )
 
 

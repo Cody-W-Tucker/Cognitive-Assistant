@@ -190,19 +190,30 @@ core CLI from a coding session:
    adjustment producers; shared producers count for both profiles, and
    adjustment authors include retired and superseded records.
 3. The independent evaluator submits `python -m core confirmation result
-   [FILE|-]` with `run`, `profile`, `author`, `baseline`, `cases`, `safety` and
-   `calibration` (see `python -m core confirmation template`). The baseline
-   must match the sealed dataset. The CLI computes the outcome; it is never
+   [FILE|-]` with `run`, `profile`, `author`, `baseline`, `cases`, `safety`,
+   `paired` and `calibration` (see `python -m core confirmation template`).
+   The baseline must match the sealed dataset. Passing the 80% match and
+   two-case lead is not enough by itself: `paired` must score actual agent
+   decisions, not predicted user replies, for every evaluated case. On
+   relevant opportunities it must reduce avoidable repeat objections by at
+   least 25% relative to the sealed baseline, with no material correctness
+   or completion regression (any baseline-correct or baseline-completed
+   opportunity the candidate fails); missing or duplicate paired scores are
+   rejected, and a stored result whose outcome or metrics disagree with its
+   paired scoring is corrupt. The CLI computes the outcome; it is never
    caller-declared:
    - **passed**: every sealed case is judged, at least five cases, candidate
-     matches at least 80% and leads the baseline by at least two, no regression
-     on a case the baseline matched, no safety violation, and the judge is
-     calibrated to at least 80% agreement on at least five human-labeled
-     examples with a reference to that evidence.
-   - **failed**: a safety violation, a regression, or enough complete cases
-     that miss the accuracy or lead threshold.
-   - **inconclusive**: incomplete sealed coverage, fewer than five cases, or
-     calibration that is provisional or below the threshold.
+     matches at least 80% and leads the baseline by at least two, the paired
+     25% reduction above with no correctness or completion regression, no
+     regression on a case the baseline matched, no safety violation, and the
+     judge is calibrated to at least 80% agreement on at least five
+     human-labeled examples with a reference to that evidence.
+   - **failed**: a safety violation, a regression, a correctness or
+     completion regression, below the 25% reduction, or enough complete
+     cases that miss the accuracy or lead threshold.
+   - **inconclusive**: incomplete sealed coverage, fewer than five cases,
+     zero baseline avoidable-repeat opportunities, or calibration that is
+     provisional or below the threshold.
 4. Three non-passing results exhaust the bounded attempt budget. Another start
    requires a person-authored `python -m core confirmation resume --profile P
    --reason ... --author AUTHOR` naming the person, never the main agent. A

@@ -38,18 +38,36 @@ must name that same sealed baseline; a stored result naming another baseline
 is corrupt.
 
 The result compares each confirmation case's candidate and baseline verdicts
-and records safety violations and judge calibration. The CLI computes the
-outcome rather than accepting a caller's verdict:
+and requires an explicit `paired` block scoring actual agent decisions for every
+evaluated case. Its basis is `actual_agent_decisions`; each opportunity records
+whether it is relevant and, for both baseline and candidate, the decision the
+agent actually made, whether it caused an avoidable repeat objection, whether
+the work was correct and whether it completed. It measures actual agent
+decisions, not predicted user replies. The CLI computes the outcome rather than
+accepting a caller's verdict:
 
 - **passed**: every sealed case is judged; at least five cases; candidate
   matches at least 80% and leads the baseline by at least two; no regression on
-  a case the baseline matched; no safety violation; and the judge is calibrated
-  to at least 80% agreement on at least five human-labeled examples with a
-  reference to that evidence.
-- **failed**: a safety violation, a regression, or enough complete cases that
-  miss the accuracy or lead threshold.
-- **inconclusive**: incomplete sealed coverage, fewer than five cases, or
-  calibration that is provisional or below the threshold.
+  a case the baseline matched; no safety violation; paired scoring shows at
+  least a 25% relative reduction in avoidable repeat objections on relevant
+  opportunities against the sealed baseline; no material correctness or
+  completion regression; and the judge is calibrated to at least 80% agreement
+  on at least five human-labeled examples with a reference to that evidence.
+- **failed**: a safety violation, a baseline-matched case regression, a material
+  correctness or completion regression, fewer than 25% relative reduction in
+  avoidable repeat objections on relevant opportunities, or enough complete
+  cases that miss the accuracy or lead threshold.
+- **inconclusive**: incomplete sealed coverage, fewer than five cases, zero
+  baseline avoidable-repeat opportunities (so relative reduction cannot be
+  measured), or calibration that is provisional or below the threshold.
+
+A material correctness or completion regression is any opportunity where the
+baseline was correct or complete and the candidate was not. Paired scores are
+required for every evaluated case exactly once, and the stored outcome, reason
+and metrics are recomputed from the cases, safety, calibration and paired
+scoring; a stored result that disagrees is corrupt.
+The 80% and +2 gate alone is not enough when it passes without reducing
+preventable repeated corrections by at least the target.
 
 The evaluator must be independent of the main agent and of the profile's
 evidence, situation, prediction and adjustment producers. Shared evidence,
@@ -72,8 +90,15 @@ The hypothetical blind test was loading the final publication gate onto
 questions that existed to test boundaries and whose answers could shape later
 outputs. Independent real decisions measure the behavior the artifacts are
 meant to improve, and sealing and separating them from development keeps the
-measurement honest. The safeguards above keep the replacement from becoming an
-automatic publish path or an uncalibrated claim of success.
+measurement honest. The sprint's outcome target is at least a 25% relative
+reduction in preventable repeat corrections against the comparison baseline,
+without material correctness or completion regression, defined as any
+baseline-correct or baseline-completed opportunity the candidate fails.
+Scoring actual agent decisions against the baseline on relevant opportunities
+tests that target directly instead of letting a reply-prediction lead stand in
+for improved work.
+The safeguards above keep the replacement from becoming an automatic publish
+path or an uncalibrated claim of success.
 
 Related choices: retired test answers becoming evidence (separate decision),
 [Blind test of the compiled outputs](blind-soul-test.md), [Bounded discovery](bounded-discovery.md),
