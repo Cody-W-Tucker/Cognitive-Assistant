@@ -28,7 +28,7 @@ flowchart LR
 | Retired-answer import | Imports finished scored retired answers as development evidence after the whole run is judged. | [retired.py](../../persona/core/retired.py) |
 | Profile prompts | Supply existential and operational questionnaires, drafter prompts and schemas. | [persona/profiles/](../../persona/profiles/) |
 | Artifact flake builder | Exposes compiled SOUL and skills to downstream flake consumers. | [artifacts.nix](../../persona/artifacts.nix) |
-| Publish record | Tracks published file digests so hand edits are not overwritten. | [publish.py](../../persona/core/publish.py) |
+| Publish record | Tracks published file digests under the primary checkout, so linked worktrees share one hand-edit safeguard. | [publish.py](../../persona/core/publish.py) |
 
 ## Ensemble compile
 
@@ -70,4 +70,4 @@ Only the exact artifacts that passed confirmation reach publishing, and confirma
 
 Publishing copies the finished `SOUL.md` and compiled skills into your prompts repository and removes retired generated skills. Hand-written skills stay untouched.
 
-If you edited a published file directly in your prompts repository, publishing refuses to overwrite it until you fold the edit into the build or restore the file. You can also record an explicit build-scope override to publish a reviewed build directly.
+If you edited a published or retired file directly, publishing refuses to overwrite or retire it until you fold the edit into the build or restore the file. Publishing from a linked worktree writes there but shares the publish record keyed by the primary checkout. Pre-`hermes/` paths count as the moved files only when the old path is absent and the new file matches the recorded digest. A build-scope override uses that same primary identity, so it stays valid across linked worktrees.
