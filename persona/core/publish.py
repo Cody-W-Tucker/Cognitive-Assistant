@@ -92,24 +92,6 @@ def _previous_files(
     return normalized, mismatched
 
 
-def _reconcile_rules(reconcile: list[dict[str, Any]] | None) -> dict[str, tuple[str, str]]:
-    rules: dict[str, tuple[str, str]] = {}
-    for item in reconcile or []:
-        if not isinstance(item, dict):
-            raise ValueError("reconcile entries must be objects")
-        name = item.get("path")
-        previous = item.get("previous_digest")
-        current = item.get("current_digest")
-        if not isinstance(name, str) or not name or Path(name).is_absolute() or ".." in Path(name).parts:
-            raise ValueError("reconcile path must be a relative path inside the prompts repository")
-        if not isinstance(previous, str) or not previous or not isinstance(current, str) or not current:
-            raise ValueError("reconcile requires exact previous_digest and current_digest strings")
-        if name in rules:
-            raise ValueError(f"duplicate reconcile entry for {name}")
-        rules[name] = (previous, current)
-    return rules
-
-
 def _prune(target: Path, destination: Path) -> None:
     parent = target.parent
     stops = {
@@ -128,16 +110,14 @@ def _prune(target: Path, destination: Path) -> None:
         parent = parent.parent
 
 
-def publish(reconcile: list[dict[str, Any]] | None = None) -> list[str]:
+def publish() -> list[str]:
     """Write changed files and remove retired ones, leaving files published by hand alone."""
     files = finished()
     destination = paths.REPO_ROOT.resolve()
     repository = str(repository_root(destination))
     record = json.loads(record_path().read_text(encoding="utf-8")) if record_path().exists() else {}
     previous, legacy_mismatched = _previous_files(destination, record.get(repository, {}))
-    rules = _reconcile_rules(reconcile)
     changed = []
-    used_rules: set[str] = set()
     for name in sorted({*files, *previous, *legacy_mismatched}):
         target = destination / name
         existing = _digest(target.read_bytes()) if target.is_file() else None
@@ -146,21 +126,8 @@ def publish(reconcile: list[dict[str, Any]] | None = None) -> list[str]:
             continue
         expected = legacy_mismatched.get(name, previous.get(name))
         if existing is not None and existing != expected:
-            rule = rules.get(name)
-            if rule is not None and rule == (expected, existing):
-                used_rules.add(name)
-            else:
-                raise ValueError(
-                    f"{target} was edited outside the build; carry the edit into the build, "
-                    "restore the file, or reconcile it with the exact previous and current digests"
-                )
+            raise ValueError(f"{target} was edited outside the build; carry the edit into the build or restore the file")
         changed.append(name)
-    unused = sorted(set(rules) - used_rules)
-    if unused:
-        raise ValueError(
-            "reconcile entries do not match an edited published file and its exact digests: "
-            + ", ".join(unused)
-        )
     for name in changed:
         target = destination / name
         if name in files:

@@ -240,7 +240,6 @@ preserves the original verdict. `persona_publish` writes the built SOUL and
 skills to the prompts repository only after validation or a recorded acceptance
 of that exact build, never from accepting a private draft, and never
 automatically. It keeps the existing safeguard that refuses to overwrite or
-retire a file edited outside the build. The publish record follows the prompts
-repository's primary checkout, so linked worktrees share that safeguard. After
-review, reconcile a hand-edited published file only by supplying its exact
-previous and current digests to `persona_publish`.
+retire a file edited outside the build; restore the file or carry the edit into
+the build. The publish record follows the prompts repository's primary
+checkout, so linked worktrees share that safeguard.

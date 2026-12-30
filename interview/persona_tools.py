@@ -939,7 +939,7 @@ def _publish(args: dict[str, Any]) -> dict[str, Any]:
         )
     if not paths.BOOTSTRAP_SOUL_PATH.is_file():
         raise ValueError(f"no built SOUL to publish: {paths.BOOTSTRAP_SOUL_PATH}")
-    changed = publish.publish(args.get("reconcile"))
+    changed = publish.publish()
     return {
         "published": changed,
         "validation_passed": validation["passed"],
