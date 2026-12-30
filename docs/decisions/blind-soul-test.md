@@ -30,7 +30,7 @@ test transfer (see [Persistent adjustments](persistent-adjustments.md)). A later
 whose recorded answers never entered the interview notes, so recompiling the
 same ledger against a new model is tested without asking the person anything
 new; only a short or leaked bank needs fresh questions. A question leaves the bank
-when its case ID appears in the interview notes, when the outputs ever missed
+when its case ID (or a banked copy's ID) appears in the interview notes, when the outputs ever missed
 it (its diagnosis routes to recompile, targeted interview, or human review), or when a current evidence
 quote of 20 or more characters appears in its answer; active blind test notes can never be cited as
 evidence, while finished scored retired answers follow [retired-answer reuse](retired-answer-reuse.md).

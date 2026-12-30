@@ -12,12 +12,15 @@ flowchart LR
     repair -->|"revises drafts from the tested baseline"| drafts
     blind -->|"passes"| publish["Safe publishing"]
     publish -->|"writes changed files to"| prompts["Prompts repository"]
+    blind -->|"finished scored answers the person explicitly imports"| retired["Retired-answer import"]
+    retired -->|"saves verified development evidence, with provenance, under"| home["$CA_HOME private ledgers"]
 ```
 
 | Part | How it's set up now | Lives in |
 | --- | --- | --- |
 | Persona core CLI | Compiles candidates, runs blind tests, records adjustments and publishes changed files. | [persona/core/](../../persona/core/) |
 | Persona interview tools | Records held-out answers and carries persona operations through the interview engine. | [persona_tools.py](../../interview/persona_tools.py) |
+| Retired-answer import | Imports finished scored retired answers as development evidence after the whole run is judged. | [retired.py](../../persona/core/retired.py) |
 | Profile prompts | Supply existential and operational questionnaires, drafter prompts and schemas. | [persona/profiles/](../../persona/profiles/) |
 | Artifact flake builder | Exposes compiled SOUL and skills to downstream flake consumers. | [artifacts.nix](../../persona/artifacts.nix) |
 | Publish record | Tracks published file digests so hand edits are not overwritten. | [publish.py](../../persona/core/publish.py) |
@@ -35,6 +38,16 @@ You can answer the new questions in a coding session or in a chat agent without 
 With five judged new questions, the artifacts pass when they match at least 80% of your answers and at least two more than the control. When the matches are enough but the lead is not, the test asks up to two more questions, one at a time. After seven judged questions without that lead, the test fails. Questions drawn from situations already in your history do not decide the test. A miss there is a note, not a blocker.
 
 When the new questions fail the test, a fresh worker diagnoses each held-out miss into a durable adjustment rule, a targeted follow-up question or human review. If every new answer matched but the control stayed close, diagnosis can route to a question or review, never a recompile. Repair compiles revise from the tested baseline without copying raw test text into your persona.
+
+## Retired answers
+
+After a blind round is finished and decided, you can turn a retired answer into development evidence for the next build. Importing stays manual and explicit; nothing imports automatically. Retiring either the original case or a banked copy keeps that question out of the bank for later runs.
+
+- **What goes in:** one retired interview-notes entry whose question and answer match a held-out blind case, plus your claim and author for the evidence record.
+- **What comes out:** verified evidence under `$CA_HOME` naming the case, run, blind profile and judgment. Rerunning the same import returns the existing record instead of a duplicate.
+- **Who uses it:** You, through the persona core CLI. Pending, unscored, unretired or mismatched entries are refused, and quotes must come from the answer, not the question.
+- **What it relies on:** every held-out case in the run being judged with the held-out verdict decided; the entry must match the recorded blind case.
+- **What you can change:** whether to import at all, and which quoted passage or the whole answer to import.
 
 ## Safe publishing
 
