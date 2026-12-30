@@ -28,12 +28,7 @@ VERDICTS = ("matched", "missed")
 CALIBRATION_STATUSES = ("calibrated", "provisional")
 OUTCOMES = ("passed", "failed", "inconclusive")
 RECORD_TYPES = ("run", "result", "resume")
-SPLITS = {
-    "search": "development",
-    "development": "development",
-    "held_out": "confirmation",
-    "confirmation": "confirmation",
-}
+SPLITS = ("development", "confirmation")
 
 
 def ledger_path() -> Path:
@@ -209,7 +204,7 @@ def _nonempty_content(value: dict[str, Any]) -> bool:
 
 def _validate_source(source: Any, location: str) -> str:
     source = _object(source, f"{location}.source")
-    session = _text(source.get("session_id") or source.get("session"), f"{location}.source.session_id")
+    session = _text(source.get("session_id"), f"{location}.source.session_id")
     _text(source.get("timestamp"), f"{location}.source.timestamp")
     harness = source.get("harness")
     if harness is not None and (not isinstance(harness, str) or not harness.strip()):
@@ -245,7 +240,7 @@ def validate_dataset(data: Any) -> dict[str, Any]:
         family = _text(case.get("family"), f"{location}.family")
         raw_split = _text(case.get("split"), f"{location}.split")
         if raw_split not in SPLITS:
-            raise ValueError(f"{location}.split must be search/development or held_out/confirmation")
+            raise ValueError(f"{location}.split must be development or confirmation")
         _object(case.get("input"), f"{location}.input")
         expected = _object(case.get("expected"), f"{location}.expected")
         if not expected or not _nonempty_content(expected):
@@ -254,7 +249,7 @@ def validate_dataset(data: Any) -> dict[str, Any]:
             raise ValueError(f"{location}.input must contain real decision context")
         session = _validate_source(case.get("source"), location)
         entry = {"id": case_id, "family": family, "session": session}
-        (confirmation if SPLITS[raw_split] == "confirmation" else development).append(entry)
+        (confirmation if raw_split == "confirmation" else development).append(entry)
     if not development:
         raise ValueError("dataset needs a separate development split")
     if not confirmation:
