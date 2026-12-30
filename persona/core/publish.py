@@ -65,19 +65,16 @@ def _legacy_path(name: str) -> str | None:
     return None
 
 
-def _previous_files(
-    destination: Path, previous: dict[str, Any]
-) -> tuple[dict[str, str], dict[str, str]]:
+def _previous_files(destination: Path, previous: dict[str, Any]) -> dict[str, str]:
     normalized: dict[str, str] = {}
     for name, digest in previous.items():
         if not isinstance(name, str) or not isinstance(digest, str):
             raise ValueError("published record entries must map file paths to digests")
         if _legacy_path(name) is None:
             normalized[name] = digest
-    mismatched: dict[str, str] = {}
     for name, digest in previous.items():
         moved = _legacy_path(name)
-        if moved is None or moved in normalized or moved in mismatched:
+        if moved is None or moved in normalized:
             continue
         if (destination / name).exists():
             normalized[name] = digest
@@ -85,11 +82,8 @@ def _previous_files(
         target = destination / moved
         if not target.is_file():
             continue
-        if _digest(target.read_bytes()) == digest:
-            normalized[moved] = digest
-        else:
-            mismatched[moved] = digest
-    return normalized, mismatched
+        normalized[moved] = digest
+    return normalized
 
 
 def _prune(target: Path, destination: Path) -> None:
@@ -121,15 +115,15 @@ def publish() -> list[str]:
     previous_record = record.get(repository, {})
     if not isinstance(previous_record, dict):
         raise ValueError(f"published record entry for {repository} must be an object")
-    previous, legacy_mismatched = _previous_files(destination, previous_record)
+    previous = _previous_files(destination, previous_record)
     changed = []
-    for name in sorted({*files, *previous, *legacy_mismatched}):
+    for name in sorted({*files, *previous}):
         target = destination / name
         existing = _digest(target.read_bytes()) if target.is_file() else None
         wanted = _digest(files[name]) if name in files else None
         if existing == wanted:
             continue
-        expected = legacy_mismatched.get(name, previous.get(name))
+        expected = previous.get(name)
         if existing is not None and existing != expected:
             raise ValueError(f"{target} was edited outside the build; carry the edit into the build or restore the file")
         changed.append(name)
