@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from datetime import datetime, timezone
 import json
 import sys
 import uuid
@@ -14,9 +15,10 @@ from core import paths
 from core.adjustments import _records as adjustment_records
 from core.blind import artifact_digest, artifacts
 from core.config import list_profiles
+from core.evidence import all_records as evidence_records
 from core.predictions import MAIN_AGENT
+from core.predictions import records as prediction_records
 from core.situations import stored_records as situation_records
-from core.viability import producers as viability_producers
 
 MIN_CASES = 5
 PASS_PERCENT = 80
@@ -88,9 +90,44 @@ def _stored_author(row: dict[str, Any]) -> str:
     return author
 
 
+def _timestamp(value: Any, name: str) -> datetime:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{name} must be an ISO-8601 timestamp")
+    try:
+        parsed = datetime.fromisoformat(value.strip())
+    except ValueError as error:
+        raise ValueError(f"{name} must be an ISO-8601 timestamp") from error
+    return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed
+
+
+def _producer_rows(profile: str) -> list[dict[str, Any]]:
+    rows = [row for row in evidence_records() if row.get("profile") in (None, profile)]
+    rows += [row for row in situation_records() if row.get("profile") in (None, profile)]
+    rows += [
+        row
+        for row in prediction_records()
+        if row.get("type") == "prediction" and row.get("profile") in (None, profile)
+    ]
+    rows += [row for row in adjustment_records() if row.get("profile") == profile]
+    return rows
+
+
+def _stored_independent_author(row: dict[str, Any]) -> str:
+    author = _stored_author(row)
+    profile = _text(row.get("profile"), "profile")
+    decided_at = _timestamp(row.get("created_at"), "created_at")
+    for producer in _producer_rows(profile):
+        producer_author = producer.get("author")
+        if not isinstance(producer_author, str) or producer_author.casefold() != author.casefold():
+            continue
+        if _timestamp(producer.get("created_at"), "producer created_at") <= decided_at:
+            raise ValueError("stored record author was a producer for this profile at decision time")
+    return author
+
+
 def _stored_run(row: dict[str, Any]) -> None:
     _stored_profile(row, "run")
-    _stored_author(row)
+    _stored_independent_author(row)
     _text(row.get("outputs"), "outputs")
     hashes = _object(row.get("artifacts"), "artifacts")
     if not hashes:
@@ -136,7 +173,7 @@ def _stored_result_outcome(
 def _stored_result(row: dict[str, Any]) -> None:
     _stored_profile(row, "result")
     _text(row.get("run"), "run")
-    _stored_author(row)
+    _stored_independent_author(row)
     _text(row.get("baseline"), "baseline")
     _text(row.get("reason"), "reason")
     if row.get("outcome") not in OUTCOMES:
@@ -157,7 +194,7 @@ def _stored_result(row: dict[str, Any]) -> None:
 def _stored_resume(row: dict[str, Any]) -> None:
     _stored_profile(row, "resume")
     _text(row.get("reason"), "reason")
-    _stored_author(row)
+    _stored_independent_author(row)
 
 
 def _stored_record(row: Any) -> dict[str, Any]:
@@ -330,17 +367,11 @@ def failure_count(profile: str) -> int:
 
 
 def _producers(profile: str) -> set[str]:
-    authors = set(viability_producers(profile))
-    authors.update(
+    authors = {
         str(row["author"])
-        for row in situation_records()
-        if row.get("profile") in (None, profile) and isinstance(row.get("author"), str)
-    )
-    authors.update(
-        str(row["author"])
-        for row in adjustment_records()
-        if row.get("profile") == profile and isinstance(row.get("author"), str)
-    )
+        for row in _producer_rows(profile)
+        if isinstance(row.get("author"), str)
+    }
     return {author.casefold() for author in authors} | {MAIN_AGENT.casefold()}
 
 
