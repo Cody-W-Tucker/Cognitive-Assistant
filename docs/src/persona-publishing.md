@@ -14,6 +14,7 @@ flowchart LR
     core -->|"freezes artifact digest and snapshot for"| confirmation
     confirmation -->|"passes only the exact confirmed artifacts to"| publish["Safe publishing"]
     you["You"] -->|"authorize a resume after three non-passing results"| confirmation
+    evaluator["Independent evaluator"] -->|"submits paired actual-decision scores for every evaluated case"| confirmation
     publish -->|"writes changed files to"| prompts["Prompts repository"]
     blind -->|"finished scored answers the person explicitly imports"| retired["Retired-answer import"]
     retired -->|"saves verified development evidence, with provenance, under"| home["$CA_HOME private ledgers"]
@@ -57,10 +58,10 @@ After a blind round is finished and decided, you can turn a retired answer into 
 
 Only current artifacts with a passed confirmation clear the validate gate for publication. The blind ledger still records its history, but no longer gates publishing.
 
-- **What goes in:** A sealed dataset of real decisions with observed outcomes and source provenance, never hypothetical cases. Its development and confirmation splits share no source session or task family. Confirmation cases must also be fresh against every prior run for that profile, in either split.
+- **What goes in:** A sealed dataset of real decisions with observed outcomes and source provenance, never hypothetical cases. Its development and confirmation splits share no source session or task family. Confirmation cases must also be fresh against every prior run for that profile, in either split. The evaluator also submits paired actual-decision scores for every evaluated case.
 - **What comes out:** A run frozen to the exact artifact digest, per-file hashes and a saved snapshot. The result scores actual candidate and baseline agent decisions on every evaluated case, records safety violations and judge calibration, and computes passed, failed or inconclusive itself. A result naming a different baseline is rejected.
 - **Who uses it:** The validate gate checks each profile, keeping its adjustment coverage. The confirmation author must be independent of the main agent and of that profile's evidence, situation, prediction and adjustment producers. Shared producers count for both profiles, and adjustment authors count even when retired or superseded. Persona validation snapshots expose confirmation state alongside legacy blind state.
-- **What it relies on:** Stored run, result and resume records naming the main agent are counted corrupt, so they cannot pass the gate or lift the attempt limit. Stored results whose outcome or metrics disagree with their paired scoring are corrupt too. Zero baseline avoidable-repeat opportunities is inconclusive, because the reduction cannot be measured.
+- **What it relies on:** Stored run, result and resume records naming the main agent are counted corrupt, so they cannot pass the gate or lift the attempt limit. Stored results whose outcome, reason or metrics disagree with their cases, safety, calibration and paired scoring are corrupt too. Zero baseline avoidable-repeat opportunities is inconclusive, because the reduction cannot be measured.
 - **What you can change:** A pass needs every sealed case judged, at least five cases, 80% candidate matches, a two-case lead, no regression or safety violation, and a judge calibrated at 80% on five human-labeled examples. Paired actual-decision scoring for every case must also cut avoidable repeat objections by at least 25% on relevant opportunities, losing no baseline correctness or completion.
 
 ## Safe publishing

@@ -64,7 +64,8 @@ accepting a caller's verdict:
 A material correctness or completion regression is any opportunity where the
 baseline was correct or complete and the candidate was not. Paired scores are
 required for every evaluated case exactly once, and the stored outcome, reason
-and metrics are recomputed from them; a stored result that disagrees is corrupt.
+and metrics are recomputed from the cases, safety, calibration and paired
+scoring; a stored result that disagrees is corrupt.
 The 80% and +2 gate alone is not enough when it passes without reducing
 preventable repeated corrections by at least the target.
 
