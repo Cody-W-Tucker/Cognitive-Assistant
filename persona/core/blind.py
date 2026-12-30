@@ -192,13 +192,17 @@ def bank(profile: str) -> list[dict[str, Any]]:
     rows = records()
     leaked = _interview_text()
     missed = _missed_originals(rows)
+    retired = {
+        row.get("bank_of") or row["id"]
+        for row in rows if row["type"] == "case" and row["id"] in leaked
+    }
     quotes = [_normalized(row["quote"]) for row in current_evidence() if len(row.get("quote", "").strip()) >= LEAK_QUOTE]
     found: dict[str, dict[str, Any]] = {}
     for row in rows:
         if row["type"] != "case" or row.get("profile") != profile or row.get("origin") != "held-out":
             continue
         original = row.get("bank_of") or row["id"]
-        if original in found or original in leaked or original in missed:
+        if original in found or original in leaked or original in retired or original in missed:
             continue
         entry = _entry(profile, original, 0)
         if entry is None or any(quote in _normalized(entry) for quote in quotes):

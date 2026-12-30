@@ -26,8 +26,8 @@ is decided. The retired notes entry's question and answer must match the
 recorded blind case, and the quote must come from the answer lines rather than
 the question or tentative reading. Pending runs, unscored cases, unretired test
 notes and entries that do not match the blind record are refused. The retired
-notes entry keeps the case in the interview notes, so the blind bank cannot
-reuse it.
+notes entry keeps the case in the interview notes — naming either the original
+case or a banked copy of it — so the blind bank cannot reuse it.
 
 Import takes the evidence, blind and interview-notes locks, validates the whole
 batch before writing, and is idempotent: rerunning the same claim, source and
