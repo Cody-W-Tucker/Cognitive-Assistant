@@ -47,8 +47,11 @@ repository.
    `persona_situation` only for manual ledger maintenance or compass compilation.
    Keep observed habits separate from explicitly desired changes. When they
    diverge, show what the person usually does and how they want the agent to
-   help them grow. Never copy held-out answers into evidence, notes or predictor
-   context.
+   help them grow. Never copy pending or unretired held-out answers into
+   evidence, notes or predictor context. Finished scored retired answers may
+   be imported explicitly through `python -m core retired import` after they
+   are retired into interview notes (see
+   `docs/decisions/retired-answer-reuse.md`).
 4. Produce a draft now from existing material when no answer would change it:
    `persona_draft` with `prompt` prepares draft prompts from current ledgers
    without readiness gates. Synthesize actionable guidance from the prompts
