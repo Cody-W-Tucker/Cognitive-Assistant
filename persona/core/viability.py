@@ -42,7 +42,7 @@ def fingerprint(profile: str) -> str:
 def producers(profile: str) -> set[str]:
     rows = [row for row in all_evidence() if _mine(row, profile)]
     rows += [row for row in stored_records() if _mine(row, profile)]
-    rows += [row for row in prediction_records() if row.get("profile") == profile]
+    rows += [row for row in prediction_records() if row.get("type") == "prediction" and _mine(row, profile)]
     return {row["author"] for row in rows if isinstance(row.get("author"), str)} | {MAIN_AGENT}
 
 

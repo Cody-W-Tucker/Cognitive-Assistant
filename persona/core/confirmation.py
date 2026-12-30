@@ -108,6 +108,8 @@ def _stored_result_outcome(row: dict[str, Any], cases: list[dict[str, Any]], saf
         raise ValueError("stored result run must identify a valid stored confirmation run")
     if row.get("profile") != run.get("profile"):
         raise ValueError("stored result profile must match its run")
+    if row.get("baseline") != run.get("dataset", {}).get("baseline"):
+        raise ValueError("stored result baseline must match its run's sealed dataset baseline")
     expected_ids = [case["id"] for case in run.get("dataset", {}).get("confirmation_cases", [])]
     if {case["id"] for case in cases} - set(expected_ids):
         raise ValueError("stored result cases must be in the sealed confirmation split of its run")
@@ -138,7 +140,8 @@ def _stored_result(row: dict[str, Any]) -> None:
 def _stored_resume(row: dict[str, Any]) -> None:
     _stored_profile(row, "resume")
     _text(row.get("reason"), "reason")
-    _text(row.get("author"), "author")
+    if _text(row.get("author"), "author").casefold() == MAIN_AGENT.casefold():
+        raise ValueError("stored resume author must be the person, not the main agent")
 
 
 def _stored_record(row: Any) -> dict[str, Any]:
@@ -523,6 +526,8 @@ def result(data: Any) -> dict[str, Any]:
         profile = run.get("profile")
         if record.get("profile") is not None and record.get("profile") != profile:
             raise ValueError("result profile does not match its run")
+        if baseline != run.get("dataset", {}).get("baseline"):
+            raise ValueError("result baseline does not match its run's sealed dataset baseline")
         author = _independent_author(author, str(profile))
         if _result_for(run_id) is not None:
             raise ValueError("confirmation run already has a result")
