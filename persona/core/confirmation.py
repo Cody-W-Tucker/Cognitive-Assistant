@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-from datetime import datetime, timezone
+from datetime import datetime
 import json
 import sys
 import uuid
@@ -97,7 +97,9 @@ def _timestamp(value: Any, name: str) -> datetime:
         parsed = datetime.fromisoformat(value.strip())
     except ValueError as error:
         raise ValueError(f"{name} must be an ISO-8601 timestamp") from error
-    return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError(f"{name} must be a timezone-aware ISO-8601 timestamp")
+    return parsed
 
 
 def _producer_rows(profile: str) -> list[dict[str, Any]]:
@@ -160,6 +162,8 @@ def _stored_result_outcome(
         raise ValueError("stored result run must identify a valid stored confirmation run")
     if row.get("profile") != run.get("profile"):
         raise ValueError("stored result profile must match its run")
+    if _timestamp(row.get("created_at"), "created_at") < _timestamp(run.get("created_at"), "created_at"):
+        raise ValueError("stored result must not predate its confirmation run")
     if row.get("baseline") != run.get("dataset", {}).get("baseline"):
         raise ValueError("stored result baseline must match its run's sealed dataset baseline")
     expected_ids = [case["id"] for case in run.get("dataset", {}).get("confirmation_cases", [])]
@@ -210,11 +214,24 @@ def _stored_record(row: Any) -> dict[str, Any]:
 
 def records() -> list[dict[str, Any]]:
     rows = []
+    last_failure: dict[str, datetime] = {}
     for row in paths.read_jsonl(ledger_path()):
         try:
-            rows.append(_stored_record(row))
+            stored = _stored_record(row)
         except ValueError:
             continue
+        profile = str(stored.get("profile"))
+        if stored["type"] == "result":
+            if stored.get("outcome") == "passed":
+                last_failure.pop(profile, None)
+            else:
+                last_failure[profile] = _timestamp(stored.get("created_at"), "created_at")
+        elif stored["type"] == "resume":
+            failure = last_failure.get(profile)
+            if failure is not None and _timestamp(stored.get("created_at"), "created_at") < failure:
+                continue
+            last_failure.pop(profile, None)
+        rows.append(stored)
     return rows
 
 
@@ -748,9 +765,7 @@ def resume(record: Any) -> dict[str, Any]:
     if profile not in list_profiles():
         raise ValueError("profile must be a registered profile")
     reason = _text(data.get("reason"), "reason")
-    author = _text(data.get("author"), "author")
-    if author.casefold() == MAIN_AGENT.casefold():
-        raise ValueError("resume records the person's decision; name the person as author")
+    author = _independent_author(data.get("author"), profile)
     with paths.ledger_lock(ledger_path()):
         if failure_count(profile) < MAX_FAILURES:
             raise ValueError("resume only lifts the confirmation limit after failed or inconclusive attempts reach the maximum")
