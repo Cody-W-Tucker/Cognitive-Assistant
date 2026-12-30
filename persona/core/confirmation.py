@@ -15,6 +15,7 @@ from core.adjustments import active as active_adjustments
 from core.blind import artifact_digest, artifacts
 from core.config import list_profiles
 from core.predictions import MAIN_AGENT
+from core.situations import stored_records as situation_records
 from core.viability import producers as viability_producers
 
 MIN_CASES = 5
@@ -43,12 +44,99 @@ def outputs_dir(outputs: str) -> Path:
     return paths.ca_home() / "confirmation" / "outputs" / outputs
 
 
+def _stored_case_identity(value: Any, name: str) -> dict[str, Any]:
+    entry = _object(value, name)
+    if set(entry) != {"id", "family", "session"}:
+        raise ValueError(f"{name} must contain exactly id, family and session")
+    for key in ("id", "family", "session"):
+        _text(entry.get(key), f"{name}.{key}")
+    return entry
+
+
+def _stored_dataset(value: Any) -> dict[str, Any]:
+    dataset = _object(value, "dataset")
+    allowed = {"name", "baseline", "sha256", "development", "confirmation", "confirmation_cases", "development_cases"}
+    if set(dataset) != allowed:
+        raise ValueError("stored dataset must contain name, baseline, sha256, split counts and both case splits")
+    _text(dataset.get("name"), "dataset.name")
+    _text(dataset.get("baseline"), "dataset.baseline")
+    sha = _text(dataset.get("sha256"), "dataset.sha256")
+    if len(sha) != 64 or any(char not in "0123456789abcdef" for char in sha.casefold()):
+        raise ValueError("dataset.sha256 must be a sha256 hex digest")
+    for split in ("development", "confirmation"):
+        count = _integer(dataset.get(split), f"dataset.{split}")
+        cases = dataset.get(f"{split}_cases")
+        if not isinstance(cases, list) or not cases or len(cases) != count:
+            raise ValueError(f"dataset.{split}_cases must list exactly dataset.{split} cases")
+        for index, case in enumerate(cases):
+            _stored_case_identity(case, f"dataset.{split}_cases[{index}]")
+    return dataset
+
+
+def _stored_metrics(value: Any) -> dict[str, Any]:
+    metrics = _object(value, "metrics")
+    for key in ("cases", "expected_cases", "candidate_matched", "baseline_matched"):
+        _integer(metrics.get(key), f"metrics.{key}")
+    for key in ("regressions", "missing", "safety_violations"):
+        items = metrics.get(key)
+        if not isinstance(items, list) or any(not isinstance(item, str) or not item.strip() for item in items):
+            raise ValueError(f"metrics.{key} must be a list of non-empty strings")
+    if not isinstance(metrics.get("calibration_ok"), bool):
+        raise ValueError("metrics.calibration_ok must be a boolean")
+    return metrics
+
+
+def _stored_profile(row: dict[str, Any], kind: str) -> None:
+    if _text(row.get("profile"), "profile") not in list_profiles():
+        raise ValueError(f"stored {kind} profile must be a registered profile")
+
+
+def _stored_run(row: dict[str, Any]) -> None:
+    _stored_profile(row, "run")
+    _text(row.get("author"), "author")
+    _text(row.get("outputs"), "outputs")
+    hashes = _object(row.get("artifacts"), "artifacts")
+    if not hashes:
+        raise ValueError("stored run artifacts must be a non-empty object")
+    for name, digest in hashes.items():
+        _text(name, "artifacts key")
+        _text(digest, f"artifacts[{name}]")
+    _stored_dataset(row.get("dataset"))
+
+
+def _stored_result(row: dict[str, Any]) -> None:
+    _stored_profile(row, "result")
+    _text(row.get("run"), "run")
+    _text(row.get("author"), "author")
+    _text(row.get("baseline"), "baseline")
+    _text(row.get("reason"), "reason")
+    if row.get("outcome") not in OUTCOMES:
+        raise ValueError(f"stored result outcome must be one of {OUTCOMES}")
+    raw_cases = row.get("cases")
+    if not isinstance(raw_cases, list) or not raw_cases:
+        raise ValueError("stored result cases must be a non-empty list")
+    cases = [_validate_case(raw, index) for index, raw in enumerate(raw_cases)]
+    if len({case["id"] for case in cases}) != len(cases):
+        raise ValueError("stored result cases contain duplicate IDs")
+    _validate_safety(row.get("safety"))
+    _validate_calibration(row.get("calibration"))
+    _stored_metrics(row.get("metrics"))
+
+
+def _stored_resume(row: dict[str, Any]) -> None:
+    _stored_profile(row, "resume")
+    _text(row.get("reason"), "reason")
+    _text(row.get("author"), "author")
+
+
 def _stored_record(row: Any) -> dict[str, Any]:
     if not isinstance(row, dict) or row.get("type") not in RECORD_TYPES:
         raise ValueError("unknown confirmation record")
     for key in ("id", "created_at"):
         if not isinstance(row.get(key), str) or not row[key].strip():
             raise ValueError(f"stored record requires string {key}")
+    checks = {"run": _stored_run, "result": _stored_result, "resume": _stored_resume}
+    checks[row["type"]](row)
     return row
 
 
@@ -188,15 +276,12 @@ def validate_dataset(data: Any) -> dict[str, Any]:
         "development": len(development),
         "confirmation": len(confirmation),
         "confirmation_cases": confirmation,
+        "development_cases": development,
     }
 
 
 def _runs(profile: str) -> list[dict[str, Any]]:
     return [row for row in records() if row["type"] == "run" and row.get("profile") == profile]
-
-
-def _results(profile: str) -> list[dict[str, Any]]:
-    return [row for row in records() if row["type"] == "result" and row.get("profile") == profile]
 
 
 def _result_for(run_id: str) -> dict[str, Any] | None:
@@ -215,6 +300,11 @@ def failure_count(profile: str) -> int:
 
 def _producers(profile: str) -> set[str]:
     authors = set(viability_producers(profile))
+    authors.update(
+        str(row["author"])
+        for row in situation_records()
+        if row.get("profile") in (None, profile) and isinstance(row.get("author"), str)
+    )
     authors.update(str(row["author"]) for row in active_adjustments(profile) if isinstance(row.get("author"), str))
     return {author.casefold() for author in authors} | {MAIN_AGENT.casefold()}
 
@@ -233,17 +323,16 @@ def _matches(run: dict[str, Any], profile: str) -> bool:
 
 
 def _used_cases(profile: str) -> tuple[set[str], set[str], set[str]]:
-    completed = {row.get("run") for row in _results(profile)}
     ids: set[str] = set()
     families: set[str] = set()
     sessions: set[str] = set()
     for run in _runs(profile):
-        if run["id"] not in completed:
-            continue
-        for case in run.get("dataset", {}).get("confirmation_cases", []):
-            ids.add(case["id"])
-            families.add(case["family"])
-            sessions.add(case["session"])
+        dataset = run.get("dataset", {})
+        for split in ("confirmation_cases", "development_cases"):
+            for case in dataset.get(split, []):
+                ids.add(case["id"])
+                families.add(case["family"])
+                sessions.add(case["session"])
     return ids, families, sessions
 
 
@@ -269,7 +358,7 @@ def start(profile: str, dataset_path: str, author: str) -> dict[str, Any]:
         fresh_families = {case["family"] for case in dataset["confirmation_cases"]}
         fresh_sessions = {case["session"] for case in dataset["confirmation_cases"]}
         if fresh_ids & used_ids or fresh_families & used_families or fresh_sessions & used_sessions:
-            raise ValueError("confirmation cases must be fresh and cannot reuse cases, families or sessions from a completed confirmation run")
+            raise ValueError("confirmation cases must be fresh and cannot reuse cases, families or sessions from a prior confirmation run")
         _snapshot_outputs(profile, outputs)
         row = {
             "type": "run",
@@ -547,6 +636,7 @@ def gate(profile: str) -> tuple[bool, str]:
 def template(kind: str = "result") -> dict[str, Any]:
     if kind == "dataset":
         source = {"session_id": "session-id", "timestamp": "2026-01-01T00:00:00Z", "harness": "example"}
+        confirmation_source = {**source, "session_id": "session-id-2"}
         return {
             "name": "real-decisions-example",
             "baseline": "current production artifacts",
@@ -565,7 +655,7 @@ def template(kind: str = "result") -> dict[str, Any]:
                     "split": "confirmation",
                     "input": {"context": "Sealed real work context.", "question": "How do they respond?"},
                     "expected": {"outcome": "The person's observed response or decision."},
-                    "source": source,
+                    "source": confirmation_source,
                 },
             ],
         }
