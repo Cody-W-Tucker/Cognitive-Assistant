@@ -1,6 +1,6 @@
 # Compile, confirm and publish
 
-Once your interview holds enough sourced situations, Cognitive-Assistant compiles your persona artifacts through independent drafts, tests them blind for repair, confirms them on independent real decisions and publishes finished outputs.
+Once enough sourced situations are held, from ordinary work or an optional interview, Cognitive-Assistant compiles your persona artifacts. It tests them blind for repair, confirms them on independent real decisions and publishes finished outputs.
 
 ```mermaid
 flowchart LR
