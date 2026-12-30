@@ -10,7 +10,7 @@ Write for a person using coding agents who wants evidence-backed improvements wi
 - `opportunities.md`: What do I get when I ask for adjacent capabilities or cross-boundary handoffs?
 - `project-interview.md`: What does being interviewed about a project feel like, and where does the outline land?
 - `persona-interview.md`: What does running, resuming or replaying a persona interview feel like, and where does private state live?
-- `persona-publishing.md`: How do compiled persona artifacts get blind-tested, repaired and published safely?
+- `persona-publishing.md`: How do compiled persona artifacts get blind-tested for repair, confirmed on independent real decisions and published safely?
 - `alignment-review.md`: How do past Langfuse turns and mode mismatches become held lessons through alignment review?
 - `observability.md`: What do I see in Langfuse once wired: prompt and skill versions, normalized tool names and automated scores?
 - `playbook-methods.md`: How do the playbook method skills evaluate, extract and prune a target project's practices?
