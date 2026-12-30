@@ -79,9 +79,16 @@ def _stored_profile(row: dict[str, Any], kind: str) -> None:
         raise ValueError(f"stored {kind} profile must be a registered profile")
 
 
+def _stored_author(row: dict[str, Any]) -> str:
+    author = _text(row.get("author"), "author")
+    if author.casefold() == MAIN_AGENT.casefold():
+        raise ValueError("stored record author must not be the main agent")
+    return author
+
+
 def _stored_run(row: dict[str, Any]) -> None:
     _stored_profile(row, "run")
-    _text(row.get("author"), "author")
+    _stored_author(row)
     _text(row.get("outputs"), "outputs")
     hashes = _object(row.get("artifacts"), "artifacts")
     if not hashes:
@@ -121,7 +128,7 @@ def _stored_result_outcome(row: dict[str, Any], cases: list[dict[str, Any]], saf
 def _stored_result(row: dict[str, Any]) -> None:
     _stored_profile(row, "result")
     _text(row.get("run"), "run")
-    _text(row.get("author"), "author")
+    _stored_author(row)
     _text(row.get("baseline"), "baseline")
     _text(row.get("reason"), "reason")
     if row.get("outcome") not in OUTCOMES:
@@ -140,8 +147,7 @@ def _stored_result(row: dict[str, Any]) -> None:
 def _stored_resume(row: dict[str, Any]) -> None:
     _stored_profile(row, "resume")
     _text(row.get("reason"), "reason")
-    if _text(row.get("author"), "author").casefold() == MAIN_AGENT.casefold():
-        raise ValueError("stored resume author must be the person, not the main agent")
+    _stored_author(row)
 
 
 def _stored_record(row: Any) -> dict[str, Any]:
