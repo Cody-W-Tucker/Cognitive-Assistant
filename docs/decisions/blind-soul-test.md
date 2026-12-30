@@ -2,6 +2,8 @@
 
 > Pass rule superseded 2026-12-29; see [Pass on new questions](#pass-on-new-questions-2026-12-29).
 
+> Extended by [retired blind-test answers](retired-answer-reuse.md): after a round is finished and scored, its retired answers may be explicitly imported as development evidence.
+
 > Extended by [bounded discovery](bounded-discovery.md): scored misses go through an independent diagnosis to recompile, targeted interview, or human review with retry limits. Its replay gate and perfect-tie rule are superseded below. See [Blind testing and repair](../src/persona-publishing.md#blind-testing-and-repair) for current behavior.
 
 Decided 2026-12-11.
@@ -30,7 +32,8 @@ same ledger against a new model is tested without asking the person anything
 new; only a short or leaked bank needs fresh questions. A question leaves the bank
 when its case ID appears in the interview notes, when the outputs ever missed
 it (its diagnosis routes to recompile, targeted interview, or human review), or when a current evidence
-quote of 20 or more characters appears in its answer; blind test notes can never be cited as evidence.
+quote of 20 or more characters appears in its answer; active blind test notes can never be cited as
+evidence, while finished scored retired answers follow [retired-answer reuse](retired-answer-reuse.md).
 For banked cases the answer already exists while the predictors run, so
 keeping it from them rests on the prompts, as for replay cases. The bank uses
 the oldest eligible questions first. This serves the
