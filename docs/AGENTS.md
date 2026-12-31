@@ -1,6 +1,6 @@
 # Cognitive-Assistant manual
 
-Write for a person using coding agents who wants evidence-backed improvements without pausing real work. The playbook product manual lives in `dev-templates`.
+Write for a person using coding agents who wants evidence-backed improvements without pausing real work. The Kiwari manual lives in `kiwari`.
 
 ## What each page owes the reader
 
@@ -29,4 +29,4 @@ Keep `README.md`, `index.md` and `SUMMARY.md` aligned with these questions. Each
 
 ## Local validation
 
-`nix run --inputs-from . playbook#playbook-docs -- check` validates links and the human-experience lint rules. `nix flake check` runs it too, and the `Manual` workflow publishes from `main`.
+`nix run --inputs-from . kiwari -- docs check` validates links and the human-experience lint rules. `nix flake check` runs it too, and the `Manual` workflow publishes from `main`.

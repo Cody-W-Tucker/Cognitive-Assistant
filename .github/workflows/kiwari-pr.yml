@@ -1,4 +1,4 @@
-name: Playbook PR
+name: Kiwari PR
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize, ready_for_review]
@@ -9,17 +9,17 @@ permissions:
   pull-requests: read
 jobs:
   pr-gate:
-    name: Playbook PR gate
+    name: Kiwari PR gate
     if: github.event_name == 'pull_request'
-    uses: Cody-W-Tucker/dev-templates/.github/workflows/pr-gate.yml@dea7840fbaa86e2ee0ae5fb123bc53f9e76c836d
+    uses: Cody-W-Tucker/kiwari/.github/workflows/pr-gate.yml@4efd814103bfbb4d26984c832c62dff04f968463
   verify:
-    name: Playbook CI
+    name: Kiwari CI
     if: >-
       (github.event_name == 'push' && github.ref_name == github.event.repository.default_branch) ||
       github.base_ref == github.event.repository.default_branch
     concurrency:
-      group: playbook-verify-${{ github.event.pull_request.number || github.ref }}
+      group: kiwari-verify-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     permissions:
       contents: read
-    uses: Cody-W-Tucker/dev-templates/.github/workflows/verify.yml@dea7840fbaa86e2ee0ae5fb123bc53f9e76c836d
+    uses: Cody-W-Tucker/kiwari/.github/workflows/verify.yml@4efd814103bfbb4d26984c832c62dff04f968463

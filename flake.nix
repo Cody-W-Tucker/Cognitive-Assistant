@@ -3,16 +3,16 @@
 
   inputs = {
     nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
-    playbook.url = "github:Cody-W-Tucker/dev-templates";
-    playbook.inputs.llm-agents.inputs.nixpkgs.follows = "nixpkgs";
-    playbook.inputs.nixpkgs.follows = "nixpkgs";
+    kiwari.url = "github:Cody-W-Tucker/kiwari";
+    kiwari.inputs.llm-agents.inputs.nixpkgs.follows = "nixpkgs";
+    kiwari.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs =
     {
       self,
       nixpkgs,
-      playbook,
+      kiwari,
     }:
     let
       supportedSystems = [
@@ -28,7 +28,7 @@
             pkgs = nixpkgs.legacyPackages.${system};
           }
         );
-      playbookPackages = pkgs: playbook.packages.${pkgs.stdenv.hostPlatform.system} or { };
+      kiwariPackages = pkgs: kiwari.packages.${pkgs.stdenv.hostPlatform.system} or { };
       asciiCheck =
         pkgs:
         pkgs.writeShellApplication {
@@ -73,7 +73,7 @@
             runtimeInputs = [
               pkgs.python314
             ]
-            ++ pkgs.lib.optional (playbookPackages pkgs != { }) (playbookPackages pkgs).langfuse;
+            ++ pkgs.lib.optional (kiwariPackages pkgs != { }) (kiwariPackages pkgs).langfuse;
             text = ''exec python -P ${self}/interview/cli.py "$@"'';
           };
           interview-opencode =
@@ -185,13 +185,13 @@
             text = builtins.readFile ./langfuse/after-merge.sh;
           };
         }
-        // nixpkgs.lib.optionalAttrs (playbookPackages pkgs != { }) {
-          inherit (playbookPackages pkgs) langfuse project;
+        // nixpkgs.lib.optionalAttrs (kiwariPackages pkgs != { }) {
+          inherit (kiwariPackages pkgs) langfuse;
           memory-observe = pkgs.writeShellApplication {
             name = "memory-observe";
             runtimeInputs = [
               pkgs.python314
-              (playbookPackages pkgs).langfuse
+              (kiwariPackages pkgs).langfuse
             ];
             text = ''exec python -P ${./langfuse/memory.py} "$@"'';
           };
@@ -199,18 +199,18 @@
             name = "mode-radar";
             runtimeInputs = [
               pkgs.python314
-              (playbookPackages pkgs).langfuse
+              (kiwariPackages pkgs).langfuse
             ];
             text = ''exec python -P ${./langfuse/mode_radar.py} "$@"'';
           };
-          turn-check = (playbookPackages pkgs).playbook-turn-check;
+          turn-check = (kiwariPackages pkgs).turn-check;
         }
       );
 
       checks = forEachSupportedSystem (
         { pkgs }:
         let
-          tools = playbookPackages pkgs;
+          tools = kiwariPackages pkgs;
         in
         {
           otel =
@@ -232,23 +232,23 @@
               '';
         }
         // nixpkgs.lib.optionalAttrs (tools != { }) {
-          docs = pkgs.runCommandLocal "docs-check" { nativeBuildInputs = [ tools.playbook-docs ]; } ''
+          docs = pkgs.runCommandLocal "docs-check" { nativeBuildInputs = [ tools.kiwari ]; } ''
             cd ${self}
-            playbook-docs check
+            kiwari docs check
             touch "$out"
           '';
           lint =
-            pkgs.runCommandLocal "playbook-lint-check"
+            pkgs.runCommandLocal "kiwari-lint-check"
               {
                 nativeBuildInputs = [
-                  tools.playbook-lint
+                  tools.lint
                   (asciiCheck pkgs)
                   (nativeLint pkgs)
                 ];
               }
               ''
                 cd ${self}
-                playbook-lint
+                lint
                 check-ascii
                 check-native-lint
                 touch "$out"
@@ -280,7 +280,7 @@
       devShells = forEachSupportedSystem (
         { pkgs }:
         let
-          tools = playbookPackages pkgs;
+          tools = kiwariPackages pkgs;
         in
         {
           default = pkgs.mkShell {
@@ -291,13 +291,13 @@
             ]
             ++ nixpkgs.lib.optionals (tools != { }) [
               tools.langfuse
-              tools.playbook-tools
+              tools.tools
               pkgs.python314Packages.vulture
             ]
             ++ nixpkgs.lib.optionals (tools != { }) (nativeLinters pkgs);
             shellHook = nixpkgs.lib.optionalString (tools != { }) ''
               export PYTHONPATH="$PWD/persona''${PYTHONPATH:+:$PYTHONPATH}"
-              ${tools.playbook-open}/bin/playbook-open bash javascript nix python
+              ${tools.kiwari}/bin/kiwari open bash javascript nix python
             '';
           };
         }
