@@ -18,7 +18,7 @@ flowchart LR
 
 | Part | How it's set up now | Lives in |
 | --- | --- | --- |
-| Root flake | Exposes packages, checks, formatter and library helpers for supported systems. | [flake.nix](../../flake.nix) |
+| Root flake | Exposes packages, checks, formatter and library helpers for supported systems. It forwards only `packages.langfuse` from its `kiwari` input. | [flake.nix](../../flake.nix) |
 | Harness integration modules | Supply operational skills, harness plugins and the OpenTelemetry collector. | [harness/](../../harness/) |
 | Context and persona builders | Turn repository prompts and compiled artifacts into downstream Nix outputs. | [context.nix](../../harness/context.nix), [artifacts.nix](../../persona/artifacts.nix) |
 | Langfuse publisher | Pushes prompt, skill and bot profile versions and runs after merges. | [push.py](../../langfuse/push.py), [after-merge.sh](../../langfuse/after-merge.sh) |
@@ -32,4 +32,4 @@ flowchart LR
 | **Prompts repository** | Artifact and context builders that turn your published `SOUL.md`, skills, bot profiles and harness context intents into Nix outputs, plus `langfuse-push` and `after-merge` for version publishing. |
 | **Research or evaluation shell** | Standalone CLIs for `ca`, `interview`, `ca-research`, `experiment`, `memory-observe` and `mode-radar`. |
 
-Projects wanting starter templates, lint rules or the `project` shipping pipeline take them directly from [dev-templates](https://github.com/Cody-W-Tucker/dev-templates).
+Projects wanting starter templates or lint rules take them directly from [kiwari](https://github.com/Cody-W-Tucker/kiwari). Delivery commands come from Kata, not from a `project` package forwarded here.
