@@ -14,7 +14,7 @@ For a whole run on the playbook itself, read `references/example-playbook.md` be
 
 If this session wrote or changed any of the rules you are about to read, tell the person to start a new session and run this skill again there, and stop.
 
-Gather the corpus: the vision or strategy, every agent instruction file (nested ones and template copies included), every skill and its references, the lesson records, the messages of the rules the project runs (its own and taken copies in `checks/rules`, plus the playbook baseline `checks/playbook.yml` names with its `off` reasons, all listed by `playbook-rules status`), any update notes, and any section a tool seeds into instruction files.
+Gather the corpus: the vision or strategy, every agent instruction file (nested ones and template copies included), every skill and its references, the lesson records, the messages of the rules the project runs (its own and taken copies in `checks/rules`, plus the Kiwari baseline `checks/kiwari.yml` names with its `off` reasons, all listed by `kiwari rules status`), any update notes, and any section a tool seeds into instruction files.
 List it in the report with each file's length, so the person sees what was read.
 
 ## Read for each kind of fault

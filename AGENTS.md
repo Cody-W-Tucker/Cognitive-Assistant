@@ -9,8 +9,8 @@ before editing a page. `playbook/AGENTS.md` covers changes under `playbook/`.
 ## Commands
 
 - Enter the development shell with `nix develop`; run Cognitive-Assistant tools
-  with `nix run .#<tool>` and playbook tools with
-  `nix run --inputs-from . playbook#<tool>`.
+  with `nix run .#<tool>` and Kiwari tools with
+  `nix run --inputs-from . kiwari -- <tool>`.
 - In the shell, record evidence with `python -m core evidence add`, link it from
   situations with `python -m core situation add`.
 - Run the persona interview from the prompts repository, or set `CA_REPO` to it.
@@ -22,8 +22,8 @@ before editing a page. `playbook/AGENTS.md` covers changes under `playbook/`.
   skills tell agents to search sessions and notes through whatever their
   harness provides, name capabilities rather than harness tools, and get no
   harness special treatment.
-- The playbook product lives in `dev-templates`. This flake forwards only
-  `packages.langfuse` and `packages.project` from its `playbook` input and
+- The Kiwari product lives in `kiwari`. This flake forwards only
+  `packages.langfuse` from its `kiwari` input and
   provides `packages.turn-check` for its own use; do not add other product
   re-exports.
 - Runtime state (the situation ledger) lives under `$CA_HOME` (default
@@ -50,11 +50,9 @@ Report what was driven and what could not be verified. Do not load or approve `.
 Keep project decisions in `docs/decisions/` and user-facing expectations in
 `docs/src/`.
 
-## Playbook
+## Kiwari
 
-Before your first edit in a session, run `nix run --inputs-from . playbook#playbook-agents -- show` and follow its output as part of this file.
+Before your first edit in a session, run `nix run --inputs-from . kiwari -- agents show` and follow its output as part of this file.
 It says how a change is delivered, what the checks expect, where decisions go and how work is reported.
-Do not copy its text here: it comes from the playbook version this project runs, so an update brings the new text with it.
+Do not copy its text here: it comes from the Kiwari version this project runs, so an update brings the new text with it.
 Where this file says something different about this project, this file wins.
-
-When you start a change for the person: merge pull requests yourself at `checks-passed` without asking, after reading every commit the pipeline added, unless an `ask-user` finding is open or the person asked to review.

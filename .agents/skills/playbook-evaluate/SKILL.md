@@ -16,7 +16,7 @@ For how that looks in practice, read `references/example-no-comments.md` before 
 If this session did any of the work under review, tell the person to start a new session and run this skill again there, and stop.
 
 The project's lessons live in its `lessons` directory, one JSON record each.
-Run `nix run --inputs-from . playbook#playbook-lessons -- window --dir lessons`: the window is everything since that date, or all the history there is when it says `never`.
+Run `nix run --inputs-from . kiwari -- lessons window --dir lessons`: the window is everything since that date, or all the history there is when it says `never`.
 
 ## Find the sources
 
@@ -44,7 +44,7 @@ Look for:
 Keep a pointer to the Langfuse trace ID for each signal while you work; pointers stay in this session and never go into a lesson.
 
 Evaluate is for tacit lessons: what people correct without saying why.
-A one-off incident, such as a leaked secret, is not one; it calls for a deterministic guard, and goes to the playbook through the playbook product's `playbook-report-issue` skill.
+A one-off incident, such as a leaked secret, is not one; it calls for a deterministic guard, and goes to Kiwari through its `kiwari-report-issue` skill.
 
 ## Find the cause
 
@@ -66,12 +66,12 @@ Write each lesson as compressed situational salience, in three parts:
 
 A lesson that cannot be written this way is still a symptom; keep digging or drop it.
 Drop a group when it has one occurrence, when an existing lesson already carries it, or when it is a preference rather than a lesson.
-A lesson whose check exists but did not reach the agent is a gap for the wiring or fitting step of the playbook product's `playbook-bootstrap` skill, not a new lesson.
+A lesson whose check exists but did not reach the agent is a gap for the wiring or fitting step of Kiwari's `kiwari-bootstrap` skill, not a new lesson.
 
 ## Write the lessons
 
 Each lesson goes where the agent will meet it: the agent instruction file nearest the work it governs, or a skill when it applies only in one situation.
-When an integration this project has set up `holds` that kind of judgment, as `nix run --inputs-from . playbook#playbook-integrations -- json` shows, the lesson goes there through the integration's skill instead.
+When an integration this project has set up `holds` that kind of judgment, as `nix run --inputs-from . kiwari -- integrations json` shows, the lesson goes there through the integration's skill instead.
 Carry `when`, `notice` and `do`, in the fewest words that hold them; the origin stays in the record.
 
 Present each proposed edit beside the Langfuse trace IDs, scores, and commits that support it so the person accepts or rejects each edit with its evidence beside it.
@@ -85,7 +85,7 @@ For each lesson the person accepts, write `lessons/<id>.json` with these fields:
 - `retire_when`: what the work would have to show for the lesson to stop mattering.
 - `signals`: how many signals it rests on; `reviewed`: today's date.
 
-Run `nix run --inputs-from . playbook#playbook-lessons -- check --dir lessons`.
+Run `nix run --inputs-from . kiwari -- lessons check --dir lessons`.
 
 ## Judge the rules on trial
 
@@ -121,7 +121,7 @@ When the traces hold no eligible edits, or their harness and tool cannot be read
 
 ## Review the lessons already recorded
 
-For each lesson in `playbook-lessons list --dir lessons`, look at the work in the window and set `reviewed` to today.
+For each lesson in `kiwari lessons list --dir lessons`, look at the work in the window and set `reviewed` to today.
 
 - `prose` whose signals stopped: set `proven`.
   Read how agents acted on it: when they always do the same mechanical thing, such as running one command or swapping one tool for another, say so in the record; Extract can move that into a check, and no agent needs to read the prose again.
@@ -132,5 +132,5 @@ A lesson stays until the work shows it no longer matters, even when its payoff i
 
 ## Report on integrations on trial
 
-For each integration on the project's dev shell whose status in `nix run --inputs-from . playbook#playbook-integrations -- list` is `trial`, run its program with its record's `usage` arguments, and read the window's work against its `settle_when` and `retire_when`.
-Report what that shows to the person; settling or retiring it is a feature request through the playbook product's `playbook-request-feature` skill, sent only once they agree.
+For each integration on the project's dev shell whose status in `nix run --inputs-from . kiwari -- integrations list` is `trial`, run its program with its record's `usage` arguments, and read the window's work against its `settle_when` and `retire_when`.
+Report what that shows to the person; settling or retiring it is a feature request through Kiwari's `kiwari-request-feature` skill, sent only once they agree.

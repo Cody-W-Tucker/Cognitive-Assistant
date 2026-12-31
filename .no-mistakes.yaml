@@ -4,7 +4,7 @@ commands:
 
 document:
   instructions: |
-    Run `nix run --inputs-from . playbook#playbook-docs -- rules` from the project root.
+    Run `nix run --inputs-from . kiwari -- docs rules` from the project root.
     Apply the full output (shared standard and local instructions) to docs/src/ by reading the changed code, not only the intent.
     If the command fails, report the failure instead of writing without the rules.
     For each changed file, find the page whose "Lives in" column links it and update that page's map, parts table, sections and gaps together.
@@ -22,12 +22,12 @@ review:
         Judge the user experience by driving the affected workflow. Do not request automated tests.
     - path: "docs/src/**"
       instructions: |
-        Run `nix run --inputs-from . playbook#playbook-docs -- rules` from the project root.
+        Run `nix run --inputs-from . kiwari -- docs rules` from the project root.
         Judge pages against the full output, and check each changed arrow and gap against the code. Report a failure to load it. Leave writing and the initial scaffold to the document step. Do not request test coverage for prose.
-    - path: "checks/playbook.yml"
+    - path: "checks/kiwari.yml"
       instructions: |
-        Check whether any rule switched off with `playbook-rules off` carries a reason that holds for this project.
-        When a rule is wrong for every project rather than this one, suggest offering the change through `playbook-request-feature`.
+        Check whether any rule switched off with `kiwari rules off` carries a reason that holds for this project.
+        When a rule is wrong for every project rather than this one, suggest offering the change through `kiwari-request-feature`.
 
 test:
   instructions: |

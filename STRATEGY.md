@@ -46,7 +46,7 @@ Each component lives in its own folder under the single root flake.
 
 - `persona/`: the personal layer, the translation between one person and the model they work with, run as an interview. Its code lives in `persona/core/`, `persona/profiles/` and `persona/driver/`.
 - `interview/`: the reusable, subject-neutral interview loop and its opt-in consumers (persona and alignment), packaged as the `interview` CLI and the OpenCode plugin.
-- `playbook/`: methods for creating and improving a playbook: how to extract engineering lessons, create deterministic checks and verification, evaluate practices and design language templates. Its `playbook-*` method skills live in `.agents/skills/`. The actual playbook, starter rules, checks, language templates, verification pipelines and skills for working in a project live in `dev-templates`.
+- `playbook/`: methods for creating and improving a playbook: how to extract engineering lessons, create deterministic checks and verification, evaluate practices and design language templates. Its `playbook-*` method skills live in `.agents/skills/`. The Kiwari product itself lives in `kiwari`: its starter rules, checks, language templates, verification pipelines and skills for working in a project.
 - `langfuse/`: the native Langfuse client and evaluation tooling. It pushes prompts and skills as new prompt versions labelled with the commit, runs deterministic detectors and domain-specific scorers over traces as scores, and holds the datasets and experiments that compare versions. It holds evaluation methods, never prompt text.
 - `harness/`: minimal reusable integration glue for existing harnesses, such as context composition, schemas, and evaluation hooks. A person's harness configuration, provider and model choices, skills and wiring live in their system configuration.
 
@@ -54,7 +54,7 @@ Each component lives in its own folder under the single root flake.
 
 Downstream projects consume this library through packaged CLI tools, minimal skills to operate them, and schemas (such as PsychoScript / CodeMode), and signal general method or tooling gaps back here as issues rather than automated pull requests.
 
-- `dev-templates`: the playbook product anyone can adopt without knowing Cognitive-Assistant exists. Cognitive-Assistant consumes it as its own `playbook` flake input for development: it forwards only `packages.langfuse` and `packages.project`, the narrow integration packages its prompts dev shell needs, and provides `packages.turn-check` for its own use. The rest of the product stays downstream, and projects take the playbook directly from `dev-templates`.
+- `kiwari`: the Kiwari product anyone can adopt without knowing Cognitive-Assistant exists. Cognitive-Assistant consumes it as its own `kiwari` flake input for development: it forwards only `packages.langfuse`, the narrow integration package its prompts dev shell needs, and provides `packages.turn-check` for its own use. The rest of the product stays downstream, and projects take Kiwari directly from `kiwari`.
 - The system configuration (NixOS): the person's enabled harnesses, settings, hooks, installed skills and service wiring.
 - The public prompts repository (public by choice, so it holds no names or private details): a person's finished `SOUL.md`, specialist bot profiles under `bots/<name>/`, skills and experiment records.
 - The studies repository: anonymized case studies and settled lessons produced by this work, kept separate from this stateless library while linked close enough to inspect and verify.
@@ -79,9 +79,9 @@ Traces, memory and session history live in their services.
 
 ### Separation that stays
 
-The persona does not depend on the playbook, and a company adopting the playbook does not take on anyone's persona.
+The persona does not depend on Kiwari, and a company adopting Kiwari does not take on anyone's persona.
 There is one flake at the root; components are folders, not flakes, and generated products or reusable domain templates live in separate repositories rather than exports here.
-Cognitive-Assistant consumes `dev-templates` as its playbook input for its own development. It forwards `packages.langfuse` and `packages.project` for its prompts dev shell and provides `packages.turn-check` for its own use; it does not re-export the playbook's templates, skills, harness modules, checks or dev shell.
+Cognitive-Assistant consumes Kiwari as its `kiwari` input for its own development. It forwards `packages.langfuse` for its prompts dev shell and provides `packages.turn-check` for its own use; it does not re-export Kiwari's templates, skills, harness modules, checks or dev shell.
 
 ### Order of work
 
